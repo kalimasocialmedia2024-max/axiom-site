@@ -1,14 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ListingPage from '../../components/ListingPage.astro';
-import { getData, bySection } from '../../lib/sanity.js';
+import { getList } from '../../lib/sanity.js';
 import { SECTIONS, sectionUrl } from '../../lib/config.js';
 
 const section = SECTIONS.find((s) => s.slug === Astro.params.slug);
 if (!section) return Astro.rewrite('/404');
-const data = await getData();
 // القسم يجمع الأخبار والتحليلات والموادّ الأخرى الموسومة به.
-const items = bySection(data.articles, section.slug).slice(0, 200);
+const items = await getList({ section: section.slug, limit: 200 });
 const pills = [{ label: 'كلّ الأخبار', href: '/news/' }, ...SECTIONS.map((s) => ({ label: s.title, href: sectionUrl(s.slug) }))];
 ---
 <Base title={section.title} description={section.description} active={sectionUrl(section.slug)} noindex={items.length === 0}>

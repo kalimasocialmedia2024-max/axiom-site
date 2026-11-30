@@ -11,7 +11,7 @@ const { variant = 'top' } = Astro.props;
 <script>
   const ICON = (c) =>
     c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
-  const num = (n, d = 0) => new Intl.NumberFormat('ar-LB-u-nu-latn', { maximumFractionDigits: d }).format(n);
+  const num = (n, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n);
 
   async function cached(key, ttl, url) {
     try {

@@ -2,12 +2,13 @@
 import { MAIN_NAV, SUB_NAV, SOCIAL } from '../lib/config.js';
 import Logo from './Logo.astro';
 import PushBell from './PushBell.astro';
+import WxFx from './WxFx.astro';
 const { active = '' } = Astro.props;
 const cur = (href) => (active && href.startsWith(active) ? 'page' : undefined);
 ---
 <div class="topbar">
   <div class="wrap">
-    <span id="today"></span>
+    <span style="display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap"><span id="today"></span><WxFx /></span>
     <div class="links">
       {SOCIAL.map((s) => <a href={s.href} class="soc" aria-label={'AXIOM+ على ' + s.label} title={s.label} rel="noopener"><i class={'fa-brands ' + s.icon} aria-hidden="true"></i></a>)}
       <span class="sep" aria-hidden="true">|</span>
@@ -21,6 +22,7 @@ const cur = (href) => (active && href.startsWith(active) ? 'page' : undefined);
   <div class="masthead">
     <div class="wrap">
       <span id="today-m" class="m-date"></span>
+      <WxFx variant="m" />
       <a href="/" aria-label="AXIOM+، الصفحة الرئيسية"><Logo /></a>
       <nav class="nav mainnav" aria-label="الأقسام">
         {MAIN_NAV.map((n) => <a href={n.href} aria-current={cur(n.href)}>{n.label}</a>)}

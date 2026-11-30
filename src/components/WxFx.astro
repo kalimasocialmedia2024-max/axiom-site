@@ -1,0 +1,63 @@
+---
+// شارتا الطقس وسعر الدولار في رأس الموقع: طقس بيروت الآن، وسعر الدولار بالليرة.
+// تُملآن في المتصفّح من Open-Meteo و ExchangeRate-API، مع ذاكرة مؤقّتة كي لا يتكرّر الطلب.
+const { variant = 'top' } = Astro.props;
+---
+<span class={`wxfx wxfx-${variant}`}>
+  <a href="/weather/" class="wxfx-chip" data-wx title="طقس بيروت وصفحة الطقس"><span class="ic" aria-hidden="true">🌤️</span><span class="v">طقس بيروت</span></a>
+  <a href="/currency/" class="wxfx-chip" data-fx title="سعر الدولار وصفحة العملات"><span class="ic" aria-hidden="true">$</span><span class="v">سعر الدولار</span></a>
+</span>
+
+<script>
+  const ICON = (c) =>
+    c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
+  const num = (n, d = 0) => new Intl.NumberFormat('ar-LB-u-nu-latn', { maximumFractionDigits: d }).format(n);
+
+  async function cached(key, ttl, url) {
+    try {
+      const c = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (c && Date.now() - c.t < ttl) return c.d;
+    } catch (e) {}
+    const d = await fetch(url).then((r) => r.json());
+    try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch (e) {}
+    return d;
+  }
+
+  cached('axw-beirut', 30 * 60e3, 'https://api.open-meteo.com/v1/forecast?latitude=33.89&longitude=35.50&current=temperature_2m,weather_code&timezone=Asia%2FBeirut')
+    .then((w) => {
+      const cur = w && w.current;
+      if (!cur) return;
+      document.querySelectorAll('[data-wx]').forEach((el) => {
+        el.querySelector('.ic').textContent = ICON(cur.weather_code);
+        el.querySelector('.v').textContent = `بيروت ${num(cur.temperature_2m)}°`;
+      });
+    })
+    .catch(() => {});
+
+  cached('axw-fx', 6 * 3600e3, 'https://open.er-api.com/v6/latest/USD')
+    .then((f) => {
+      const lbp = f && f.rates && f.rates.LBP;
+      if (!lbp) return;
+      document.querySelectorAll('[data-fx]').forEach((el) => {
+        el.querySelector('.v').textContent = `${num(lbp)} ل.ل.`;
+      });
+    })
+    .catch(() => {});
+</script>
+
+<style>
+  .wxfx { display: inline-flex; align-items: center; gap: 8px; }
+  .wxfx-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px;
+    border: 1px solid #3A3A42; color: #E4E4E8 !important; font-size: 12.5px; line-height: 1.6; white-space: nowrap;
+  }
+  .wxfx-chip:hover { border-color: var(--accent); }
+  .wxfx-chip .ic { font-size: 13px; }
+  .wxfx-chip[data-fx] .ic { color: #5BD18B; font-weight: 800; }
+  .wxfx-m { display: none; }
+  @media (max-width: 700px) {
+    .wxfx-top { display: none; }
+    .wxfx-m { display: flex; flex: 1 1 100%; justify-content: center; gap: 8px; }
+    .wxfx-m .wxfx-chip { font-size: 11.5px; padding: 1px 9px; }
+  }
+</style>

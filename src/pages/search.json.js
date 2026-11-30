@@ -1,10 +1,10 @@
 // فهرس البحث: يُولَّد وقت البناء ويُقرأ في صفحة البحث دون خادم.
-import { getData } from '../lib/sanity.js';
+import { getIndex } from '../lib/sanity.js';
 import { articleUrl, KINDS } from '../lib/config.js';
 
 export async function GET() {
-  const data = await getData();
-  const items = data.articles.map((a) => ({
+  const articles = await getIndex();
+  const items = articles.map((a) => ({
     t: a.title,
     e: a.excerpt || a.subtitle || '',
     u: articleUrl(a),

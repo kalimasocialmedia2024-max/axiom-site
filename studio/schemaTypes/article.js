@@ -40,6 +40,7 @@ export const article = defineType({
     defineField({ name: 'kind', title: 'نوع المادّة', type: 'string', group: 'content', options: { list: KINDS, layout: 'radio', direction: 'horizontal' }, initialValue: 'news', validation: (r) => r.required() }),
     // للخبر الوارد: نصّ المصدر والخبر الأصلي في الأعلى، ليقرأ المحرّر ثمّ يكتب.
     defineField({ name: 'feedSummary', title: 'نصّ المصدر كما ورد (للمرجع فقط، لا يُنشر). أعد الصياغة بلغتنا في خانة "النصّ"', type: 'text', rows: 5, group: 'content', readOnly: true, hidden: ({ document }) => !document?.feedSummary }),
+    defineField({ name: 'feedText', title: 'النصّ الكامل من صفحة المصدر (مادّة عمل للمحرّر فقط، لا يُنشر كما هو: أعد الصياغة)', type: 'text', rows: 12, group: 'content', readOnly: true, hidden: ({ document }) => !document?.feedText }),
     defineField({ name: 'openSource', title: 'الخبر الأصلي', type: 'string', group: 'content', readOnly: true, components: { input: OpenSource }, hidden: ({ document }) => !document?.sourceUrl }),
     defineField({ name: 'title', title: 'العنوان', type: 'string', group: 'content', validation: (r) => r.required().max(160) }),
     defineField({ name: 'subtitle', title: 'العنوان الفرعي', type: 'string', group: 'content', hidden: only('analysis', 'investigation', 'special', 'study') }),

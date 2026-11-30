@@ -14,42 +14,36 @@ import Base from '../../layouts/Base.astro';
   <main class="wrap fx-page">
     <section class="fx-conv" aria-label="محوّل العملات">
       <div class="fx-side">
-        <label for="fx-a">أملك</label>
+        <label for="fx-a">المبلغ</label>
         <div class="fx-field">
           <input id="fx-a" type="text" inputmode="decimal" autocomplete="off" value="100" />
-          <select id="fx-from" aria-label="العملة الأولى"></select>
-        </div>
-      </div>
-      <button type="button" class="fx-swap" id="fx-swap" aria-label="تبديل العملتين" title="تبديل">⇅</button>
-      <div class="fx-side">
-        <label for="fx-b">أحصل على</label>
-        <div class="fx-field">
-          <input id="fx-b" type="text" inputmode="decimal" autocomplete="off" />
-          <select id="fx-to" aria-label="العملة الثانية"></select>
+          <select id="fx-from" aria-label="العملة"></select>
         </div>
       </div>
       <div class="fx-quick" id="fx-quick" aria-label="مبالغ سريعة">
         <button type="button" data-q="1">1</button><button type="button" data-q="10">10</button><button type="button" data-q="100">100</button><button type="button" data-q="1000">1,000</button><button type="button" data-q="10000">10,000</button>
       </div>
+      <div class="fx-out">
+        <div class="fx-box"><span class="fx-lbl2">بالدولار الأميركي</span><span class="fx-big2" id="fx-usd">…</span></div>
+        <div class="fx-box lbp"><span class="fx-lbl2">بالليرة اللبنانية</span><span class="fx-big2" id="fx-lbp">…</span></div>
+      </div>
       <p class="fx-rate" id="fx-rate">جارٍ تحميل الأسعار…</p>
-      <div class="fx-pairs">
-        <button type="button" data-pair="USD-LBP">دولار ← ليرة</button>
-        <button type="button" data-pair="LBP-USD">ليرة ← دولار</button>
-        <button type="button" data-pair="EUR-LBP">يورو ← ليرة</button>
-        <button type="button" data-pair="SAR-LBP">ريال سعودي ← ليرة</button>
-        <button type="button" data-pair="USD-SYP">دولار ← ليرة سورية</button>
+      <div class="fx-pairs" id="fx-pairs">
+        <button type="button" data-c="USD">الدولار</button>
+        <button type="button" data-c="LBP">الليرة</button>
+        <button type="button" data-c="EUR">اليورو</button>
+        <button type="button" data-c="SAR">الريال السعودي</button>
+        <button type="button" data-c="AED">الدرهم الإماراتي</button>
+        <button type="button" data-c="SYP">الليرة السورية</button>
       </div>
     </section>
 
     <section>
       <div class="fx-head">
         <h2>العملات الرئيسية</h2>
-        <div class="fx-toggle" role="group" aria-label="عرض الأسعار">
-          <button type="button" data-base="LBP" class="on">بالليرة</button>
-          <button type="button" data-base="USD">بالدولار</button>
-        </div>
+        <span class="fx-usd-line" id="fx-usd-line"></span>
       </div>
-      <p class="fx-hint">اضغط على أيّ عملة لتحويلها في المحوّل أعلاه.</p>
+      <p class="fx-hint">سعر كلّ عملة بالدولار ثمّ بالليرة اللبنانية. اضغط على أيّ عملة لتحويلها في المحوّل أعلاه.</p>
       <div class="fx-grid" id="fx-grid"></div>
     </section>
 
@@ -76,37 +70,38 @@ import Base from '../../layouts/Base.astro';
   const $ = (id) => document.getElementById(id);
 
   let R = null;
-  let base = 'LBP';
-  let last = 'a';
 
   function convert() {
     if (!R) return;
-    const from = $('fx-from').value, to = $('fx-to').value;
-    if (last === 'a') $('fx-b').value = fmt((parse($('fx-a').value) / R[from]) * R[to]);
-    else $('fx-a').value = fmt((parse($('fx-b').value) / R[to]) * R[from]);
-    $('fx-rate').textContent = `1 ${NAME[from]} = ${fmt(R[to] / R[from])} ${SYM[to]}   ·   1 ${NAME[to]} = ${fmt(R[from] / R[to])} ${SYM[from]}`;
-    document.querySelectorAll('.fx-card').forEach((c) => c.classList.toggle('sel', c.dataset.c === from || c.dataset.c === to));
+    const from = $('fx-from').value;
+    const amt = parse($('fx-a').value);
+    const usd = amt / R[from];
+    $('fx-usd').textContent = `${fmt(usd)} $`;
+    $('fx-lbp').textContent = `${fmt(usd * R.LBP)} ل.ل`;
+    $('fx-rate').textContent = from === 'USD' || from === 'LBP'
+      ? `1 $ = ${fmt(R.LBP)} ل.ل`
+      : `1 ${NAME[from]} = ${fmt(1 / R[from])} $ = ${fmt(R.LBP / R[from])} ل.ل`;
+    document.querySelectorAll('.fx-card').forEach((c) => c.classList.toggle('sel', c.dataset.c === from));
+    document.querySelectorAll('#fx-pairs button').forEach((b) => b.classList.toggle('on', b.dataset.c === from));
   }
 
   function grid() {
-    const list = CUR.filter(([c]) => R[c] && c !== base);
+    const list = CUR.filter(([c]) => R[c] && c !== 'USD' && c !== 'LBP');
+    $('fx-usd-line').textContent = `1 $ = ${fmt(R.LBP)} ل.ل`;
     $('fx-grid').innerHTML = list.map(([c, name, sym]) => {
-      const v = R[base] / R[c];
+      const usd = 1 / R[c];
       return `<button type="button" class="fx-card" data-c="${c}">
-        <span class="fx-badge">${sym}</span>
-        <span class="fx-name">${name}<small>${c}</small></span>
-        <span class="fx-val">${fmt(v)} <small>${base === 'LBP' ? 'ل.ل' : '$'}</small></span>
+        <span class="fx-top"><span class="fx-badge">${sym}</span><span class="fx-name">${name}<small>1 ${c}</small></span></span>
+        <span class="fx-row"><span class="fx-lbl">بالدولار</span><span class="fx-val">${fmt(usd)} <small>$</small></span></span>
+        <span class="fx-row"><span class="fx-lbl">بالليرة</span><span class="fx-val">${fmt(usd * R.LBP)} <small>ل.ل</small></span></span>
       </button>`;
     }).join('');
     convert();
   }
 
-  function setPair(from, to) {
-    $('fx-from').value = from;
-    $('fx-to').value = to;
-    last = 'a';
+  function setCur(c) {
+    $('fx-from').value = c;
     convert();
-    $('fx-a').focus({ preventScroll: true });
     document.querySelector('.fx-conv').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -129,43 +124,26 @@ import Base from '../../layouts/Base.astro';
     R = f.rates;
     const opts = CUR.filter(([c]) => R[c]).map(([c, name]) => `<option value="${c}">${name} (${c})</option>`).join('');
     $('fx-from').innerHTML = opts;
-    $('fx-to').innerHTML = opts;
     $('fx-from').value = 'USD';
-    $('fx-to').value = 'LBP';
     if (f.time_last_update_unix) {
       const d = new Intl.DateTimeFormat('ar-LB-u-nu-latn', { dateStyle: 'long', timeZone: 'Asia/Beirut' }).format(new Date(f.time_last_update_unix * 1000));
       $('fx-note').insertAdjacentText('afterbegin', `آخر تحديث: ${d}. `);
     }
     grid();
 
-    $('fx-a').addEventListener('input', () => { last = 'a'; convert(); });
-    $('fx-b').addEventListener('input', () => { last = 'b'; convert(); });
+    $('fx-a').addEventListener('input', convert);
     $('fx-from').addEventListener('change', convert);
-    $('fx-to').addEventListener('change', convert);
-    $('fx-swap').addEventListener('click', () => {
-      const a = $('fx-from').value;
-      $('fx-from').value = $('fx-to').value;
-      $('fx-to').value = a;
-      convert();
-    });
     $('fx-quick').addEventListener('click', (e) => {
       const q = e.target.closest('[data-q]');
-      if (q) { $('fx-a').value = q.dataset.q; last = 'a'; convert(); }
+      if (q) { $('fx-a').value = q.dataset.q; convert(); }
     });
-    document.querySelector('.fx-pairs').addEventListener('click', (e) => {
-      const p = e.target.closest('[data-pair]');
-      if (p) { const [a, b] = p.dataset.pair.split('-'); setPair(a, b); }
-    });
-    document.querySelector('.fx-toggle').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-base]');
-      if (!b) return;
-      base = b.dataset.base;
-      document.querySelectorAll('.fx-toggle button').forEach((x) => x.classList.toggle('on', x === b));
-      grid();
+    $('fx-pairs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-c]');
+      if (b) { $('fx-from').value = b.dataset.c; convert(); }
     });
     $('fx-grid').addEventListener('click', (e) => {
       const c = e.target.closest('.fx-card');
-      if (c) setPair(c.dataset.c, base);
+      if (c) setCur(c.dataset.c);
     });
   })();
 </script>
@@ -174,7 +152,7 @@ import Base from '../../layouts/Base.astro';
   .fx-page { display: flex; flex-direction: column; gap: 32px; padding-block: 28px 48px; }
   .fx-conv {
     background: linear-gradient(160deg, #17171C, #0E0E11); color: #fff; border-radius: 16px; padding: 22px;
-    display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px 16px; align-items: end; border: 1px solid #2A2A31;
+    display: flex; flex-direction: column; gap: 14px; border: 1px solid #2A2A31;
   }
   .fx-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .fx-side label { color: #BDBDC4; font-size: 14px; }
@@ -188,49 +166,56 @@ import Base from '../../layouts/Base.astro';
     flex: 0 0 auto; max-width: 52%; background: #2A2A33; color: #fff; border: 0; border-inline-start: 1px solid #34343D;
     padding: 0 10px; font-size: 14px; cursor: pointer;
   }
-  .fx-swap {
-    width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 22px;
-    cursor: pointer; margin-bottom: 4px; transition: transform .2s;
-  }
-  .fx-swap:hover { transform: rotate(180deg); }
-  .fx-quick, .fx-pairs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  .fx-quick, .fx-pairs { display: flex; flex-wrap: wrap; gap: 8px; }
   .fx-quick button, .fx-pairs button {
     background: #24242C; color: #E4E4E8; border: 1px solid #34343D; border-radius: 999px; padding: 6px 14px; font-size: 14px; cursor: pointer;
   }
   .fx-quick button:hover, .fx-pairs button:hover { border-color: var(--accent); color: #fff; }
   .fx-pairs button { background: transparent; }
-  .fx-rate { grid-column: 1 / -1; margin: 0; color: #5BD18B; font-size: 15px; font-weight: 600; white-space: pre-wrap; }
+  .fx-pairs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .fx-out { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fx-box { background: #1F1F26; border: 1px solid #34343D; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .fx-box.lbp { border-color: #4A2A2E; }
+  .fx-lbl2 { color: #BDBDC4; font-size: 14px; }
+  .fx-big2 { font: 800 30px/1.2 var(--f-head); color: #fff; direction: ltr; text-align: right; word-break: break-all; }
+  .fx-box.lbp .fx-big2 { color: #FF8A80; }
+  .fx-rate { margin: 0; color: #5BD18B; font-size: 15px; font-weight: 600; white-space: pre-wrap; }
   .fx-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
   .fx-head h2 { margin: 0; font: 800 26px/1.3 var(--f-head); color: var(--ink); }
-  .fx-toggle { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-  .fx-toggle button { border: 0; background: transparent; color: var(--ink2); padding: 6px 14px; border-radius: 999px; font-size: 14px; cursor: pointer; }
-  .fx-toggle button.on { background: var(--accent); color: #fff; }
+  .fx-usd-line { font: 800 18px/1.3 var(--f-head); color: #5BD18B; direction: ltr; }
   .fx-hint { margin: 10px 0 0; font-size: 13px; color: var(--ink2); }
-  .fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; }
+  .fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 14px; }
   .fx-card {
-    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 2px 12px; align-items: center; text-align: start;
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; color: var(--ink);
-    transition: border-color .15s, transform .15s;
+    display: flex; flex-direction: column; gap: 8px; text-align: start; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px; cursor: pointer; color: var(--ink); transition: border-color .15s, transform .15s;
   }
   .fx-card:hover { border-color: var(--accent); transform: translateY(-2px); }
   .fx-card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .fx-top { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   .fx-badge {
-    grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     background: #1F1F26; color: #fff; font-weight: 800; font-size: 14px;
   }
-  .fx-name { font: 700 15px/1.4 var(--f-head); display: flex; gap: 6px; align-items: baseline; }
-  .fx-name small { color: var(--ink2); font-size: 11.5px; font-weight: 500; }
-  .fx-val { font: 800 19px/1.3 var(--f-head); direction: ltr; text-align: right; }
+  .fx-name { font: 700 15px/1.35 var(--f-head); display: flex; flex-direction: column; }
+  .fx-name small { color: var(--ink2); font-size: 12px; font-weight: 500; direction: ltr; text-align: right; }
+  .fx-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .fx-lbl { font-size: 13px; color: var(--ink2); }
+  .fx-val { font: 800 18px/1.3 var(--f-head); direction: ltr; }
   .fx-val small { font-size: 12px; color: var(--ink2); font-weight: 500; }
+  .fx-row:last-child .fx-val { color: var(--accent-soft); }
   .fx-note { font-size: 13px; color: var(--ink2); line-height: 1.8; }
   @media (max-width: 700px) {
-    .fx-conv { grid-template-columns: 1fr; padding: 16px; }
-    .fx-swap { justify-self: center; margin: -4px 0; }
+    .fx-conv { padding: 16px; }
+    .fx-out { grid-template-columns: 1fr; }
+    .fx-big2 { font-size: 26px; }
     .fx-field input { font-size: 22px; padding: 12px; }
-    .fx-grid { grid-template-columns: 1fr 1fr; }
-    .fx-card { grid-template-columns: 1fr; text-align: center; justify-items: center; padding: 12px 8px; }
-    .fx-badge { grid-row: auto; width: 38px; height: 38px; }
-    .fx-name { flex-direction: column; align-items: center; gap: 0; font-size: 14px; }
-    .fx-val { text-align: center; font-size: 17px; }
+    .fx-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .fx-card { padding: 10px; gap: 6px; }
+    .fx-top { flex-direction: column; text-align: center; gap: 4px; }
+    .fx-name { align-items: center; font-size: 14px; }
+    .fx-name small { text-align: center; }
+    .fx-badge { width: 34px; height: 34px; font-size: 13px; }
+    .fx-val { font-size: 15px; }
+    .fx-lbl { font-size: 12px; }
   }
 </style>

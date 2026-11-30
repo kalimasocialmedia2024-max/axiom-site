@@ -5,13 +5,12 @@ import Analysis from '../../components/templates/Analysis.astro';
 import Opinion from '../../components/templates/Opinion.astro';
 import Investigation from '../../components/templates/Investigation.astro';
 import Study from '../../components/templates/Study.astro';
-import { getData } from '../../lib/sanity.js';
+import { getArticle } from '../../lib/sanity.js';
 import { KINDS, SITE, articleUrl, sectionTitle, kindByPath } from '../../lib/config.js';
 
 const dec = (v) => { try { return decodeURIComponent(v || ''); } catch { return v || ''; } };
 const kind = kindByPath(Astro.params.kind);
-const data = kind ? await getData() : null;
-const a = data?.articles.find((x) => x.kind === kind && (x.slug === Astro.params.slug || x.slug === dec(Astro.params.slug)));
+const a = kind ? await getArticle(kind, [Astro.params.slug, dec(Astro.params.slug)]) : null;
 if (!a) return Astro.rewrite('/404');
 const url = new URL(articleUrl(a), SITE.url).href;
 const ld = {

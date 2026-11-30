@@ -44,6 +44,32 @@ function parse(xml) {
   }).filter((i) => i.title && i.link);
 }
 
+// تشغيل مهامّ بالتوازي بعدد محدود.
+async function pool(list, n, fn) {
+  let k = 0;
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => {
+    while (k < list.length) await fn(list[k++]);
+  }));
+}
+
+// استخراج نصّ الخبر من صفحته: فقرات <p> داخل <article> أو جسم المقال، مع إسقاط القوائم والتذييل والإعلانات.
+function articleText(html) {
+  let h = html
+    .replace(/<(script|style|noscript|svg|iframe|form|button|nav|header|footer|aside|figure)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ');
+  const scope =
+    h.match(/<article[\s\S]*?<\/article>/i)?.[0] ||
+    h.match(/<div[^>]+(?:itemprop=["']articleBody["']|class=["'][^"']*(?:article-body|article__body|entry-content|post-content|story-body|news-body|article-content|field-body|details-body|post-body)[^"']*["'])[\s\S]*$/i)?.[0] ||
+    h;
+  const paras = [...scope.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)]
+    .map((m) => plain(m[1], 2000))
+    .filter((t) => t.length >= 40 && !/(©|جميع الحقوق|اشترك|تابعونا|حمّل تطبيق|اقرأ أيضاً|اقرأ أيضا|Read more|Subscribe|cookies)/i.test(t));
+  const seen = new Set();
+  const out = paras.filter((t) => (seen.has(t) ? false : seen.add(t)));
+  const text = out.join('\n\n');
+  return text.length > 6000 ? text.slice(0, 6000).replace(/\s+\S*$/, '') + '…' : text;
+}
+
 async function get(url) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 20000);
@@ -70,15 +96,19 @@ for (const f of feeds) {
       .filter((i) => !i.date || isNaN(i.date) || Date.now() - i.date.getTime() < MAX_AGE_H * 3600e3)
       .slice(0, f.limit || 6);
 
-    // حين لا تحمل الخلاصة صورة، نأخذ صورة المشاركة (og:image) من صفحة الخبر نفسها.
-    for (const i of fresh) {
-      if (i.image || /news\.google\./.test(i.link)) continue;
+    // نجلب صفحة كلّ خبر (عدا روابط Google News) لاستخراج نصّه الكامل وصورته، مرجعاً للمحرّر:
+    // يُحفظ في feedText ولا يُنشر كما هو. بلا أيّ نموذج ذكاء اصطناعي.
+    await pool(fresh.filter((i) => !/news\.google\./.test(i.link)), 6, async (i) => {
       try {
         const h = await get(i.link);
-        const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
-        if (m && !/logo/i.test(m[1])) i.image = decode(m[1]).trim();
+        if (!i.image) {
+          const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+          if (m && !/logo/i.test(m[1])) i.image = decode(m[1]).trim();
+        }
+        const text = articleText(h);
+        if (text && text.length > (i.summary || '').length + 80) i.text = text;
       } catch {}
-    }
+    });
 
     const muts = fresh.map((i) => {
       const id = `feed-${hash(i.link)}`;
@@ -92,6 +122,7 @@ for (const f of feeds) {
           // عناوين Google News تنتهي باسم الوسيلة (" - الميادين"): يُحذف.
           title: (/news\.google\./.test(i.link) ? i.title.replace(/\s+[-–]\s+[^-–]{2,60}$/, '') : i.title).slice(0, 160),
           feedSummary: i.summary || i.title,
+          ...(i.text ? { feedText: i.text } : {}),
           source: f.name,
           sourceUrl: i.link,
           ...(i.image ? { feedImage: i.image } : {}),

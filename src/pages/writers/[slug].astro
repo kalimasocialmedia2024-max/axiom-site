@@ -2,14 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import Row from '../../components/Row.astro';
 import Ad from '../../components/Ad.astro';
-import { getData, byWriter } from '../../lib/sanity.js';
+import { getData, getList } from '../../lib/sanity.js';
 import { KINDS } from '../../lib/config.js';
 
 const dec = (v) => { try { return decodeURIComponent(v || ''); } catch { return v || ''; } };
 const data = await getData();
 const w = data.writers.find((x) => x.slug === Astro.params.slug || x.slug === dec(Astro.params.slug));
 if (!w) return Astro.rewrite('/404');
-const items = byWriter(data.articles, w.slug);
+const items = await getList({ writer: w.slug, limit: 200 });
 const kinds = [...new Set(items.map((a) => a.kind))];
 const others = data.writers.filter((x) => x.slug !== w.slug).slice(0, 6);
 ---

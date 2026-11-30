@@ -49,7 +49,7 @@ import Base from '../../layouts/Base.astro';
     ['TRY', 'الليرة التركية'], ['CNY', 'اليوان الصيني'], ['RUB', 'الروبل الروسي'], ['JPY', 'الين الياباني'],
     ['CAD', 'الدولار الكندي'], ['AUD', 'الدولار الأسترالي'],
   ];
-  const fmt = (n, d) => new Intl.NumberFormat('ar-LB-u-nu-latn', { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(n);
+  const fmt = (n, d) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(n);
   const smart = (n) => fmt(n, n >= 100 ? 0 : n >= 1 ? 2 : 4);
 
   (async () => {

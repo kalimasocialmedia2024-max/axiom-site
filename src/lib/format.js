@@ -16,7 +16,7 @@ export function plainText(blocks = []) {
 
 export function readingTime(article) {
   if (article.readingMinutes) return `${article.readingMinutes} د قراءة`;
-  const words = plainText(article.body).split(/\s+/).filter(Boolean).length;
+  const words = article.bodyWords || plainText(article.body).split(/\s+/).filter(Boolean).length;
   if (!words) return '';
   return `${Math.max(1, Math.round(words / 200))} د قراءة`;
 }

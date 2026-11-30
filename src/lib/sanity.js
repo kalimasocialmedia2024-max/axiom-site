@@ -35,6 +35,16 @@ const ARTICLE = `{
   body[]{ ..., _type == "image" => { "url": asset->url }, _type == "evidence" => { "url": image.asset->url }, _type == "chart" => { "url": image.asset->url } }
 }`;
 
+// نسخة خفيفة للقوائم: بلا نصّ المادّة والحقول الطويلة. النصّ الكامل يُجلب في صفحة المادّة وحدها.
+const LIST = `{
+  _id, title, "slug": slug.current, kind, section, subtitle, excerpt,
+  "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt,
+  readingMinutes, "bodyWords": length(string::split(pt::text(body), " ")), breaking, featured, source, researchTeam,
+  "image": coalesce(mainImage{ "url": asset->url, alt, caption, credit }, select(defined(feedImage) => { "url": feedImage, "alt": "", "credit": source })),
+  "authors": authors[]->${PERSON},
+  tags
+}`;
+
 const EPISODE = `{
   _id, title, "slug": slug.current, mediaType, guest, duration, description,
   "publishedAt": coalesce(publishedAt, _createdAt), youtubeUrl, spotifyUrl, appleUrl,
@@ -43,7 +53,7 @@ const EPISODE = `{
 }`;
 
 const ALL = `{
-  "articles": *[_type == "article" && defined(slug.current)] | order(publishedAt desc) ${ARTICLE},
+  "articles": (*[_type == "article" && defined(slug.current) && kind == "news"] | order(publishedAt desc)[0...400] ${LIST}) + (*[_type == "article" && defined(slug.current) && kind != "news"] | order(publishedAt desc)[0...300] ${LIST}),
   "writers": *[_type == "writer" && defined(slug.current) && showOnSite != false] | order(name asc) ${PERSON},
   "episodes": *[_type == "episode" && defined(slug.current)] | order(publishedAt desc) ${EPISODE},
   "programs": *[_type == "program" && defined(slug.current)] | order(order asc) { title, "slug": slug.current, description, schedule, "cover": cover.asset->url },
@@ -66,8 +76,12 @@ export function getData() {
   return cache;
 }
 
+const fix = (a) => ({ ...a, authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
+const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
+
 function normalize(d) {
-  const articles = (d.articles || []).map((a) => ({ ...a, authors: a.authors || [], tags: a.tags || [], body: a.body || [] }));
+  // الموقع يحمّل آخر 400 خبر وآخر 300 مادّة من الأنواع الأخرى فقط، لا الأرشيف كلّه.
+  const articles = (d.articles || []).map(fix).sort(newest);
   return {
     articles,
     writers: d.writers || [],
@@ -78,6 +92,50 @@ function normalize(d) {
     sections: SECTIONS,
     sample: !sanityEnabled,
   };
+}
+
+// ذاكرة مؤقّتة صغيرة للطلبات المحدّدة (مادّة واحدة، قائمة قسم أو وسم أو كاتب...).
+const small = new Map();
+function cached(key, ttl, fn) {
+  const hit = small.get(key);
+  if (hit && Date.now() - hit.t < ttl) return hit.p;
+  const p = fn().catch((e) => { small.delete(key); if (hit) return hit.p; throw e; });
+  small.set(key, { t: Date.now(), p });
+  if (small.size > 400) small.delete(small.keys().next().value);
+  return p;
+}
+const q = (s) => JSON.stringify(String(s));
+
+// مادّة واحدة كاملة بنصّها، لصفحة المادّة.
+export function getArticle(kind, slugs) {
+  if (!sanityEnabled) return getData().then((d) => d.articles.find((x) => x.kind === kind && slugs.includes(x.slug)) || null);
+  const list = [...new Set(slugs.filter(Boolean))];
+  return cached(`a:${kind}:${list.join('|')}`, TTL, () =>
+    query(`*[_type == "article" && kind == ${q(kind)} && slug.current in [${list.map(q).join(',')}]][0] ${ARTICLE}`).then((a) => (a ? fix(a) : null)));
+}
+
+// قائمة موادّ بحسب شرط (قسم، نوع، وسم، كاتب)، من الأرشيف كلّه لا من الأحدث فقط.
+export function getList({ kind, section, tag, writer, limit = 200 } = {}) {
+  if (!sanityEnabled) {
+    return getData().then((d) => d.articles.filter((a) =>
+      (!kind || a.kind === kind) && (!section || a.section === section) && (!tag || (a.tags || []).includes(tag)) &&
+      (!writer || (a.authors || []).some((w) => w.slug === writer))).slice(0, limit));
+  }
+  const cond = ['_type == "article"', 'defined(slug.current)'];
+  if (kind) cond.push(`kind == ${q(kind)}`);
+  if (section) cond.push(`section == ${q(section)}`);
+  if (tag) cond.push(`${q(tag)} in tags`);
+  if (writer) cond.push(`${q(writer)} in authors[]->slug.current`);
+  return cached(`l:${kind}:${section}:${tag}:${writer}:${limit}`, TTL, () =>
+    query(`*[${cond.join(' && ')}] | order(publishedAt desc)[0...${limit}] ${LIST}`).then((r) => (r || []).map(fix)));
+}
+
+// فهرس خفيف لكلّ الأرشيف (للبحث وخريطة الموقع): عنوان ورابط وتاريخ ووسوم فقط، يُحدَّث كلّ عشر دقائق.
+export function getIndex() {
+  if (!sanityEnabled) return getData().then((d) => d.articles);
+  return cached('index', 10 * 60 * 1000, () =>
+    query(`*[_type == "article" && defined(slug.current)] | order(publishedAt desc)[0...5000]{ title, "slug": slug.current, kind, section, excerpt, subtitle, "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt, tags, "authors": authors[]->{ name, "slug": slug.current } }`)
+      .then((r) => (r || []).map((a) => ({ ...a, tags: a.tags || [], authors: a.authors || [] }))));
 }
 
 // أدوات مساعدة

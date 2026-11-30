@@ -1,0 +1,114 @@
+---
+// صفحة العملات: سعر الدولار بالليرة اللبنانية، وأسعار العملات الرئيسية بالدولار والليرة، مع محوّل بسيط.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="أسعار العملات" description="سعر صرف الدولار مقابل الليرة اللبنانية، وأسعار العملات العربية والعالمية الرئيسية بالدولار والليرة." active="/currency/">
+  <section class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="مسار التصفّح"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><span>أسعار العملات</span></nav>
+      <h1>أسعار العملات</h1>
+      <p>سعر الدولار مقابل الليرة اللبنانية، وأسعار العملات الرئيسية.</p>
+    </div>
+  </section>
+  <main class="wrap fx-page">
+    <section class="fx-hero">
+      <div>
+        <span class="fx-lbl">الدولار الأميركي مقابل الليرة اللبنانية</span>
+        <span class="fx-big" id="fx-usd">…</span>
+        <span class="fx-upd" id="fx-upd"></span>
+      </div>
+      <form class="fx-conv" id="fx-conv" onsubmit="return false">
+        <label>تحويل سريع</label>
+        <div class="fx-row">
+          <input id="fx-amt" type="number" inputmode="decimal" min="0" value="100" aria-label="المبلغ" />
+          <select id="fx-cur" aria-label="العملة"></select>
+          <span>=</span>
+          <output id="fx-out">…</output>
+          <span>ل.ل.</span>
+        </div>
+      </form>
+    </section>
+    <section>
+      <div class="h-sec"><h2>العملات الرئيسية</h2></div>
+      <div class="fx-table-wrap">
+        <table class="fx-table">
+          <thead><tr><th>العملة</th><th>بالدولار الأميركي</th><th>بالليرة اللبنانية</th></tr></thead>
+          <tbody id="fx-rows"><tr><td colspan="3">جارٍ التحميل…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <p class="fx-note">الأسعار مرجعية للاطّلاع، تُحدَّث مرّة يومياً، وقد تختلف عن أسعار السوق والصرّافين، ولا سيّما الليرة السورية. المصدر: <a href="https://www.exchangerate-api.com" rel="noopener" target="_blank">Rates By Exchange Rate API</a>.</p>
+  </main>
+</Base>
+
+<script>
+  const CUR = [
+    ['USD', 'الدولار الأميركي'], ['EUR', 'اليورو'], ['GBP', 'الجنيه الإسترليني'], ['CHF', 'الفرنك السويسري'],
+    ['SAR', 'الريال السعودي'], ['AED', 'الدرهم الإماراتي'], ['KWD', 'الدينار الكويتي'], ['QAR', 'الريال القطري'],
+    ['JOD', 'الدينار الأردني'], ['EGP', 'الجنيه المصري'], ['IQD', 'الدينار العراقي'], ['SYP', 'الليرة السورية'],
+    ['TRY', 'الليرة التركية'], ['CNY', 'اليوان الصيني'], ['RUB', 'الروبل الروسي'], ['JPY', 'الين الياباني'],
+    ['CAD', 'الدولار الكندي'], ['AUD', 'الدولار الأسترالي'],
+  ];
+  const fmt = (n, d) => new Intl.NumberFormat('ar-LB-u-nu-latn', { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(n);
+  const smart = (n) => fmt(n, n >= 100 ? 0 : n >= 1 ? 2 : 4);
+
+  (async () => {
+    let f;
+    try {
+      const c = JSON.parse(sessionStorage.getItem('axw-fx') || 'null');
+      if (c && Date.now() - c.t < 6 * 3600e3) f = c.d;
+    } catch (e) {}
+    try {
+      if (!f) {
+        f = await fetch('https://open.er-api.com/v6/latest/USD').then((r) => r.json());
+        try { sessionStorage.setItem('axw-fx', JSON.stringify({ t: Date.now(), d: f })); } catch (e) {}
+      }
+    } catch (e) {}
+    const R = f && f.rates;
+    if (!R || !R.LBP) {
+      document.getElementById('fx-rows').innerHTML = '<tr><td colspan="3">تعذّر تحميل الأسعار الآن، حاول لاحقاً.</td></tr>';
+      document.getElementById('fx-usd').textContent = '—';
+      return;
+    }
+    const lbp = R.LBP;
+    document.getElementById('fx-usd').textContent = `${fmt(lbp, 0)} ل.ل.`;
+    if (f.time_last_update_unix) {
+      document.getElementById('fx-upd').textContent = 'آخر تحديث: ' + new Intl.DateTimeFormat('ar-LB-u-nu-latn', { dateStyle: 'long', timeZone: 'Asia/Beirut' }).format(new Date(f.time_last_update_unix * 1000));
+    }
+    const list = CUR.filter(([c]) => R[c]);
+    document.getElementById('fx-rows').innerHTML = list.map(([c, name]) => {
+      const usd = 1 / R[c];
+      return `<tr><td><b>${name}</b> <span class="fx-code">${c}</span></td><td>${c === 'USD' ? '1' : smart(usd)} $</td><td>${smart(usd * lbp)} ل.ل.</td></tr>`;
+    }).join('');
+    const sel = document.getElementById('fx-cur');
+    sel.innerHTML = list.map(([c, name]) => `<option value="${c}">${name}</option>`).join('');
+    const amt = document.getElementById('fx-amt');
+    const out = document.getElementById('fx-out');
+    const calc = () => { const a = parseFloat(amt.value) || 0; out.textContent = fmt((a / R[sel.value]) * lbp, 0); };
+    amt.addEventListener('input', calc);
+    sel.addEventListener('change', calc);
+    calc();
+  })();
+</script>
+
+<style is:global>
+  .fx-page { display: flex; flex-direction: column; gap: 32px; padding-block: 28px 48px; }
+  .fx-hero { background: #121216; color: #fff; border-radius: 14px; padding: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; align-items: center; }
+  .fx-hero > div { display: flex; flex-direction: column; gap: 6px; }
+  .fx-lbl { color: #BDBDC4; font-size: 15px; }
+  .fx-big { font: 800 48px/1.1 var(--f-head); color: #fff; }
+  .fx-upd { color: #9C9CA6; font-size: 13px; }
+  .fx-conv { display: flex; flex-direction: column; gap: 8px; }
+  .fx-conv label { color: #BDBDC4; font-size: 14px; }
+  .fx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 16px; }
+  .fx-row input, .fx-row select { background: #1E1E24; color: #fff; border: 1px solid #3A3A42; border-radius: 8px; padding: 8px 10px; font-size: 16px; }
+  .fx-row input { width: 110px; }
+  .fx-row output { font: 800 20px/1.2 var(--f-head); color: #5BD18B; }
+  .fx-table-wrap { overflow-x: auto; margin-top: 16px; }
+  .fx-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .fx-table th, .fx-table td { text-align: start; padding: 12px 10px; border-bottom: 1px solid var(--line); color: var(--ink); }
+  .fx-table th { color: var(--ink2); font-weight: 600; font-size: 13.5px; }
+  .fx-code { color: var(--ink2); font-size: 12px; margin-inline-start: 6px; }
+  .fx-note { font-size: 13px; color: var(--ink2); line-height: 1.8; }
+  @media (max-width: 700px) { .fx-big { font-size: 38px; } .fx-table { font-size: 14px; } }
+</style>

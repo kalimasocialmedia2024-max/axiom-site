@@ -2,12 +2,12 @@
 // صفحة الوسم: كلّ الموادّ التي تحمل الوسم نفسه.
 import Base from '../../layouts/Base.astro';
 import ListingPage from '../../components/ListingPage.astro';
-import { getData, tagCounts, tagUrl } from '../../lib/sanity.js';
+import { getData, getList, tagCounts, tagUrl } from '../../lib/sanity.js';
 
 const dec = (v) => { try { return decodeURIComponent(v || ''); } catch { return v || ''; } };
 const tag = dec(Astro.params.tag);
 const data = await getData();
-const items = data.articles.filter((a) => (a.tags || []).includes(tag));
+const items = await getList({ tag, limit: 200 });
 const pills = tagCounts(data.articles).filter((t) => t.tag !== tag).slice(0, 12).map((t) => ({ label: t.tag, href: tagUrl(t.tag) }));
 const description = `كلّ ما نشرته AXIOM+ عن ${tag}: أخبار وتحليلات ومتابعات.`;
 ---

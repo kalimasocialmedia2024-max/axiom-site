@@ -82,6 +82,37 @@ async function get(url) {
   }
 }
 
+// فكّ روابط Google News المشفّرة إلى رابط المقال الأصلي، بالطريقة التي تستعملها صفحة Google News نفسها:
+// نقرأ توقيع الرابط وختمه الزمني من صفحة المقال، ثمّ نطلب الرابط الأصلي من خدمة batchexecute.
+const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+async function realLink(link) {
+  const id = link.match(/\/articles\/([^?/#]+)/)?.[1];
+  if (!id) return '';
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const page = await fetch(`https://news.google.com/articles/${id}?hl=ar&gl=LB&ceid=LB:ar`, { headers: { 'User-Agent': BROWSER }, signal: ctl.signal }).then((r) => r.text());
+    const sg = page.match(/data-n-a-sg="([^"]+)"/)?.[1];
+    const ts = page.match(/data-n-a-ts="([^"]+)"/)?.[1];
+    if (!sg || !ts) return '';
+    const inner = JSON.stringify(['garturlreq', [['X', 'X', ['X', 'X'], null, null, 1, 1, 'US:en', null, 1, null, null, null, null, null, 0, 1], 'X', 'X', 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], id, Number(ts), sg]);
+    const body = 'f.req=' + encodeURIComponent(JSON.stringify([[['Fbv4je', inner, null, 'generic']]]));
+    const res = await fetch('https://news.google.com/_/DotsSplashUi/data/batchexecute', {
+      method: 'POST',
+      headers: { 'User-Agent': BROWSER, 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body,
+      signal: ctl.signal,
+    }).then((r) => r.text());
+    const part = res.split('\n\n')[1];
+    const url = JSON.parse(JSON.parse(part)[0][2])[1];
+    return /^https?:\/\//.test(url) && !/news\.google\./.test(url) ? url : '';
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 const feeds = await query(`*[_type == "feedSource" && active != false && !(_id in path("drafts.**"))]{_id, name, url, section, lang, limit, seen}`);
 console.log(`المصادر المفعّلة: ${feeds.length}`);
 let total = 0;
@@ -98,9 +129,15 @@ for (const f of feeds) {
 
     // نجلب صفحة كلّ خبر (عدا روابط Google News) لاستخراج نصّه الكامل وصورته، مرجعاً للمحرّر:
     // يُحفظ في feedText ولا يُنشر كما هو. بلا أيّ نموذج ذكاء اصطناعي.
-    await pool(fresh.filter((i) => !/news\.google\./.test(i.link)), 6, async (i) => {
+    // روابط Google News تُفكّ أوّلاً إلى رابط المقال الأصلي (بتوازٍ محدود كي لا يحظرنا Google).
+    await pool(fresh.filter((i) => /news\.google\./.test(i.link)), 2, async (i) => {
+      i.real = await realLink(i.link);
+      await new Promise((r) => setTimeout(r, 400));
+    });
+
+    await pool(fresh.filter((i) => !/news\.google\./.test(i.link) || i.real), 6, async (i) => {
       try {
-        const h = await get(i.link);
+        const h = await get(i.real || i.link);
         if (!i.image) {
           const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
           if (m && !/logo/i.test(m[1])) i.image = decode(m[1]).trim();
@@ -124,7 +161,7 @@ for (const f of feeds) {
           feedSummary: i.summary || i.title,
           ...(i.text ? { feedText: i.text } : {}),
           source: f.name,
-          sourceUrl: i.link,
+          sourceUrl: i.real || i.link,
           ...(i.image ? { feedImage: i.image } : {}),
           feedLang: f.lang || 'ar',
           breaking: false,

@@ -1,4 +1,11 @@
 ---
 // بوابة لوحة التحرير: axiomplusmedia.com/admin
-return Astro.redirect('https://admin.axiomplusmedia.com/', 302);
+// تضع علامة "محرّر" في المتصفّح (للعرض فقط؛ الحماية الفعلية عند تسجيل الدخول في الاستوديو)
+// فيظهر زرّ "تعديل" على صفحات المواد لهذا المتصفّح وحده. /admin?out=1 يزيل العلامة.
+export const prerender = false;
+const out = Astro.url.searchParams.get('out');
+Astro.cookies.set('axiom_editor', out ? '' : '1', {
+  domain: '.axiomplusmedia.com', path: '/', maxAge: out ? 0 : 60 * 60 * 24 * 90, secure: true, sameSite: 'lax', httpOnly: false,
+});
+return Astro.redirect(out ? '/' : 'https://admin.axiomplusmedia.com/', 302);
 ---

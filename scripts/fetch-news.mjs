@@ -4,7 +4,7 @@ import { deskFor } from './desk.mjs';
 import { query, mutate, hash, key, plain, decode } from './lib.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; AXIOMPlusNewsBot/1.0; +https://axiomplusmedia.com)';
-const MAX_AGE_H = 36;
+const MAX_AGE_H = 3;
 
 function tag(block, names) {
   for (const n of names) {
@@ -194,7 +194,7 @@ if (untagged.length) console.log(`صُنّف ${untagged.length} خبراً وا�
 
 // تنظيف: حذف الأخبار الواردة التي لم يعالجها أحد بعد 36 ساعة (يبقى عدد المستندات ضمن الخطّة المجانية).
 // لا يمسّ أيّ خبر منشور أو محرَّر أو محجوز: الحالة "incoming" فقط، وفي المسوّدات فقط.
-const cutoff = new Date(Date.now() - 36 * 3600e3).toISOString();
+const cutoff = new Date(Date.now() - 2 * 3600e3).toISOString();
 const old = await query(`*[_type == "article" && workflow == "incoming" && _id in path("drafts.**") && _createdAt < $c][0...1000]._id`, { c: cutoff });
 for (let i = 0; i < old.length; i += 100) {
   await mutate(old.slice(i, i + 100).map((id) => ({ delete: { id } })));

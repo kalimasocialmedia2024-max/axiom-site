@@ -1,12 +1,12 @@
 ---
 // لوحة "قريباً" للأقسام التي لم تُفعَّل بعد: تظهر مكان المحتوى حين يخلو القسم من الموادّ.
 import Logo from './Logo.astro';
-const { title = '' } = Astro.props;
+const { title = '', word = 'قريباً', line = '', compact = false } = Astro.props;
 ---
-<div class="soon" role="img" aria-label={`قسم ${title} قريباً على AXIOM+`}>
+<div class={`soon${compact ? ' compact' : ''}`} role="img" aria-label={`قسم ${title} قريباً على AXIOM+`}>
   <div class="soon-logo"><Logo /></div>
-  <strong class="soon-word">قريباً</strong>
-  {title && <p class="soon-line">نعدّ موادّ قسم "{title}"، وتُنشر هنا قريباً.</p>}
+  <strong class="soon-word">{word}</strong>
+  {line ? <p class="soon-line">{line}</p> : (title && <p class="soon-line">نعدّ موادّ قسم "{title}"، وتُنشر هنا قريباً.</p>)}
 </div>
 <style>
   .soon { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 340px; padding: 48px 24px; border-radius: 14px; text-align: center; color: #fff;
@@ -16,5 +16,7 @@ const { title = '' } = Astro.props;
   .soon-word { font-family: var(--f-head); font-weight: 900; font-size: clamp(48px, 9vw, 96px); line-height: 1.1; letter-spacing: 0; }
   .soon-word::after { content: ''; display: block; width: 72px; height: 4px; margin: 14px auto 0; background: var(--accent); border-radius: 2px; }
   .soon-line { margin: 0; max-width: 520px; color: #C9C9D1; font: 500 16px/1.8 var(--f-ui); }
+  .soon.compact { min-height: 0; padding: 32px 24px; gap: 12px; }
+  .soon.compact .soon-word { font-size: clamp(26px, 5vw, 40px); }
   @media (max-width: 700px) { .soon { min-height: 260px; padding: 36px 18px; } .soon-line { font-size: 14px; } }
 </style>

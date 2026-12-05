@@ -11,6 +11,7 @@ import { imageFirst } from '../lib/sanity.js';
 import { fmtDate } from '../lib/format.js';
 
 const { title, description = '', crumb = title, items = [], pills = [], activePill = '' } = Astro.props;
+const paused = Astro.url.pathname.startsWith('/section/world-press');
 const [lead, ...rest] = imageFirst(items);
 const grid = rest.slice(0, 6);
 const latest = rest.slice(6);
@@ -30,6 +31,7 @@ const tagOf = (a) => (a.kind === 'news' ? sectionTitle(a.section) || 'أخبار
 </section>
 <div class="wrap article-wrap" style="padding-top:32px">
   <main class="article-main" style="gap:36px">
+    {paused && <ComingSoon compact word="القسم متوقف حالياً" line="يُعاد استئناف نشر الترجمات من الصحافة العالمية قريباً." />}
     {!lead && <ComingSoon title={title} />}
     {lead && (
       <article style="display:flex;flex-wrap:wrap;gap:28px;align-items:center">

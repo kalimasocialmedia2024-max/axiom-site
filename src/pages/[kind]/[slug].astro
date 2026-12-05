@@ -39,4 +39,10 @@ const T = { news: News, analysis: Analysis, opinion: Opinion, investigation: Inv
     {(a.tags || []).map((t) => <meta property="article:tag" content={t}>)}
   </Fragment>
   <T a={a} />
+  <a id="edit-btn" class="edit-btn" hidden href={`https://admin.axiomplusmedia.com/intent/edit/id=${a._id.replace(/^drafts\./, '')};type=article/`} target="_blank" rel="noopener">تعديل</a>
+  <script is:inline>if (document.cookie.split('; ').some((c) => c === 'axiom_editor=1')) document.getElementById('edit-btn').hidden = false;</script>
+  <style>
+    .edit-btn { position: fixed; inset-inline-start: 16px; bottom: 76px; z-index: 60; padding: 10px 18px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 15px/1 var(--f-ui); box-shadow: 0 4px 14px rgba(0,0,0,.35); text-decoration: none; }
+    .edit-btn[hidden] { display: none; }
+  </style>
 </Base>

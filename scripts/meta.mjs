@@ -3,7 +3,8 @@
 // يحفظ ما نُشر في مستند "meta-log"؛ في أوّل تشغيل يسجّل الموجود دون نشر.
 import { query, mutate } from './lib.mjs';
 
-const TOKEN = process.env.META_PAGE_TOKEN;
+// تنظيف الرمز: يزيل المسافات وأسطر النهاية وعلامات الاقتباس وبادئة "META_PAGE_TOKEN=" إن لُصقت خطأً.
+const TOKEN = (process.env.META_PAGE_TOKEN || '').replace(/^\s*META_PAGE_TOKEN\s*=/, '').replace(/[\s"']/g, '');
 const G = 'https://graph.facebook.com/v25.0';
 const SITE = 'https://axiomplusmedia.com';
 const PATHS = { news: 'news', analysis: 'analysis', opinion: 'opinion', investigation: 'investigations', special: 'special', study: 'studies' };
@@ -22,7 +23,13 @@ async function api(path, params = {}, method = 'GET') {
   return j;
 }
 
-const page = await api('me', { fields: 'id,name,instagram_business_account' });
+let page;
+try {
+  page = await api('me', { fields: 'id,name,instagram_business_account' });
+} catch (e) {
+  console.log(`رمز فيسبوك غير صالح، تُتخطّى خطوة فيسبوك: ${e.message}`);
+  process.exit(0);
+}
 const igId = page.instagram_business_account?.id;
 console.log(`الصفحة: ${page.name}${igId ? ' + إنستغرام' : ' (بلا إنستغرام مربوط)'}`);
 

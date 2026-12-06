@@ -192,16 +192,11 @@ for (let i = 0; i < untagged.length; i += 100) {
 }
 if (untagged.length) console.log(`صُنّف ${untagged.length} خبراً وارداً على المكاتب.`);
 
-// تنظيف: حذف الأخبار الواردة التي لم يعالجها أحد بعد ساعتين، عدا مصادر الصحافة الإسرائيلية فتبقى 26 ساعة لأن الموجز اليومي يحتاجها.
+// تنظيف: حذف الأخبار الواردة التي لم يعالجها أحد بعد 36 ساعة (يبقى عدد المستندات ضمن الخطّة المجانية).
 // لا يمسّ أيّ خبر منشور أو محرَّر أو محجوز: الحالة "incoming" فقط، وفي المسوّدات فقط.
-const ISRAELI = ['هآرتس', 'هآرتس (رأي)', 'يسرائيل هيوم', 'جيروزاليم بوست', 'معاريف', 'تايمز أوف إسرائيل', 'يديعوت أحرونوت (واي نت)'];
-const cutoff = new Date(Date.now() - 2 * 3600e3).toISOString();
-const cutoffIsr = new Date(Date.now() - 26 * 3600e3).toISOString();
-const old = await query(
-  `*[_type == "article" && workflow == "incoming" && _id in path("drafts.**") && ((!(source in $isr) && _createdAt < $c) || (source in $isr && _createdAt < $ci))][0...1000]._id`,
-  { c: cutoff, ci: cutoffIsr, isr: ISRAELI }
-);
+const cutoff = new Date(Date.now() - 36 * 3600e3).toISOString();
+const old = await query(`*[_type == "article" && workflow == "incoming" && _id in path("drafts.**") && _createdAt < $c][0...1000]._id`, { c: cutoff });
 for (let i = 0; i < old.length; i += 100) {
   await mutate(old.slice(i, i + 100).map((id) => ({ delete: { id } })));
 }
-if (old.length) console.log(`حُذف ${old.length} خبراً وارداً تجاوز مدّته دون معالجة.`);
+if (old.length) console.log(`حُذف ${old.length} خبراً وارداً تجاوز 36 ساعة دون معالجة.`);

@@ -21,7 +21,8 @@ const pick = (list, n) => {
   return out;
 };
 const side = pick(A.filter((a) => a.kind !== 'study'), 4);
-const three = pick(analyses, 3);
+// قسم الوحدة التحليلية يعرض دائماً أحدث التحليلات، حتّى لو ظهر أحدها في أعلى الصفحة.
+const three = analyses.slice(0, 3);
 // إلى أن تُنشر تحليلات، يحلّ محلّها أحدث الأخبار.
 const latestNews = three.length ? [] : pick(imageFirst(byKind(A, 'news')), 6);
 const topics = tagCounts(A).slice(0, 14);

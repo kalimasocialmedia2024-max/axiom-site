@@ -2,6 +2,7 @@
 // قالب الخبر: يُنشر باسم الشبكة بلا اسم المحرّر، مع المصدر والسياق.
 import Img from '../Img.astro';
 import Share from '../Share.astro';
+import TelegramJoin from '../TelegramJoin.astro';
 import MostRead from '../MostRead.astro';
 import Related from '../Related.astro';
 import Tags from '../Tags.astro';
@@ -44,6 +45,7 @@ const updated = a.updatedAt && Date.parse(a.updatedAt) - Date.parse(a.publishedA
       </div>
     )}
     <Tags tags={a.tags} />
+    <TelegramJoin />
   </article>
   <aside class="article-side">
     <MostRead />

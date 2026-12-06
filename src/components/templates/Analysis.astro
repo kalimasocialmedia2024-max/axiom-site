@@ -2,6 +2,7 @@
 // قالب التحليل: خلاصة في أعلى النصّ، وعناوين فرعية، وبطاقة الكاتب.
 import Img from '../Img.astro';
 import Share from '../Share.astro';
+import TelegramJoin from '../TelegramJoin.astro';
 import MostRead from '../MostRead.astro';
 import Related from '../Related.astro';
 import Tags from '../Tags.astro';
@@ -40,6 +41,7 @@ const body = renderBody(a.body, { inlineAdAfter: 3, adHtml: ad });
     <Fragment set:html={body.html} />
     {a.authors.map((w) => <AuthorBox w={w} />)}
     <Tags tags={a.tags} />
+    <TelegramJoin />
   </article>
   <aside class="article-side">
     <MostRead />

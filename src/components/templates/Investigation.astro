@@ -2,6 +2,7 @@
 // قالب التحقيق وخاصّ: واجهة داكنة، محاور مرقّمة، وثائق، ومنهجية.
 import Img from '../Img.astro';
 import Share from '../Share.astro';
+import TelegramJoin from '../TelegramJoin.astro';
 import Related from '../Related.astro';
 import Tags from '../Tags.astro';
 import { getData, byKind } from '../../lib/sanity.js';
@@ -46,5 +47,6 @@ const more = [...byKind(data.articles, 'investigation'), ...byKind(data.articles
     </section>
   )}
   <Tags tags={a.tags} />
+  <TelegramJoin />
 </article>
 <Related title="تحقيقات أخرى" items={more} />

@@ -40,35 +40,38 @@ async function elVoices() {
   return [a || v[0].voice_id, b || (v[1] || v[0]).voice_id];
 }
 
-// تشكيل النص قبل القراءة (تنوين وحركات) بواسطة Gemini؛ عند الفشل يُقرأ النص كما هو.
+// تشكيل النص قبل القراءة (تنوين وحركات) بواسطة Gemini فقرةً فقرة؛ تُترك الفقرة بلا تشكيل إن تغيّر نصّها.
+const MARKS = /[\u064B-\u0652\u0670\u0640]/g;
+const words = (t) => t.replace(MARKS, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+async function tashkeelOne(key, p) {
+  const prompt = 'شكّل الجملة العربية التالية تشكيلاً كاملاً صحيحاً نحوياً (الفتحة والضمة والكسرة والسكون والشدّة والتنوين) ليقرأها قارئ نشرة أخبار بالفصحى. لا تغيّر أي كلمة ولا تحذف ولا تضف شيئاً. أعد الجملة المشكَّلة فقط بلا أي شرح.\n\n' + p;
+  let last = '';
+  for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest']) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0 } }),
+    });
+    if (!r.ok) { last = `${model} ${r.status}`; continue; }
+    const out = ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+    const a = words(p), b = new Set(words(out));
+    const kept = a.length ? a.filter((w) => b.has(w)).length / a.length : 0;
+    if (out && kept >= 0.9 && out.length > p.length) return out;
+    last = `${model} طابقت ${Math.round(kept * 100)}%`;
+  }
+  throw new Error(last);
+}
 async function tashkeel(text) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return text;
-  const prompt = 'شكّل النص العربي التالي تشكيلاً كاملاً صحيحاً نحوياً (الحركات والتنوين والشدّة) ليقرأه قارئ نشرات أخبار بالفصحى. لا تغيّر أي كلمة ولا ترتيبها ولا تحذف أو تضف شيئاً، وأبقِ الفقرات مفصولة بسطر فارغ كما هي، وأبقِ الأسماء الأجنبية والأرقام كما هي. أعد النص المشكَّل فقط بلا شرح.\n\n' + text;
-  try {
-    let out = '', last = '';
-    for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0 } }),
-      });
-      if (!r.ok) { last = `Gemini ${model} ${r.status}`; continue; }
-      out = ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-      if (out) break;
-    }
-    if (!out) throw new Error(last || 'رد فارغ');
-    const strip = (t) => t.replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
-    const words = (t) => t.replace(/[\u064B-\u0652\u0670\u0640]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-    const a = words(text), b = new Set(words(out));
-    const kept = a.filter((w) => b.has(w)).length / a.length;
-    if (kept < 0.92) throw new Error(`تغيّر النص بعد التشكيل (${Math.round(kept * 100)}%)`);
-    console.log('شُكّل النص قبل القراءة.');
-    return out;
-  } catch (e) {
-    console.log(`تعذّر التشكيل، يُقرأ النص بلا تشكيل: ${e.message}`);
-    return text;
+  let ok = 0;
+  const out = [];
+  for (const p of paragraphs(text)) {
+    try { out.push(await tashkeelOne(key, p)); ok++; }
+    catch (e) { console.log(`فقرة بلا تشكيل: ${e.message}`); out.push(p); }
   }
+  console.log(`شُكّلت ${ok} من ${out.length} فقرات.`);
+  return out.join('\n\n');
 }
 
 async function synthEleven(text0) {

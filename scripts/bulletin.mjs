@@ -44,18 +44,23 @@ async function elVoices() {
 async function tashkeel(text) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return text;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const prompt = 'شكّل النص العربي التالي تشكيلاً كاملاً صحيحاً نحوياً (الحركات والتنوين والشدّة) ليقرأه قارئ نشرات أخبار بالفصحى. لا تغيّر أي كلمة ولا ترتيبها ولا تحذف أو تضف شيئاً، وأبقِ الفقرات مفصولة بسطر فارغ كما هي، وأبقِ الأسماء الأجنبية والأرقام كما هي. أعد النص المشكَّل فقط بلا شرح.\n\n' + text;
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0 } }),
-    });
-    if (!r.ok) throw new Error(`Gemini ${r.status}`);
-    const out = ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-    const strip = (t) => t.replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s+/g, ' ').trim();
-    if (!out || strip(out) !== strip(text)) throw new Error('تغيّر النص بعد التشكيل');
+    let out = '', last = '';
+    for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0 } }),
+      });
+      if (!r.ok) { last = `Gemini ${model} ${r.status}`; continue; }
+      out = ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      if (out) break;
+    }
+    if (!out) throw new Error(last || 'رد فارغ');
+    const strip = (t) => t.replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+    if (strip(out) !== strip(text)) throw new Error('تغيّر النص بعد التشكيل');
+    console.log('شُكّل النص قبل القراءة.');
     return out;
   } catch (e) {
     console.log(`تعذّر التشكيل، يُقرأ النص بلا تشكيل: ${e.message}`);
@@ -139,8 +144,8 @@ const pool = await query(
 // لا أخبار سورية في النشرة؛ وتتقدّم أحدث مواقف حزب الله والسلطة (الرئاسات والحكومة والجيش).
 const isSyria = (n) => /سوري|دمشق|الشرع/.test(`${n.title} ${n.excerpt || ''}`);
 const isPolitics = (n) => /حزب الله|الحكومة|عون|سلام|بري|رئيس مجلس|المجلس العدلي|الجيش اللبناني|الأمين العام/.test(`${n.title} ${n.excerpt || ''}`);
-const clean = pool.filter((n) => !isSyria(n));
-const lead = clean.filter(isPolitics).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 3);
+const clean = pool.filter((n) => !isSyria(n) && !/موجز الصحافة/.test(n.title));
+const lead = clean.filter(isPolitics).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 4);
 const rest = clean.filter((n) => !lead.includes(n));
 const news = [...lead, ...rest].slice(0, ITEMS);
 if (news.length < 3) {

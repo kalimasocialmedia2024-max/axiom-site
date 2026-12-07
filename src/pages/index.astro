@@ -27,7 +27,20 @@ const three = analyses.slice(0, 3);
 const latestNews = three.length ? [] : pick(imageFirst(byKind(A, 'news')), 6);
 const topics = tagCounts(A).slice(0, 14);
 // قسم الكتّاب يعرض دائماً أحدث مقالات الرأي، حتّى لو ظهر أحدها في أعلى الصفحة.
-const opinions = byKind(A, 'opinion').slice(0, 4);
+const opinionAll = byKind(A, 'opinion');
+// أحدث مقال لكل كاتب (أقصاه 4 كتّاب)، ومعه عدد مقالاته الأخرى لرابط "اقرأ المزيد".
+const seenW = new Set();
+const opinions = opinionAll.filter((a) => {
+  const k = (a.authors?.[0]?.slug) || a.slug;
+  if (seenW.has(k)) return false;
+  seenW.add(k);
+  return true;
+}).slice(0, 4);
+const moreOf = (a) => {
+  const w = a.authors?.[0];
+  if (!w?.slug) return 0;
+  return opinionAll.filter((x) => x.slug !== a.slug && x.authors?.[0]?.slug === w.slug).length;
+};
 // المادّة الأبرز في قسم "تحقيقات وخاصّ": أحدث تحقيق أو مادّة خاصّة، والمصوّرة أولاً.
 const invLead = pick(imageFirst([...byKind(A, 'investigation'), ...byKind(A, 'special')].sort((x, y) => new Date(y.publishedAt) - new Date(x.publishedAt))), 1)[0];
 const specials = pick([...byKind(A, 'special'), ...byKind(A, 'investigation')], 3);
@@ -116,7 +129,8 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
           {opinions.map((a) => {
             const w = a.authors[0] || {};
             return (
-              <a class="writer-card" href={articleUrl(a)}>
+              <div style="display:flex;flex-direction:column;gap:8px">
+              <a class="writer-card" style="flex:1" href={articleUrl(a)}>
                 <div class="who">
                   <div class="avatar" style="width:72px;height:72px">{w.photo ? <img src={`${w.photo}?w=144&h=144&fit=crop`} alt="" /> : 'صورة'}</div>
                   <div style="display:flex;flex-direction:column;gap:2px">
@@ -127,6 +141,8 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
                 <span class="kufi" style="font-weight:700;font-size:18px;line-height:1.6">{a.title}</span>
                 {a.excerpt && <span style="font-size:14px;line-height:1.8;color:var(--ink2)">{a.excerpt}</span>}
               </a>
+              {moreOf(a) > 0 && <a style="font-size:14px;font-weight:700;color:var(--accent);padding:0 4px" href={`/writers/${w.slug}/`}>اقرأ المزيد لـ {w.name} ›</a>}
+              </div>
             );
           })}
         </div>

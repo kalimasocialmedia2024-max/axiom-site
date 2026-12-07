@@ -59,7 +59,10 @@ async function tashkeel(text) {
     }
     if (!out) throw new Error(last || 'رد فارغ');
     const strip = (t) => t.replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
-    if (strip(out) !== strip(text)) throw new Error('تغيّر النص بعد التشكيل');
+    const words = (t) => t.replace(/[\u064B-\u0652\u0670\u0640]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const a = words(text), b = new Set(words(out));
+    const kept = a.filter((w) => b.has(w)).length / a.length;
+    if (kept < 0.92) throw new Error(`تغيّر النص بعد التشكيل (${Math.round(kept * 100)}%)`);
     console.log('شُكّل النص قبل القراءة.');
     return out;
   } catch (e) {

@@ -3,21 +3,54 @@
 // ويعيد السكربت توليد صوت أيّ نشرة فعّل المحرّر فيها "أعد توليد الصوت".
 import { query, mutate, uploadFile } from './lib.mjs';
 
+const EL_KEY = process.env.ELEVENLABS_API_KEY; // إن وُجد يُستعمل ElevenLabs، وإلا يُستعمل Azure
+const EL_MODEL = process.env.ELEVEN_MODEL || 'eleven_multilingual_v2';
 const AZ_KEY = process.env.AZURE_SPEECH_KEY;
 const AZ_REGION = process.env.AZURE_SPEECH_REGION || 'eastus';
 const VOICES = ['ar-SA-HamedNeural', 'ar-SA-ZariyahNeural'];
 const ITEMS = Number(process.env.BULLETIN_ITEMS || 5);
 const HOUR_UTC = Number(process.env.BULLETIN_HOUR_UTC || 5); // 7 صباحاً بتوقيت بيروت شتاءً
 
-if (!AZ_KEY) {
-  console.log('AZURE_SPEECH_KEY غير موجود: لا نشرة.');
+if (!EL_KEY && !AZ_KEY) {
+  console.log('لا ELEVENLABS_API_KEY ولا AZURE_SPEECH_KEY: لا نشرة.');
   process.exit(0);
 }
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const paragraphs = (t) => t.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 
+// ElevenLabs: صوتان يتناوبان على الفقرات (ELEVEN_VOICE_1 وELEVEN_VOICE_2، وإلا أوّل صوتين في الحساب).
+async function elVoices() {
+  const a = process.env.ELEVEN_VOICE_1, b = process.env.ELEVEN_VOICE_2;
+  if (a && b) return [a, b];
+  const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': EL_KEY } });
+  if (!r.ok) throw new Error(`ElevenLabs voices ${r.status}: ${await r.text()}`);
+  const v = (await r.json()).voices || [];
+  if (!v.length) throw new Error('لا أصوات في حساب ElevenLabs.');
+  const find = n => v.find(x => (x.name || '').toLowerCase().startsWith(n));
+  const adam = find('adam'), nada = find('nada') || find('nadia');
+  if (adam && nada) return [adam.voice_id, nada.voice_id];
+  console.log('تنبيه: صوت آدم أو ندى غير موجود في الحساب، أضفهما من مكتبة الأصوات؛ يُستعمل غيرهما مؤقتاً.');
+  return [a || v[0].voice_id, b || (v[1] || v[0]).voice_id];
+}
+
+async function synthEleven(text) {
+  const voices = await elVoices();
+  const chunks = [];
+  for (const [i, p] of paragraphs(text).entries()) {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voices[i % 2]}?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': EL_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: p, model_id: EL_MODEL, language_code: 'ar', voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
+    });
+    if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${await r.text()}`);
+    chunks.push(Buffer.from(await r.arrayBuffer()));
+  }
+  return Buffer.concat(chunks);
+}
+
 async function synth(text) {
+  if (EL_KEY) return synthEleven(text);
   const parts = paragraphs(text)
     .map((p, i) => `<voice name="${VOICES[i % 2]}"><prosody rate="-3%">${esc(p)}</prosody><break time="600ms"/></voice>`)
     .join('');
@@ -37,7 +70,7 @@ async function synth(text) {
 }
 
 const mmss = (bytes) => {
-  const s = Math.round((bytes * 8) / 96000);
+  const s = Math.round((bytes * 8) / (EL_KEY ? 128000 : 96000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 

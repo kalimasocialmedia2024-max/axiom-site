@@ -50,9 +50,9 @@ async function tashkeelOne(key, p) {
   for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest']) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(45000),
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0, thinkingConfig: { thinkingBudget: 0 } } }),
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0 } }),
     });
     if (!r.ok) { last = `${model} ${r.status}`; continue; }
     const out = ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '').trim();

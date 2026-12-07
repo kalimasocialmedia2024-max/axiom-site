@@ -27,14 +27,44 @@ async function elVoices() {
   if (!r.ok) throw new Error(`ElevenLabs voices ${r.status}: ${await r.text()}`);
   const v = (await r.json()).voices || [];
   if (!v.length) throw new Error('لا أصوات في حساب ElevenLabs.');
-  const find = n => v.find(x => (x.name || '').toLowerCase().startsWith(n));
-  const adam = find('adam'), nada = find('nada') || find('nadia');
-  if (adam && nada) return [adam.voice_id, nada.voice_id];
+  const find = (n) => {
+    const hit = v.filter((x) => (x.name || '').trim().toLowerCase() === n);
+    return hit.find((x) => x.category && x.category !== 'premade') || hit[0];
+  };
+  const adam = find('adam'), nada = find('nada');
+  if (adam && nada) {
+    console.log(`الأصوات: آدم=${adam.voice_id} (${adam.category}) ، ندى=${nada.voice_id} (${nada.category})`);
+    return [adam.voice_id, nada.voice_id];
+  }
   console.log('تنبيه: صوت آدم أو ندى غير موجود في الحساب، أضفهما من مكتبة الأصوات؛ يُستعمل غيرهما مؤقتاً.');
   return [a || v[0].voice_id, b || (v[1] || v[0]).voice_id];
 }
 
-async function synthEleven(text) {
+// تشكيل النص قبل القراءة (تنوين وحركات) بواسطة Gemini؛ عند الفشل يُقرأ النص كما هو.
+async function tashkeel(text) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return text;
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const prompt = 'شكّل النص العربي التالي تشكيلاً كاملاً صحيحاً نحوياً (الحركات والتنوين والشدّة) ليقرأه قارئ نشرات أخبار بالفصحى. لا تغيّر أي كلمة ولا ترتيبها ولا تحذف أو تضف شيئاً، وأبقِ الفقرات مفصولة بسطر فارغ كما هي، وأبقِ الأسماء الأجنبية والأرقام كما هي. أعد النص المشكَّل فقط بلا شرح.\n\n' + text;
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0 } }),
+    });
+    if (!r.ok) throw new Error(`Gemini ${r.status}`);
+    const out = ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+    const strip = (t) => t.replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s+/g, ' ').trim();
+    if (!out || strip(out) !== strip(text)) throw new Error('تغيّر النص بعد التشكيل');
+    return out;
+  } catch (e) {
+    console.log(`تعذّر التشكيل، يُقرأ النص بلا تشكيل: ${e.message}`);
+    return text;
+  }
+}
+
+async function synthEleven(text0) {
+  const text = await tashkeel(text0);
   const voices = await elVoices();
   const chunks = [];
   for (const [i, p] of paragraphs(text).entries()) {
@@ -102,10 +132,17 @@ if (exists || now.getUTCHours() < HOUR_UTC) {
 }
 
 const since = new Date(now.getTime() - 24 * 3600e3).toISOString();
-const news = await query(
-  `*[_type == "article" && kind == "news" && !(_id in path("drafts.**")) && publishedAt > $since] | order(breaking desc, featured desc, publishedAt desc)[0...${ITEMS}]{title, excerpt}`,
+const pool = await query(
+  `*[_type == "article" && kind == "news" && !(_id in path("drafts.**")) && publishedAt > $since] | order(breaking desc, featured desc, publishedAt desc)[0...60]{title, excerpt, section, publishedAt}`,
   { since },
 );
+// لا أخبار سورية في النشرة؛ وتتقدّم أحدث مواقف حزب الله والسلطة (الرئاسات والحكومة والجيش).
+const isSyria = (n) => /سوري|دمشق|الشرع/.test(`${n.title} ${n.excerpt || ''}`);
+const isPolitics = (n) => /حزب الله|الحكومة|عون|سلام|بري|رئيس مجلس|المجلس العدلي|الجيش اللبناني|الأمين العام/.test(`${n.title} ${n.excerpt || ''}`);
+const clean = pool.filter((n) => !isSyria(n));
+const lead = clean.filter(isPolitics).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 3);
+const rest = clean.filter((n) => !lead.includes(n));
+const news = [...lead, ...rest].slice(0, ITEMS);
 if (news.length < 3) {
   console.log(`أخبار منشورة غير كافية (${news.length}): لا نشرة اليوم.`);
   process.exit(0);

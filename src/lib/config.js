@@ -40,7 +40,7 @@ export const MEDIA_TYPES = {
   podcast: 'بودكاست',
   video: 'فيديو',
   audio: 'النشرة الصوتية',
-  listen: 'استمع',
+  listen: 'استمع عبر AXIOM+',
 };
 
 export const MAIN_NAV = [
@@ -54,7 +54,7 @@ export const MAIN_NAV = [
   { label: 'بودكاست', href: '/media/?type=podcast' },
   { label: 'فيديو', href: '/media/?type=video' },
   { label: 'النشرة الصوتية', href: '/media/?type=audio' },
-  { label: 'استمع', href: '/media/?type=listen' },
+  { label: 'استمع عبر AXIOM+', href: '/media/?type=listen' },
   { label: 'منوعات', href: '/section/variety/' },
 ];
 

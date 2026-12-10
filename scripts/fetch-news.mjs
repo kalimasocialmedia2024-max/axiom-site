@@ -162,7 +162,8 @@ for (const f of feeds) {
           ...(i.text ? { feedText: i.text } : {}),
           source: f.name,
           sourceUrl: i.real || i.link,
-          ...(i.image ? { feedImage: i.image } : {}),
+          // صور LBCI لقطات من البثّ عليها شعار القناة وشريطها: لا تُمرَّر إلى المحرّرين (يلجؤون إلى المكتبة أو ويكيميديا).
+          ...(i.image && !/lbc/i.test(f.name) && !/lbcgroup\.tv/i.test(i.image) ? { feedImage: i.image } : {}),
           feedLang: f.lang || 'ar',
           breaking: false,
           featured: false,

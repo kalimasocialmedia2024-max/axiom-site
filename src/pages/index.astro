@@ -287,13 +287,14 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
               </div>
             )}
 
-  {digest && (
-    <div class="wrap" style="padding-top:56px"><NewsRow digest={digest} /></div>
-  )}
           </section>
         ))}
       </div>
     </div>
+  )}
+
+  {digest && (
+    <div class="wrap" style="padding-top:56px"><NewsRow digest={digest} /></div>
   )}
 
   <div class="wrap" style="padding-top:56px"><Ad w={970} h={90} /></div>

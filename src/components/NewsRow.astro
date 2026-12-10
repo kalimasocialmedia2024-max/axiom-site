@@ -45,7 +45,9 @@ const cities = [['بيروت', 33.89, 35.5], ['طرابلس', 34.44, 35.83], ['�
   const num = (n, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
   async function cached(key, ttl, url) {
     try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < ttl) return c.d; } catch (e) {}
-    const d = await fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const get = () => fetch(url, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    let d;
+    try { d = await get(); } catch (e) { await new Promise((ok) => setTimeout(ok, 2500)); d = await get(); }
     try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch (e) {}
     return d;
   }
@@ -71,7 +73,7 @@ const cities = [['بيروت', 33.89, 35.5], ['طرابلس', 34.44, 35.83], ['�
           document.getElementById('nr-tom').textContent = `غداً في بيروت ${ICON(b.daily.weather_code[1])} ${num(b.daily.temperature_2m_max[1])}° / ${num(b.daily.temperature_2m_min[1])}°`;
         }
       })
-      .catch(() => {});
+      .catch(() => { box.querySelectorAll('.ic').forEach((el) => { el.textContent = ''; }); });
   }
 
   const fx = document.getElementById('nr-fx');

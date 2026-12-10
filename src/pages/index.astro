@@ -256,14 +256,20 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
   {regions.length > 0 && (
     <div class="wrap" style="padding-top:56px">
       <div class="grid" style="--min:300px;gap:32px">
-        {regions.map((r) => (
-          <section style="display:flex;flex-direction:column;gap:14px">
+        {[...regions.filter((r) => r.slug !== 'world-press'), ...regions.filter((r) => r.slug === 'world-press')].map((r) => (
+          <section class={r.slug === 'world-press' ? 'reg reg-wide' : 'reg'} style="display:flex;flex-direction:column;gap:14px">
             <div class="h-sec" style="padding-bottom:8px"><h2 style="font-size:22px">{r.title}</h2><a href={sectionUrl(r.slug)} style="font-size:13px">المزيد</a></div>
-            <a href={articleUrl(r.items[0])} tabindex="-1" aria-hidden="true"><Img src={r.items[0].image?.url} alt="" ratio="r169" w={640} label={r.title} /></a>
-            <h3 class="kufi" style="margin:0;font-weight:700;font-size:18px;line-height:1.6"><a href={articleUrl(r.items[0])}>{r.items[0].title}</a></h3>
-            {r.items.slice(1).map((a) => (
-              <a href={articleUrl(a)} style="display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.7;padding:10px 0;border-top:1px solid var(--line)"><Img src={a.image?.url} alt="" ratio="" w={200} cls="" style="width:96px;height:64px;flex-shrink:0" label={r.title} /><span>{a.title}</span></a>
-            ))}
+            <div class="reg-body">
+              <div class="reg-lead" style="display:flex;flex-direction:column;gap:14px">
+                <a href={articleUrl(r.items[0])} tabindex="-1" aria-hidden="true"><Img src={r.items[0].image?.url} alt="" ratio="r169" w={640} label={r.title} /></a>
+                <h3 class="kufi" style="margin:0;font-weight:700;font-size:18px;line-height:1.6"><a href={articleUrl(r.items[0])}>{r.items[0].title}</a></h3>
+              </div>
+              <div class="reg-list">
+                {r.items.slice(1).map((a) => (
+                  <a href={articleUrl(a)} style="display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.7;padding:10px 0;border-top:1px solid var(--line)"><Img src={a.image?.url} alt="" ratio="" w={200} cls="" style="width:96px;height:64px;flex-shrink:0" label={r.title} /><span>{a.title}</span></a>
+                ))}
+              </div>
+            </div>
           </section>
         ))}
       </div>
@@ -288,6 +294,14 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
 </Base>
 
 <style>
+  .reg-body { display: flex; flex-direction: column; gap: 14px; }
+  .reg-list { display: flex; flex-direction: column; }
+  @media (min-width: 900px) {
+    .reg-wide { grid-column: 1 / -1; }
+    .reg-wide .reg-body { flex-direction: row; gap: 32px; align-items: flex-start; }
+    .reg-wide .reg-lead { flex: 0 0 38%; }
+    .reg-wide .reg-list { flex: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-content: start; }
+  }
   .only-mob { display: block; }
   .only-desk { display: none; }
   @media (min-width: 900px) { .only-mob { display: none; } .only-desk { display: block; } }

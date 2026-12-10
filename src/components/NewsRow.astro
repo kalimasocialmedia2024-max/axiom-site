@@ -1,13 +1,24 @@
 ---
 // صفّ "موجز اليوم": أحدث موجز للصحافة الإسرائيلية، وطقس المدن العربية، والعملات والأسواق.
 // الطقس والأسعار تُملآن في المتصفّح من خدمات مجانية مع ذاكرة مؤقّتة، فلا تُبطئ تحميل الصفحة.
-// التصميم على لغة الموقع: عناوين كوفية، خطوط فاصلة رفيعة، أرقام بارزة، والأحمر للإبراز فقط.
+// أيقونات الطقس مرسومة بخطّ واحد (مستوحاة من Lucide)، والأعلام من flag-icons عبر jsDelivr.
+// العمودان مضغوطان في شبكة من عمودين كي لا يتجاوز ارتفاعهما عمود الموجز.
 import { articleUrl } from '../lib/config.js';
 import { tagUrl } from '../lib/sanity.js';
 const { digest } = Astro.props;
 const i = digest ? digest.title.indexOf(':') : -1;
 const cover = digest?.image?.url ? (digest.image.url.includes('cdn.sanity.io') ? `${digest.image.url}?w=900&q=90&auto=format` : digest.image.url) : '';
-const cities = [['بيروت', 33.89, 35.5], ['طرابلس', 34.44, 35.83], ['دمشق', 33.51, 36.29], ['القاهرة', 30.04, 31.24], ['بغداد', 33.31, 44.36], ['الرياض', 24.71, 46.68]];
+const lead = ['بيروت', 33.89, 35.5];
+const cities = [lead, ['طرابلس', 34.44, 35.83], ['دمشق', 33.51, 36.29], ['عمّان', 31.95, 35.93], ['القاهرة', 30.04, 31.24], ['بغداد', 33.31, 44.36], ['الرياض', 24.71, 46.68]];
+const FLAG = (c) => `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/1x1/${c}.svg`;
+const fx = [
+  ['eur', 'اليورو', 'eu', 'بالدولار'],
+  ['gbp', 'الإسترليني', 'gb', 'بالدولار'],
+  ['cny', 'اليوان', 'cn', 'للدولار'],
+  ['try', 'ليرة تركية', 'tr', 'للدولار'],
+  ['egp', 'جنيه مصري', 'eg', 'للدولار'],
+  ['gold', 'الذهب', '', 'أونصة/دولار'],
+];
 ---
 <div class="nrow">
   {digest && (
@@ -25,18 +36,23 @@ const cities = [['بيروت', 33.89, 35.5], ['طرابلس', 34.44, 35.83], ['�
     <div class="h-sec"><h2>الطقس الآن</h2><a href="/weather/">كلّ المدن</a></div>
     <div id="nr-wx" data-cities={JSON.stringify(cities)}>
       <div class="nr-lead" data-i="0">
-        <div class="nr-big kufi"><span class="t">—</span><span class="deg">°</span></div>
+        <span class="wi wi-lg" aria-hidden="true"></span>
         <div class="nr-lmeta">
-          <b class="kufi">{cities[0][0]}</b>
+          <b class="kufi">{lead[0]}</b>
           <span class="c">&nbsp;</span>
           <span class="nr-tom" id="nr-tom"></span>
         </div>
+        <div class="nr-big kufi"><span class="t">—</span><span class="deg">°</span></div>
       </div>
-      <ul class="nr-list">
+      <div class="nr-grid">
         {cities.slice(1).map((c, k) => (
-          <li data-i={k + 1}><span class="nm kufi">{c[0]}</span><span class="c"></span><span class="v kufi"><span class="t">—</span>°</span></li>
+          <div class="nr-cell" data-i={k + 1}>
+            <span class="wi" aria-hidden="true"></span>
+            <span class="nm kufi">{c[0]}</span>
+            <span class="v kufi"><span class="t">—</span>°</span>
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   </section>
 
@@ -44,27 +60,46 @@ const cities = [['بيروت', 33.89, 35.5], ['طرابلس', 34.44, 35.83], ['�
     <div class="h-sec"><h2>العملات والأسواق</h2><a href="/currency/">كلّ العملات</a></div>
     <div id="nr-fx">
       <div class="nr-lead" data-k="usd">
-        <div class="nr-big kufi"><b>—</b></div>
+        <span class="flags" aria-hidden="true"><img src={FLAG('us')} alt="" /><img src={FLAG('lb')} alt="" /></span>
         <div class="nr-lmeta">
           <b class="kufi">الدولار</b>
           <span class="c">بالليرة اللبنانية</span>
         </div>
+        <div class="nr-big kufi"><b>—</b></div>
       </div>
-      <ul class="nr-list">
-        <li data-k="eur"><span class="nm kufi">اليورو</span><span class="c">بالدولار</span><span class="v kufi"><b>—</b></span></li>
-        <li data-k="cny"><span class="nm kufi">اليوان الصيني</span><span class="c">للدولار</span><span class="v kufi"><b>—</b></span></li>
-        <li data-k="gbp"><span class="nm kufi">الجنيه الإسترليني</span><span class="c">بالدولار</span><span class="v kufi"><b>—</b></span></li>
-        <li data-k="egp"><span class="nm kufi">الجنيه المصري</span><span class="c">للدولار</span><span class="v kufi"><b>—</b></span></li>
-        <li data-k="try"><span class="nm kufi">الليرة التركية</span><span class="c">للدولار</span><span class="v kufi"><b>—</b></span></li>
-        <li data-k="gold"><span class="nm kufi">الذهب</span><span class="c">أونصة، بالدولار</span><span class="v kufi"><b>—</b></span></li>
-        <li data-k="brent"><span class="nm kufi">نفط برنت</span><span class="c">برميل، بالدولار</span><span class="v kufi"><b>—</b></span></li>
-      </ul>
+      <div class="nr-grid">
+        {fx.map(([k, name, flag, unit]) => (
+          <div class="nr-cell" data-k={k} title={unit}>
+            {flag ? <img class="flag" src={FLAG(flag)} alt="" loading="lazy" /> : (
+              <svg class="flag coin" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nr-au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7D57A" /><stop offset="1" stop-color="#B8862B" /></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#nr-au)" /><circle cx="12" cy="12" r="8" fill="none" stroke="#FFF3C4" stroke-opacity=".6" /><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="800" fill="#5A3E0A" font-family="system-ui">Au</text></svg>
+            )}
+            <span class="nm kufi">{name}</span>
+            <span class="v kufi"><b>—</b></span>
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 </div>
 
 <script>
-  const SKY = (c) => c === 0 ? 'صافٍ' : c <= 2 ? 'غائم جزئياً' : c === 3 ? 'غائم' : c <= 48 ? 'ضباب' : c <= 57 ? 'رذاذ' : c <= 67 ? 'ماطر' : c <= 77 ? 'ثلوج' : c <= 82 ? 'زخّات مطر' : c <= 86 ? 'زخّات ثلج' : 'عواصف رعدية';
+  // أيقونات الطقس: غيمة بلون النصّ، وشمس ذهبية، ومطر أزرق، وبرق أحمر.
+  const S = (d, cls = '') => `<path class="${cls}" d="${d}"/>`;
+  const SUN = ['M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2', 'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41'];
+  const CLOUD_TOP = 'M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242';
+  const ICONS = {
+    sun: '<circle class="sun" cx="12" cy="12" r="4"/>' + SUN.map((d) => S(d, 'sun')).join(''),
+    part: ['M12 2v2', 'm4.93 4.93 1.41 1.41', 'M20 12h2', 'm19.07 4.93-1.41 1.41', 'M15.947 12.65a4 4 0 0 0-5.925-4.128'].map((d) => S(d, 'sun')).join('') + S('M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z'),
+    cloud: S('M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'),
+    fog: S(CLOUD_TOP) + S('M16 17H7') + S('M17 21H9'),
+    drizzle: S(CLOUD_TOP) + ['M8 19v1', 'M8 14v1', 'M16 19v1', 'M16 14v1', 'M12 21v1', 'M12 16v1'].map((d) => S(d, 'rain')).join(''),
+    rain: S(CLOUD_TOP) + ['M16 14v6', 'M8 14v6', 'M12 16v6'].map((d) => S(d, 'rain')).join(''),
+    snow: S(CLOUD_TOP) + ['M8 15h.01', 'M8 19h.01', 'M12 17h.01', 'M12 21h.01', 'M16 15h.01', 'M16 19h.01'].map((d) => S(d, 'rain')).join(''),
+    storm: S('M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973') + S('m13 12-3 5h4l-3 5', 'bolt'),
+  };
+  const KIND = (c) => c === 0 ? 'sun' : c <= 2 ? 'part' : c === 3 ? 'cloud' : c <= 48 ? 'fog' : c <= 57 ? 'drizzle' : c <= 67 ? 'rain' : c <= 77 ? 'snow' : c <= 82 ? 'rain' : c <= 86 ? 'snow' : 'storm';
+  const SKY = { sun: 'صافٍ', part: 'غائم جزئياً', cloud: 'غائم', fog: 'ضباب', drizzle: 'رذاذ', rain: 'ماطر', snow: 'ثلوج', storm: 'عواصف رعدية' };
+  const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
   const num = (n, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
   async function cached(key, ttl, url) {
     try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < ttl) return c.d; } catch (e) {}
@@ -83,17 +118,20 @@ const cities = [['بيروت', 33.89, 35.5], ['طرابلس', 34.44, 35.83], ['�
       current: 'temperature_2m,weather_code', daily: 'weather_code,temperature_2m_max,temperature_2m_min',
       forecast_days: '2', timezone: 'auto',
     });
-    cached('axnr-wx', 30 * 60e3, 'https://api.open-meteo.com/v1/forecast?' + q)
+    cached('axnr-wx2', 30 * 60e3, 'https://api.open-meteo.com/v1/forecast?' + q)
       .then((r) => {
         const d = Array.isArray(r) ? r : [r];
         box.querySelectorAll('[data-i]').forEach((row) => {
           const w = d[+row.dataset.i]; if (!w || !w.current) return;
+          const k = KIND(w.current.weather_code);
           row.querySelector('.t').textContent = num(w.current.temperature_2m);
-          row.querySelector('.c').textContent = SKY(w.current.weather_code);
+          row.querySelector('.wi').innerHTML = svg(k);
+          row.title = SKY[k];
+          const c = row.querySelector('.c'); if (c) c.textContent = SKY[k];
         });
         const b = d[0];
         if (b && b.daily && b.daily.time && b.daily.time[1]) {
-          document.getElementById('nr-tom').textContent = `غداً: ${SKY(b.daily.weather_code[1])}، بين ${num(b.daily.temperature_2m_min[1])}° و${num(b.daily.temperature_2m_max[1])}°`;
+          document.getElementById('nr-tom').textContent = `غداً: ${SKY[KIND(b.daily.weather_code[1])]}، بين ${num(b.daily.temperature_2m_min[1])}° و${num(b.daily.temperature_2m_max[1])}°`;
         }
       })
       .catch(() => {});
@@ -108,48 +146,57 @@ const cities = [['بيروت', 33.89, 35.5], ['طرابلس', 34.44, 35.83], ['�
         const r = f && f.rates; if (!r) return;
         if (r.LBP) put('usd', num(r.LBP));
         if (r.EUR) put('eur', num(1 / r.EUR, 3));
-        if (r.CNY) put('cny', num(r.CNY, 2));
         if (r.GBP) put('gbp', num(1 / r.GBP, 3));
-        if (r.EGP) put('egp', num(r.EGP, 2));
+        if (r.CNY) put('cny', num(r.CNY, 2));
         if (r.TRY) put('try', num(r.TRY, 2));
+        if (r.EGP) put('egp', num(r.EGP, 2));
       })
       .catch(() => {});
     cached('axnr-gold', 60 * 60e3, 'https://api.gold-api.com/price/XAU')
       .then((g) => (g && g.price ? put('gold', num(g.price)) : hide('gold')))
       .catch(() => hide('gold'));
-    cached('axnr-brent', 60 * 60e3, 'https://api.gold-api.com/price/BCO')
-      .then((g) => (g && g.price ? put('brent', num(g.price, 2)) : hide('brent')))
-      .catch(() => hide('brent'));
   }
 </script>
 
 <style>
-  .nrow { display: grid; grid-template-columns: 1fr; gap: 40px; }
-  .nr-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .nrow { display: grid; grid-template-columns: 1fr; gap: 40px; align-items: start; }
+  .nr-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .nr-card { display: flex; flex-direction: column; gap: 12px; }
   .nr-card img { width: 100%; height: auto; display: block; }
   .nr-card h3 { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.6; }
   .nr-date { color: var(--accent); font-weight: 800; }
   .nr-more { font-size: 14px; font-weight: 700; color: var(--accent); }
 
-  /* البند الرئيسي: رقم كبير وإلى جانبه الاسم والوصف */
-  .nr-lead { display: flex; align-items: center; gap: 20px; padding: 6px 0 20px; border-bottom: 1px solid var(--line); }
-  .nr-big { font-weight: 800; font-size: 60px; line-height: 1; letter-spacing: -1px; color: var(--ink); white-space: nowrap; direction: ltr; }
-  .nr-big b { font-weight: 800; }
-  .nr-big .deg { color: var(--accent); }
-  .nr-lmeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-inline-start: 20px; border-inline-start: 3px solid var(--accent); }
+  /* البند الرئيسي: أيقونة، ثمّ الاسم والوصف، ثمّ الرقم الكبير في الطرف */
+  .nr-lead { display: flex; align-items: center; gap: 14px; padding: 4px 0 16px; border-bottom: 1px solid var(--line); }
+  .nr-lmeta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
   .nr-lmeta b { font-size: 20px; font-weight: 800; }
   .nr-lmeta .c { font-size: 14px; color: var(--ink2); }
-  .nr-tom { font-size: 13px; color: var(--muted); }
+  .nr-tom { font-size: 12.5px; color: var(--muted); }
+  .nr-big { font-weight: 800; font-size: 52px; line-height: 1; letter-spacing: -1px; white-space: nowrap; direction: ltr; }
+  .nr-big b { font-weight: 800; }
+  .nr-big .deg { color: var(--accent); }
 
-  /* بقيّة البنود: صفوف على نمط "الأكثر قراءة" */
-  .nr-list { list-style: none; margin: 0; padding: 0; }
-  .nr-list li { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'nm v' 'c v'; align-items: center; column-gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .nr-list .nm { grid-area: nm; font-weight: 700; font-size: 16px; }
-  .nr-list .c { grid-area: c; font-size: 13px; color: var(--muted); }
-  .nr-list .v { grid-area: v; font-weight: 800; font-size: 22px; direction: ltr; }
-  .nr-list .v b { font-weight: 800; }
-  .nr-list li:last-child { border-bottom: 0; }
+  /* شبكة مضغوطة من عمودين */
+  .nr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .nr-cell { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--card); border-radius: 8px; min-width: 0; }
+  .nr-cell .nm { flex: 1; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nr-cell .v { font-weight: 800; font-size: 17px; direction: ltr; }
+  .nr-cell .v b { font-weight: 800; }
+
+  /* أيقونات الطقس */
+  .wi { display: inline-flex; width: 26px; height: 26px; flex-shrink: 0; color: var(--ink2); }
+  .wi-lg { width: 52px; height: 52px; }
+  .wi :global(svg) { width: 100%; height: 100%; }
+  .wi :global(.sun) { stroke: #F2B33D; }
+  .wi :global(.rain) { stroke: #5DA9E9; }
+  .wi :global(.bolt) { stroke: var(--accent); }
+
+  /* الأعلام */
+  .flag { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+  .flags { display: inline-flex; flex-shrink: 0; }
+  .flags img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--page); }
+  .flags img + img { margin-inline-start: -12px; }
 
   @media (min-width: 900px) { .nrow { grid-template-columns: 1fr 1fr 1fr; } }
 </style>

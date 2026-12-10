@@ -51,10 +51,14 @@ if (!log) {
 
 const seen = new Set(log.ids || []);
 const unseen = items.filter((a) => !seen.has(a._id)).reverse();
-// للمهمّ فقط: العاجل والمميّز وكلّ ما ليس خبراً عاديّاً (رأي وتحليل وتحقيق وخاصّ ودراسة).
+// المهمّ: العاجل والمميّز وكلّ ما ليس خبراً عاديّاً (رأي وتحليل وتحقيق وخاصّ ودراسة).
 const worth = (a) => a.breaking || a.featured || (a.kind && a.kind !== 'news');
-const fresh = unseen.filter(worth).slice(0, 5);
-const done = [...unseen.filter((a) => !worth(a)).map((a) => a._id)];
+// المهمّ بلا قيد (حتى 5)، ثم أحدث خبرين عاديّين في كلّ دورة؛ ما عداهما يُسجَّل مرئيّاً دون نشر.
+const important = unseen.filter(worth).slice(0, 5);
+const ordinary = unseen.filter((a) => !worth(a));
+const picked = ordinary.slice(-2);
+const fresh = [...picked, ...important];
+const done = ordinary.filter((a) => !picked.includes(a)).map((a) => a._id);
 
 for (const a of fresh) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;

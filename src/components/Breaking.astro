@@ -1,9 +1,9 @@
 ---
-// الشريط: الأخبار المعلَّمة "عاجل" خلال 36 ساعة، وإلّا آخر العناوين المنشورة.
+// الشريط: الأخبار المعلَّمة "عاجل" خلال ساعتين فقط، وإلّا آخر العناوين المنشورة.
 import { getData } from '../lib/sanity.js';
 import { articleUrl } from '../lib/config.js';
 const data = await getData();
-const dayAgo = Date.now() - 36 * 3600 * 1000;
+const dayAgo = Date.now() - 2 * 3600 * 1000;
 const urgent = data.articles.filter((a) => a.breaking && (data.sample || Date.parse(a.publishedAt) > dayAgo)).slice(0, 6);
 const manual = data.settings.breakingText;
 const isUrgent = urgent.length > 0 || Boolean(manual);
@@ -16,7 +16,7 @@ const showMarkets = (s.markets || []).length || (s.matches || []).length;
     <div class="wrap">
       <span class="badge">{isUrgent ? 'عاجل' : 'آخر الأخبار'}</span>
       <div class="ticker">
-        <div class="ticker-track" style={`--tick-dur:${Math.max(70, (items.length + (manual ? 1 : 0)) * 10)}s`}>
+        <div class="ticker-track" style={`--tick-dur:${Math.max(40, (items.length + (manual ? 1 : 0)) * 5)}s`}>
           {[0, 1].map((k) => (
             <span class="tick-group" aria-hidden={k === 1 ? 'true' : undefined}>
               {[...(manual ? [{ manual }] : []), ...items].map((a) => (

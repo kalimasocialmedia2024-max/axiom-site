@@ -146,8 +146,22 @@ export const byWriter = (list, slug) => list.filter((a) => (a.authors || []).som
 // "الأكثر قراءة": يُختار من لوحة التحرير يدوياً إلى أن يُربط عدّاد الزيارات، وإلا فالأحدث.
 export function mostRead(data, n = 5) {
   const manual = (data.settings.mostReadManual || []).filter(Boolean);
-  const list = manual.length ? manual : data.articles.filter((a) => a.kind !== 'study');
-  return list.slice(0, n);
+  if (manual.length) return manual.slice(0, n);
+  // تشكيلة منوّعة: أخبار ومقالات رأي وتحليلات بالتناوب، الأحدث أولاً في كلّ نوع.
+  const pool = { news: [], opinion: [], analysis: [] };
+  for (const a of data.articles) {
+    if (a.kind === 'opinion') pool.opinion.push(a);
+    else if (a.kind === 'analysis') pool.analysis.push(a);
+    else if (a.kind !== 'study') pool.news.push(a);
+  }
+  const order = ['news', 'opinion', 'news', 'analysis'];
+  const out = [];
+  for (let i = 0; out.length < n && i < n * 4; i++) {
+    const k = order[i % order.length];
+    const x = pool[k].shift() || pool.news.shift() || pool.opinion.shift() || pool.analysis.shift();
+    if (x) out.push(x);
+  }
+  return out;
 }
 
 export function related(data, article, n = 3) {

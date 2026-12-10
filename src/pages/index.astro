@@ -78,28 +78,32 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
       </section>
     )}
 
-    {listenEps.length > 0 && (
+    {listenEps.length > 0 && (() => {
+      const e = listenEps[0];
+      const cover = e.cover ? (e.cover.includes('cdn.sanity.io') ? `${e.cover}?w=1000&q=90&auto=format&fit=crop` : e.cover) : '';
+      return (
       <div class="cols" style="margin-top:32px;gap:32px">
-        <section class="col-main" style="gap:14px" aria-label="استمع عبر AXIOM+">
+        <section class="col-main listen-box" style="gap:14px" aria-label="استمع عبر AXIOM+">
           <div class="h-sec"><h2>استمع عبر AXIOM+</h2><a href="/media/?type=listen">عرض الكلّ</a></div>
-          {listenEps.map((e) => (
-            <a href={`/media/${e.slug}/`} style="display:flex;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)">
-              <div class="thumb" style="width:132px;flex-shrink:0">
-                <Img src={e.cover} alt="" ratio="r169" w={300} label="" />
-                <span class="play" style="width:34px;height:34px" set:html={play}></span>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-                <span class="kufi" style="font-weight:700;font-size:16px;line-height:1.6">{e.title}</span>
-                <span class="meta" style="font-size:13px">{[e.guest, e.duration].filter(Boolean).join(' · ')}</span>
-              </div>
+          <div class="listen-card">
+            <a class="lc-img" href={`/media/${e.slug}/`} aria-label={e.title}>
+              {cover ? <img src={cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"> : <span class="lc-ph">AXIOM+</span>}
+              <span class="play" set:html={play}></span>
             </a>
-          ))}
+            <div class="lc-txt">
+              <span class="kufi lc-title"><a href={`/media/${e.slug}/`}>{e.title}</a></span>
+              <span class="meta" style="font-size:14px">{[e.guest, e.duration].filter(Boolean).join(' · ')}</span>
+              {e.description && <p class="lc-desc">{e.description}</p>}
+              {e.audio && <audio src={e.audio} preload="none" controls style="width:100%;height:40px;margin-top:auto"></audio>}
+            </div>
+          </div>
         </section>
         <aside class="col-side">
           <MostRead />
         </aside>
       </div>
-    )}
+      );
+    })()}
 
     {latestAudio && (
       <div class="audio-bar top-audio" style="color:#fff;margin-top:24px">
@@ -273,3 +277,21 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
     </form>
   </div>
 </Base>
+
+<style>
+  .listen-card { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .lc-img { position: relative; display: block; aspect-ratio: 16 / 9; background: #1b1b20; overflow: hidden; }
+  .lc-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .lc-img .play { position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; pointer-events: none; }
+  .lc-ph { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; }
+  .lc-txt { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .lc-title { font-weight: 800; font-size: 19px; line-height: 1.6; }
+  .lc-desc { margin: 0; font-size: 15px; line-height: 1.9; color: var(--ink2); }
+  @media (min-width: 900px) {
+    .listen-box { display: flex; }
+    .listen-card { flex-direction: row; align-items: stretch; gap: 24px; }
+    .lc-img { flex: 1 1 56%; aspect-ratio: auto; min-height: 300px; }
+    .lc-txt { flex: 1 1 44%; }
+    .lc-title { font-size: 22px; }
+  }
+</style>

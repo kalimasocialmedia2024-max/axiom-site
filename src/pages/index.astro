@@ -45,7 +45,8 @@ const moreOf = (a) => {
 const invLead = pick(imageFirst([...byKind(A, 'investigation'), ...byKind(A, 'special')].sort((x, y) => new Date(y.publishedAt) - new Date(x.publishedAt))), 1)[0];
 const specials = pick([...byKind(A, 'special'), ...byKind(A, 'investigation')], 3);
 const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
-const episodes = data.episodes.filter((e) => e.mediaType !== 'audio').slice(0, 3);
+const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);
+const episodes = data.episodes.filter((e) => e.mediaType !== 'audio' && e.mediaType !== 'listen').slice(0, 3);
 const regions = SECTIONS.map((s) => ({ ...s, items: imageFirst(bySection(byKind(A, 'news'), s.slug)).slice(0, 4) })).filter((r) => r.items.length);
 const tagOf = (a) => (a.kind === 'news' ? sectionTitle(a.section) || 'أخبار' : KINDS[a.kind]?.badge);
 const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>';
@@ -72,6 +73,24 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
                 <h3><a href={articleUrl(a)}>{a.title}</a></h3>
               </div>
             </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {listenEps.length > 0 && (
+      <section style="margin-top:32px;display:flex;flex-direction:column;gap:16px" aria-label="استمع عبر AXIOM+">
+        <div class="h-sec"><h2>استمع عبر AXIOM+</h2><a href="/media/?type=listen">عرض الكلّ</a></div>
+        <div class="grid" style="--min:280px;gap:20px">
+          {listenEps.map((e) => (
+            <a href={`/media/${e.slug}/`} style="display:flex;flex-direction:column;gap:10px">
+              <div class="thumb">
+                <Img src={e.cover} alt="" ratio="r169" w={640} label="" />
+                <span class="play" set:html={play}></span>
+              </div>
+              <span class="kufi" style="font-weight:700;font-size:17px;line-height:1.6">{e.title}</span>
+              <span class="meta" style="font-size:13px">{[e.guest, e.duration].filter(Boolean).join(' · ')}</span>
+            </a>
           ))}
         </div>
       </section>

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Img from '../components/Img.astro';
 import Card from '../components/Card.astro';
 import MostRead from '../components/MostRead.astro';
+import NewsRow from '../components/NewsRow.astro';
 import Ad from '../components/Ad.astro';
 import { getData, byKind, bySection, tagCounts, tagUrl, imageFirst } from '../lib/sanity.js';
 import { articleUrl, KINDS, SECTIONS, sectionTitle, sectionUrl } from '../lib/config.js';
@@ -47,7 +48,8 @@ const specials = pick([...byKind(A, 'special'), ...byKind(A, 'investigation')], 
 const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
 const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);
 const episodes = data.episodes.filter((e) => e.mediaType !== 'audio' && e.mediaType !== 'listen').slice(0, 3);
-const regions = SECTIONS.map((s) => ({ ...s, items: imageFirst(bySection(byKind(A, 'news'), s.slug)).slice(0, 4) })).filter((r) => r.items.length);
+const digest = A.find((a) => a.kind === 'news' && (a.tags || []).includes('الصحافة الإسرائيلية'));
+const regions = SECTIONS.filter((s) => s.slug !== 'world-press').map((s) => ({ ...s, items: imageFirst(bySection(byKind(A, 'news'), s.slug)).slice(0, 4) })).filter((r) => r.items.length);
 const tagOf = (a) => (a.kind === 'news' ? sectionTitle(a.section) || 'أخبار' : KINDS[a.kind]?.badge);
 const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>';
 ---
@@ -284,6 +286,10 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
                 </div>
               </div>
             )}
+
+  {digest && (
+    <div class="wrap" style="padding-top:56px"><NewsRow digest={digest} /></div>
+  )}
           </section>
         ))}
       </div>

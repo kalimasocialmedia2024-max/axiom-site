@@ -76,7 +76,10 @@ export function getData() {
   return cache;
 }
 
-const fix = (a) => ({ ...a, authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
+// غلاف موحّد لموجز الصحافة الإسرائيلية اليومي، فتظهر الصورة نفسها في كلّ مكان دون تعديل كلّ موجز.
+const DIGEST_COVER = { url: '/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
+const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
+const fix = (a) => ({ ...a, ...(isDigest(a) ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {

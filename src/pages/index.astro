@@ -78,26 +78,14 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
       </section>
     )}
 
-    {latestAudio && (
-      <div class="audio-bar top-audio" style="color:#fff;margin-top:24px">
-        {latestAudio.audio
-          ? <button type="button" class="play" aria-label="تشغيل النشرة الصوتية" data-audio="top-audio" set:html={play}></button>
-          : <a class="play" href={`/media/${latestAudio.slug}/`} aria-label="الاستماع إلى النشرة الصوتية" set:html={play}></a>}
-        <div style="display:flex;flex-direction:column;gap:4px;flex:1 1 220px;min-width:0">
-          <span class="kufi" style="font-weight:700;font-size:13px;color:var(--accent-soft)">النشرة الصوتية</span>
-          <span class="kufi" style="font-weight:700;font-size:17px">{latestAudio.title}</span>
-        </div>
-        {latestAudio.audio && <audio id="top-audio" src={latestAudio.audio} preload="none" controls style="flex:2 1 280px;height:36px"></audio>}
-        <a href="/media/?type=audio" style="font-size:14px;font-weight:600;color:#fff">النشرات السابقة</a>
-      </div>
-    )}
-
+    <div class="only-desk">
     {topics.length > 0 && (
       <nav class="topics" aria-label="مواضيع">
         <span class="lbl">مواضيع</span>
         {topics.map((t) => <a class="chip" href={tagUrl(t.tag)}>{t.tag}</a>)}
       </nav>
     )}
+    </div>
 
     <div class="cols">
       <section class="col-main">
@@ -125,6 +113,30 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
       );
     })()}
 
+    {latestAudio && (
+      <div class="audio-bar top-audio" style="color:#fff;margin-top:24px">
+        {latestAudio.audio
+          ? <button type="button" class="play" aria-label="تشغيل النشرة الصوتية" data-audio="top-audio" set:html={play}></button>
+          : <a class="play" href={`/media/${latestAudio.slug}/`} aria-label="الاستماع إلى النشرة الصوتية" set:html={play}></a>}
+        <div style="display:flex;flex-direction:column;gap:4px;flex:1 1 220px;min-width:0">
+          <span class="kufi" style="font-weight:700;font-size:13px;color:var(--accent-soft)">النشرة الصوتية</span>
+          <span class="kufi" style="font-weight:700;font-size:17px">{latestAudio.title}</span>
+        </div>
+        {latestAudio.audio && <audio id="top-audio" src={latestAudio.audio} preload="none" controls style="flex:2 1 280px;height:36px"></audio>}
+        <a href="/media/?type=audio" style="font-size:14px;font-weight:600;color:#fff">النشرات السابقة</a>
+      </div>
+    )}
+
+        <div class="only-mob"><MostRead /></div>
+        <div class="only-mob">
+    {topics.length > 0 && (
+      <nav class="topics" aria-label="مواضيع">
+        <span class="lbl">مواضيع</span>
+        {topics.map((t) => <a class="chip" href={tagUrl(t.tag)}>{t.tag}</a>)}
+      </nav>
+    )}
+        </div>
+
         {three.length > 0 ? (
           <>
             <div class="h-sec"><h2>الوحدة التحليلية</h2><a href="/analysis/">عرض الكلّ</a></div>
@@ -142,7 +154,7 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
         )}
       </section>
       <aside class="col-side">
-        <MostRead limit={12} />
+        <div class="only-desk"><MostRead limit={12} /></div>
         <Ad w={300} h={250} />
       </aside>
     </div>
@@ -276,6 +288,9 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
 </Base>
 
 <style>
+  .only-mob { display: block; }
+  .only-desk { display: none; }
+  @media (min-width: 900px) { .only-mob { display: none; } .only-desk { display: block; } }
   .listen-card { display: flex; flex-direction: column; gap: 14px; }
   .lc-img { position: relative; display: block; aspect-ratio: 16 / 9; background: #1b1b20; overflow: hidden; }
   .lc-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

@@ -259,17 +259,31 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
         {[...regions.filter((r) => r.slug !== 'world-press'), ...regions.filter((r) => r.slug === 'world-press')].map((r) => (
           <section class={r.slug === 'world-press' ? 'reg reg-wide' : 'reg'} style="display:flex;flex-direction:column;gap:14px">
             <div class="h-sec" style="padding-bottom:8px"><h2 style="font-size:22px">{r.title}</h2><a href={sectionUrl(r.slug)} style="font-size:13px">المزيد</a></div>
+            {r.slug === 'world-press' ? (
+              <div class="reg-cards">
+                {r.items.slice(0, 3).map((a) => {
+                  const i = a.title.indexOf(':');
+                  return (
+                    <a href={articleUrl(a)} class="reg-card">
+                      <Img src={a.image?.url} alt="" ratio="r169" w={640} label={r.title} />
+                      <h3 class="kufi" style="margin:0;font-weight:700;font-size:18px;line-height:1.6">{i > 0 ? <>{a.title.slice(0, i + 1)} <span class="reg-date">{a.title.slice(i + 1).trim()}</span></> : a.title}</h3>
+                    </a>
+                  );
+                })}
+              </div>
+            ) : (
             <div class="reg-body">
-              <div class="reg-lead" style="display:flex;flex-direction:column;gap:14px">
-                <a href={articleUrl(r.items[0])} tabindex="-1" aria-hidden="true"><Img src={r.items[0].image?.url} alt="" ratio="r169" w={640} label={r.title} /></a>
-                <h3 class="kufi" style="margin:0;font-weight:700;font-size:18px;line-height:1.6"><a href={articleUrl(r.items[0])}>{r.items[0].title}</a></h3>
+                <div class="reg-lead" style="display:flex;flex-direction:column;gap:14px">
+                  <a href={articleUrl(r.items[0])} tabindex="-1" aria-hidden="true"><Img src={r.items[0].image?.url} alt="" ratio="r169" w={640} label={r.title} /></a>
+                  <h3 class="kufi" style="margin:0;font-weight:700;font-size:18px;line-height:1.6"><a href={articleUrl(r.items[0])}>{r.items[0].title}</a></h3>
+                </div>
+                <div class="reg-list">
+                  {r.items.slice(1).map((a) => (
+                    <a href={articleUrl(a)} style="display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.7;padding:10px 0;border-top:1px solid var(--line)"><Img src={a.image?.url} alt="" ratio="" w={200} cls="" style="width:96px;height:64px;flex-shrink:0" label={r.title} /><span>{a.title}</span></a>
+                  ))}
+                </div>
               </div>
-              <div class="reg-list">
-                {r.items.slice(1).map((a) => (
-                  <a href={articleUrl(a)} style="display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.7;padding:10px 0;border-top:1px solid var(--line)"><Img src={a.image?.url} alt="" ratio="" w={200} cls="" style="width:96px;height:64px;flex-shrink:0" label={r.title} /><span>{a.title}</span></a>
-                ))}
-              </div>
-            </div>
+            )}
           </section>
         ))}
       </div>
@@ -294,6 +308,10 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
 </Base>
 
 <style>
+  .reg-cards { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  .reg-card { display: flex; flex-direction: column; gap: 12px; }
+  .reg-date { color: #d62828; font-weight: 800; }
+  @media (min-width: 900px) { .reg-cards { grid-template-columns: repeat(3, 1fr); } }
   .reg-body { display: flex; flex-direction: column; gap: 14px; }
   .reg-list { display: flex; flex-direction: column; }
   @media (min-width: 900px) {

@@ -12,9 +12,10 @@ import { readingTime, authorNames } from '../lib/format.js';
 const data = await getData();
 const A = data.articles;
 const analyses = byKind(A, 'analysis');
-// الواجهة: المادّة البارزة تبقى في الصدارة 8 ساعات فقط، ثمّ يتقدّم أحدث خبر مصوّر.
+// الواجهة تتجدّد مع كلّ دفعة أخبار: المادّة البارزة تتصدّر ساعة واحدة فقط،
+// ثمّ يتقدّم أحدث خبر مصوّر (قرار المالك، 11 ديسمبر 2026).
 const fresh = (a, h) => Date.now() - new Date(a.publishedAt).getTime() < h * 3600 * 1000;
-const lead = A.find((a) => a.featured && fresh(a, 8)) || A.find((a) => a.kind === 'news' && a.image?.url) || A[0];
+const lead = A.find((a) => a.featured && fresh(a, 1)) || A.find((a) => a.kind === 'news' && a.image?.url) || A[0];
 const used = new Set(lead ? [lead.slug] : []);
 const pick = (list, n) => {
   const out = list.filter((a) => !used.has(a.slug)).slice(0, n);

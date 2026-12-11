@@ -50,7 +50,12 @@ const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
 const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);
 const episodes = data.episodes.filter((e) => e.mediaType !== 'audio' && e.mediaType !== 'listen').slice(0, 3);
 const digest = A.find((a) => a.kind === 'news' && (a.tags || []).includes('الصحافة الإسرائيلية'));
-const regions = SECTIONS.filter((s) => s.slug !== 'world-press').map((s) => ({ ...s, items: imageFirst(bySection(byKind(A, 'news'), s.slug)).slice(0, 4) })).filter((r) => r.items.length);
+// كلّ قسم: خبر رئيسي وخمسة أخبار، وفي أسفله زرّ واضح إلى بقيّة أخبار القسم.
+const MORE = { local: 'المزيد من الأخبار المحلية', regional: 'المزيد من الأخبار الإقليمية والدولية', economy: 'المزيد من أخبار الاقتصاد', health: 'المزيد من أخبار الصحة', sports: 'المزيد من أخبار الرياضة', variety: 'المزيد من المنوعات' };
+const regions = SECTIONS.filter((s) => s.slug !== 'world-press').map((s) => {
+  const all = bySection(byKind(A, 'news'), s.slug);
+  return { ...s, items: imageFirst(all).slice(0, 6) };
+}).filter((r) => r.items.length);
 const tagOf = (a) => (a.kind === 'news' ? sectionTitle(a.section) || 'أخبار' : KINDS[a.kind]?.badge);
 const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>';
 ---
@@ -287,7 +292,9 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
                 </div>
               </div>
             )}
-
+            {r.slug !== 'world-press' && (
+              <a class="reg-more" href={sectionUrl(r.slug)}>{MORE[r.slug] || `المزيد من ${r.title}`}<span aria-hidden="true">←</span></a>
+            )}
           </section>
         ))}
       </div>
@@ -322,6 +329,8 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
   @media (min-width: 900px) { .reg-cards { grid-template-columns: repeat(3, 1fr); } }
   .reg-body { display: flex; flex-direction: column; gap: 14px; }
   .reg-list { display: flex; flex-direction: column; }
+  .reg-more { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 9px 18px; border: 1px solid var(--accent); border-radius: 20px; color: var(--accent); font-family: var(--f-head); font-weight: 700; font-size: 14px; }
+  .reg-more:hover { background: var(--accent); color: #fff; }
   @media (min-width: 900px) {
     .reg-wide { grid-column: 1 / -1; }
     .reg-wide .reg-body { flex-direction: row; gap: 32px; align-items: flex-start; }

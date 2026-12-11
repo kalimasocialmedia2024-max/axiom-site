@@ -51,14 +51,14 @@ if (!log) {
 
 const seen = new Set(log.ids || []);
 const unseen = items.filter((a) => !seen.has(a._id)).reverse();
-// المهمّ: العاجل والمميّز وكلّ ما ليس خبراً عاديّاً (رأي وتحليل وتحقيق وخاصّ ودراسة).
+// قرار المالك (11 ديسمبر 2026): كلّ ما يُنشر على الموقع يُنشر على فيسبوك.
+// حتى 20 مادّة في الدورة (كلّ ربع ساعة)؛ ما يزيد ينتظر الدورة التالية.
 const worth = (a) => a.breaking || a.featured || (a.kind && a.kind !== 'news');
-// المهمّ بلا قيد (حتى 5)، ثم أحدث خبرين عاديّين في كلّ دورة؛ ما عداهما يُسجَّل مرئيّاً دون نشر.
-const important = unseen.filter(worth).slice(0, 5);
-const ordinary = unseen.filter((a) => !worth(a));
-const picked = ordinary.slice(-2);
-const fresh = [...picked, ...important];
-const done = ordinary.filter((a) => !picked.includes(a)).map((a) => a._id);
+const fresh = unseen.slice(0, 20);
+// إنستغرام له حدّ يوميّ في Meta: المهمّ كلّه، وخبران عاديّان في الدورة.
+const igOrdinary = new Set(fresh.filter((a) => !worth(a)).slice(-2).map((a) => a._id));
+const toIg = (a) => worth(a) || igOrdinary.has(a._id);
+const done = [];
 
 for (const a of fresh) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;
@@ -70,7 +70,7 @@ for (const a of fresh) {
   } catch (e) {
     console.error(`فيسبوك ${a._id}: ${e.message}`);
   }
-  if (igId && a.img) {
+  if (igId && a.img && toIg(a)) {
     try {
       const caption = `${text}\n\nالخبر كاملاً على axiomplusmedia.com (الرابط في البايو)`.slice(0, 2100);
       const c = await api(`${igId}/media`, { image_url: a.img.includes('cdn.sanity.io') ? `${a.img}?w=1080&h=1080&fit=crop&fm=jpg` : a.img, caption }, 'POST');

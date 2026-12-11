@@ -32,13 +32,13 @@ if (!log) {
 
 const seen = new Set(log.ids || []);
 const unseen = items.filter((a) => !seen.has(a._id)).reverse();
-// تيليغرام للمهمّ فقط: العاجل والمميّز وكلّ ما ليس خبراً عاديّاً (رأي وتحليل وتحقيق وخاصّ ودراسة).
-const worth = (a) => a.breaking || a.featured || (a.kind && a.kind !== 'news');
-const fresh = unseen.filter(worth);
-const skipped = unseen.filter((a) => !worth(a)).map((a) => a._id);
+// قرار المالك (11 ديسمبر 2026): كلّ ما يُنشر على الموقع يُرسل إلى تيليغرام.
+// حتى 20 مادّة في الدورة (كلّ ربع ساعة)؛ ما يزيد ينتظر الدورة التالية.
+const fresh = unseen.slice(0, 20);
+const skipped = [];
 const sent = [];
 
-for (const a of fresh.slice(0, 10)) {
+for (const a of fresh) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;
   const tag = a.breaking ? '🔴 عاجل' : (KIND_LABEL[a.kind] || SECTION_LABEL[a.section] || '');
   const short = a.excerpt ? (esc(a.excerpt).length > 130 ? esc(a.excerpt).slice(0, 130).replace(/\s+\S*$/, '') + '…' : esc(a.excerpt)) : '';

@@ -15,7 +15,7 @@ export function renderBody(blocks = [], opts = {}) {
   const quoteLine = (t) => t.length <= 140 && /^[«"“].+[»"”][.،:]?$/.test(t);
   const txt = (b) => (b && b._type === 'block' && !b.listItem ? (b.children || []).map((c) => c.text || '').join('').trim() : '');
   const realBlocks = narrative ? blocks.filter((b) => b._type !== 'block' || b.listItem || txt(b)) : blocks;
-  const autoHead = (t, next) => t.length <= 55 && !/[.،:؛!?؟…»"”)]$/.test(t) && txt(next).length > t.length * 2;
+  const autoHead = (t, i) => t.length <= 55 && !/[.،:؛!?؟…»"”)]$/.test(t) && txt(realBlocks[i + 1]).length > 0 && txt(realBlocks[i + 1]).length + txt(realBlocks[i + 2]).length > t.length * 2;
   const out = [];
   const headings = [];
   const footnotes = [];
@@ -82,7 +82,7 @@ export function renderBody(blocks = [], opts = {}) {
           out.push(`<p class="prose-p prose-lead op-lead">${inner}</p>`);
           continue;
         }
-        if (autoHead(plain, next)) {
+        if (autoHead(plain, bi)) {
           out.push(`<h2 class="prose-h2 op-h">${inner}</h2>`);
           continue;
         }

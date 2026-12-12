@@ -13,7 +13,7 @@ const showMarkets = (s.markets || []).length || (s.matches || []).length;
 // سرعة ثابتة مهما تغيّر عدد العناوين أو طولها: المدّة تُحسب من طول النصّ كلّه
 // (نحو 0.09 ثانية لكلّ حرف، أي قرابة 80 بكسلاً في الثانية)، لا من عدد العناوين.
 const chars = [manual || '', ...items.map((a) => a.title || '')].join('').length + (items.length + (manual ? 1 : 0)) * 6;
-const tickDur = Math.max(10, Math.round(chars * 0.09));
+const tickDur = Math.max(5, Math.round(chars * 0.09));
 ---
 {(items.length > 0 || manual) && (
   <div class={`strip breaking${isUrgent ? '' : ' latest'}`} role="region" aria-label={isUrgent ? 'عاجل' : 'آخر الأخبار'}>

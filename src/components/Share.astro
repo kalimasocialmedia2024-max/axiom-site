@@ -12,4 +12,8 @@ const t = encodeURIComponent(title);
   <a href={`https://wa.me/?text=${t}%20${u}`} target="_blank" rel="noopener">واتساب</a>
   <a href={`https://t.me/share/url?url=${u}&text=${t}`} target="_blank" rel="noopener">تلغرام</a>
   <button type="button" data-copy={url}>نسخ الرابط</button>
+  <span class="fs-btns" role="group" aria-label="حجم الخطّ">
+    <button type="button" class="fs-up" data-fs="1" aria-label="تكبير الخطّ" title="تكبير الخطّ">أ+</button>
+    <button type="button" class="fs-dn" data-fs="-1" aria-label="تصغير الخطّ" title="تصغير الخطّ">أ-</button>
+  </span>
 </div>

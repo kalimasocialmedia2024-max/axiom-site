@@ -369,9 +369,9 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
 /* تنسيقات النصّ من لوحة التحرير */
 .prose-p strong, .prose-list strong, .pull strong { font-weight: 700; color: var(--ink, #111); }
 .prose-h4 { margin: 8px 0 0; font-family: var(--f-head); font-weight: 700; font-size: 18px; color: var(--ink, #111); }
-.op-body { display: flex; flex-direction: column; gap: 30px; }
-.op-body .prose-p { line-height: 2.3; }
-.op-h { margin: 14px 0 -8px; color: var(--accent); font-family: var(--f-head); font-weight: 800; font-size: calc(24px * var(--fs, 1)); line-height: 1.6; }
+.op-body { display: flex; flex-direction: column; gap: 14px; }
+.op-body .prose-p { line-height: 1.85; }
+.op-h { margin: 12px 0 -4px; color: var(--accent); font-family: var(--f-head); font-weight: 800; font-size: calc(20px * var(--fs, 1)); line-height: 1.6; }
 .op-lead { color: var(--ink); }
 .prose-lead { font-size: calc(23px * var(--fs, 1)); font-weight: 600; line-height: 1.95; }
 .prose-small { font-size: 16px; color: var(--muted); }
@@ -387,7 +387,7 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
 @media (max-width: 700px) { .prose-lead { font-size: calc(20px * var(--fs, 1)); } .prose-small { font-size: 15px; } }
 
 /* أزرار تكبير الخطّ وتصغيره */
-.fs-btns { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 20px; padding: 2px; }
+.fs-btns { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 20px; padding: 2px; margin-inline-start: auto; }
 .fs-btns button { width: 34px; height: 30px; border: 0; background: none; color: var(--ink); font-family: var(--f-head); font-weight: 800; cursor: pointer; border-radius: 16px; line-height: 1; }
 .fs-btns button:hover { background: var(--soft); }
 .fs-btns .fs-up { font-size: 17px; } .fs-btns .fs-dn { font-size: 13px; }

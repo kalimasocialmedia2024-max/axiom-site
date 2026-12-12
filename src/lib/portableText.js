@@ -7,10 +7,15 @@ const esc = (s = '') =>
 const safeHref = (h = '') => (/^(https?:|mailto:|\/|#)/i.test(h) ? h : '#');
 
 export function renderBody(blocks = [], opts = {}) {
-  // narrative: قالب المقال (الرأي) سرد لا محاور: العناوين سطر غامق هادئ داخل السرد،
-  // والبيت أو الاقتباس القائم وحده يُعرض اقتباساً، والأسطر الفارغة تُحذف. النصّ لا يُمسّ.
+  // narrative: قالب المقال (الرأي) سرد لا محاور مرقّمة. العناوين بخطّ العناوين وأحمر الهوية،
+  // ويُكتشف العنوان برمجياً: سطر قصير قائم وحده بلا علامة ترقيم في آخره يليه نصّ أطول؛
+  // والسطر القصير الأوّل يصير افتتاحية، والبيت أو الاقتباس القائم وحده اقتباساً بارزاً،
+  // والأسطر الفارغة تُحذف. نصّ الكاتب لا يُمسّ.
   const { numberH2 = false, inlineAdAfter = 0, adHtml = '', narrative = false } = opts;
   const quoteLine = (t) => t.length <= 140 && /^[«"“].+[»"”][.،:]?$/.test(t);
+  const txt = (b) => (b && b._type === 'block' && !b.listItem ? (b.children || []).map((c) => c.text || '').join('').trim() : '');
+  const realBlocks = narrative ? blocks.filter((b) => b._type !== 'block' || b.listItem || txt(b)) : blocks;
+  const autoHead = (t, next) => t.length <= 55 && !/[.،:؛!?؟…»"”)]$/.test(t) && txt(next).length > t.length * 2;
   const out = [];
   const headings = [];
   const footnotes = [];
@@ -53,7 +58,8 @@ export function renderBody(blocks = [], opts = {}) {
       .join('');
   };
 
-  for (const b of blocks) {
+  for (let bi = 0; bi < realBlocks.length; bi++) {
+    const b = realBlocks[bi];
     if (b._type === 'block') {
       const style = b.style || 'normal';
       if (b.listItem) {
@@ -70,8 +76,19 @@ export function renderBody(blocks = [], opts = {}) {
       const inner = spans(b);
       const plain = (b.children || []).map((c) => c.text || '').join('').trim();
       if (!plain) continue;
+      if (narrative && style === 'normal') {
+        const next = realBlocks[bi + 1];
+        if (bi === 0 && plain.length <= 70 && txt(next).length > plain.length * 2) {
+          out.push(`<p class="prose-p prose-lead op-lead">${inner}</p>`);
+          continue;
+        }
+        if (autoHead(plain, next)) {
+          out.push(`<h2 class="prose-h2 op-h">${inner}</h2>`);
+          continue;
+        }
+      }
       if (narrative && (style === 'h2' || style === 'h3' || style === 'h4')) {
-        out.push(`<p class="prose-p prose-narr-sub">${inner}</p>`);
+        out.push(`<h2 class="prose-h2 op-h">${inner}</h2>`);
         continue;
       }
       if (narrative && style === 'normal' && quoteLine(plain)) {

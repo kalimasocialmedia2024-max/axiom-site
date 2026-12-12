@@ -67,6 +67,8 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800;900&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
   <script is:inline>
     try {
+      var f = parseFloat(localStorage.getItem('axiom-fs'));
+      if (f) document.documentElement.style.setProperty('--fs', f);
       var t = localStorage.getItem('axiom-theme');
       if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark';
     } catch (e) {}
@@ -93,6 +95,17 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
         if (dark) delete root.dataset.theme; else root.dataset.theme = 'dark';
         btn.setAttribute('aria-label', dark ? 'الوضع الداكن' : 'الوضع الفاتح');
         try { localStorage.setItem('axiom-theme', dark ? 'light' : 'dark'); } catch (e) {}
+      });
+      // تكبير الخطّ وتصغيره: خمس درجات، ويُحفظ اختيار القارئ.
+      var STEPS = [0.85, 1, 1.15, 1.3, 1.45];
+      document.querySelectorAll('[data-fs]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 1;
+          var i = STEPS.indexOf(cur); if (i < 0) i = 1;
+          i = Math.max(0, Math.min(STEPS.length - 1, i + parseInt(b.dataset.fs, 10)));
+          document.documentElement.style.setProperty('--fs', STEPS[i]);
+          try { localStorage.setItem('axiom-fs', STEPS[i]); } catch (e) {}
+        });
       });
       var d = document.getElementById('today');
       if (d) {

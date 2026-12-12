@@ -181,11 +181,11 @@ button { font-family: inherit; }
 .fig { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .fig img { width: 100%; border-radius: 4px; }
 .fig figcaption, .doc-fig figcaption, .chart-fig figcaption { font-size: 13px; color: var(--muted); }
-.prose-p { margin: 0; font-family: var(--f-read); font-size: 20px; line-height: 2.1; color: var(--body); }
+.prose-p { margin: 0; font-family: var(--f-read); font-size: calc(20px * var(--fs, 1)); line-height: 2.1; color: var(--body); }
 .prose-p a { color: var(--accent); text-decoration: underline; }
-.prose-list { margin: 0; padding-right: 22px; font-family: var(--f-read); font-size: 19px; line-height: 2; color: var(--body); }
-.prose-h2 { margin: 12px 0 0; font-family: var(--f-head); font-weight: 800; font-size: 24px; display: flex; gap: 14px; align-items: baseline; }
-.prose-h3 { margin: 8px 0 0; font-family: var(--f-head); font-weight: 700; font-size: 20px; }
+.prose-list { margin: 0; padding-right: 22px; font-family: var(--f-read); font-size: calc(19px * var(--fs, 1)); line-height: 2; color: var(--body); }
+.prose-h2 { margin: 12px 0 0; font-family: var(--f-head); font-weight: 800; font-size: calc(24px * var(--fs, 1)); display: flex; gap: 14px; align-items: baseline; }
+.prose-h3 { margin: 8px 0 0; font-family: var(--f-head); font-weight: 700; font-size: calc(20px * var(--fs, 1)); }
 .axis-n { color: var(--accent); }
 .pull { margin: 8px 0; padding: 8px 0; border-block: 2px solid var(--accent); font-family: var(--f-read); font-weight: 700; font-size: 26px; line-height: 1.8; text-align: center; color: var(--ink); }
 .doc-fig, .chart-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
@@ -244,7 +244,7 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
   .wrap { padding-inline: 16px; }
   .mainnav { gap: 2px 16px; font-size: 14px; }
   .subnav { gap: 2px 20px; font-size: 14px; }
-  .prose-p { font-size: 18px; }
+  .prose-p { font-size: calc(18px * var(--fs, 1)); }
   .pull { font-size: 22px; }
   .newsletter, .opinion-head { padding: 20px; }
 }
@@ -369,8 +369,11 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
 /* تنسيقات النصّ من لوحة التحرير */
 .prose-p strong, .prose-list strong, .pull strong { font-weight: 700; color: var(--ink, #111); }
 .prose-h4 { margin: 8px 0 0; font-family: var(--f-head); font-weight: 700; font-size: 18px; color: var(--ink, #111); }
-.prose-narr-sub { font-family: var(--f-head); font-weight: 800; font-size: 19px; margin-top: 10px; }
-.prose-lead { font-size: 23px; font-weight: 600; line-height: 1.95; }
+.op-body { display: flex; flex-direction: column; gap: 30px; }
+.op-body .prose-p { line-height: 2.3; }
+.op-h { margin: 14px 0 -8px; color: var(--accent); font-family: var(--f-head); font-weight: 800; font-size: calc(24px * var(--fs, 1)); line-height: 1.6; }
+.op-lead { color: var(--ink); }
+.prose-lead { font-size: calc(23px * var(--fs, 1)); font-weight: 600; line-height: 1.95; }
 .prose-small { font-size: 16px; color: var(--muted); }
 .pt-big { font-size: 1.22em; font-weight: 600; }
 .pt-small { font-size: 0.85em; }
@@ -381,4 +384,10 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
 .pt-mark { background: #FFE58A; color: #111; padding: 0 3px; border-radius: 2px; }
 [data-theme="dark"] .pt-c-blue { color: #6FA8E8; }
 [data-theme="dark"] .pt-c-green { color: #4CC48A; }
-@media (max-width: 700px) { .prose-lead { font-size: 20px; } .prose-small { font-size: 15px; } }
+@media (max-width: 700px) { .prose-lead { font-size: calc(20px * var(--fs, 1)); } .prose-small { font-size: 15px; } }
+
+/* أزرار تكبير الخطّ وتصغيره */
+.fs-btns { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 20px; padding: 2px; }
+.fs-btns button { width: 34px; height: 30px; border: 0; background: none; color: var(--ink); font-family: var(--f-head); font-weight: 800; cursor: pointer; border-radius: 16px; line-height: 1; }
+.fs-btns button:hover { background: var(--soft); }
+.fs-btns .fs-up { font-size: 17px; } .fs-btns .fs-dn { font-size: 13px; }

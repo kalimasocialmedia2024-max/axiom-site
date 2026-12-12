@@ -46,7 +46,7 @@ const more = byKind(data.articles, 'opinion').filter((x) => x.slug !== a.slug &&
         {(a.image.caption || a.image.credit) && <figcaption>{[a.image.caption, a.image.credit].filter(Boolean).join(' · ')}</figcaption>}
       </figure>
     )}
-    <Fragment set:html={body.html} />
+    <div class="op-body"><Fragment set:html={body.html} /></div>
     {w.name && <AuthorBox w={w} dark />}
     {others.length > 0 && (
       <section style="display:flex;flex-direction:column">

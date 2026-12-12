@@ -10,13 +10,17 @@ const isUrgent = urgent.length > 0 || Boolean(manual);
 const items = isUrgent ? urgent : data.articles.filter((a) => a.kind === 'news').slice(0, 10);
 const s = data.settings;
 const showMarkets = (s.markets || []).length || (s.matches || []).length;
+// سرعة ثابتة مهما تغيّر عدد العناوين أو طولها: المدّة تُحسب من طول النصّ كلّه
+// (نحو 0.09 ثانية لكلّ حرف، أي قرابة 80 بكسلاً في الثانية)، لا من عدد العناوين.
+const chars = [manual || '', ...items.map((a) => a.title || '')].join('').length + (items.length + (manual ? 1 : 0)) * 6;
+const tickDur = Math.max(10, Math.round(chars * 0.09));
 ---
 {(items.length > 0 || manual) && (
   <div class={`strip breaking${isUrgent ? '' : ' latest'}`} role="region" aria-label={isUrgent ? 'عاجل' : 'آخر الأخبار'}>
     <div class="wrap">
       <span class="badge">{isUrgent ? 'عاجل' : 'آخر الأخبار'}</span>
       <div class="ticker">
-        <div class="ticker-track" style={`--tick-dur:${Math.max(40, (items.length + (manual ? 1 : 0)) * 5)}s`}>
+        <div class="ticker-track" style={`--tick-dur:${tickDur}s`}>
           {[0, 1].map((k) => (
             <span class="tick-group" aria-hidden={k === 1 ? 'true' : undefined}>
               {[...(manual ? [{ manual }] : []), ...items].map((a) => (

@@ -1,5 +1,6 @@
 ---
 // قالب الرأي: الكاتب في الواجهة، وتنبيه بأنّ المقال يعبّر عن رأي كاتبه.
+// المقال سرد: يُنسَّق برمجياً بلا محاور (narrative)، أمّا التحقيقات وخاصّ فمحاور مرقّمة.
 import Share from '../Share.astro';
 import MostRead from '../MostRead.astro';
 import Related from '../Related.astro';
@@ -16,7 +17,7 @@ const { a } = Astro.props;
 const data = await getData();
 const w = a.authors[0] || {};
 const ad = SITE.showAdSlots ? '<div class="ad" style="max-width:300px;height:250px">مساحة إعلانية داخل النصّ</div>' : '';
-const body = renderBody(a.body, { inlineAdAfter: 3, adHtml: ad });
+const body = renderBody(a.body, { inlineAdAfter: 3, adHtml: ad, narrative: true });
 const others = w.slug ? byWriter(data.articles, w.slug).filter((x) => x.slug !== a.slug).slice(0, 3) : [];
 const more = byKind(data.articles, 'opinion').filter((x) => x.slug !== a.slug && !others.includes(x)).slice(0, 3);
 ---

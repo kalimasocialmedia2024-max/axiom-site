@@ -369,6 +369,7 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
 /* تنسيقات النصّ من لوحة التحرير */
 .prose-p strong, .prose-list strong, .pull strong { font-weight: 700; color: var(--ink, #111); }
 .prose-h4 { margin: 8px 0 0; font-family: var(--f-head); font-weight: 700; font-size: 18px; color: var(--ink, #111); }
+.prose-narr-sub { font-family: var(--f-head); font-weight: 800; font-size: 19px; margin-top: 10px; }
 .prose-lead { font-size: 23px; font-weight: 600; line-height: 1.95; }
 .prose-small { font-size: 16px; color: var(--muted); }
 .pt-big { font-size: 1.22em; font-weight: 600; }

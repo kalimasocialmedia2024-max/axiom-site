@@ -7,7 +7,10 @@ const esc = (s = '') =>
 const safeHref = (h = '') => (/^(https?:|mailto:|\/|#)/i.test(h) ? h : '#');
 
 export function renderBody(blocks = [], opts = {}) {
-  const { numberH2 = false, inlineAdAfter = 0, adHtml = '' } = opts;
+  // narrative: قالب المقال (الرأي) سرد لا محاور: العناوين سطر غامق هادئ داخل السرد،
+  // والبيت أو الاقتباس القائم وحده يُعرض اقتباساً، والأسطر الفارغة تُحذف. النصّ لا يُمسّ.
+  const { numberH2 = false, inlineAdAfter = 0, adHtml = '', narrative = false } = opts;
+  const quoteLine = (t) => t.length <= 140 && /^[«"“].+[»"”][.،:]?$/.test(t);
   const out = [];
   const headings = [];
   const footnotes = [];
@@ -65,6 +68,16 @@ export function renderBody(blocks = [], opts = {}) {
       }
       closeList();
       const inner = spans(b);
+      const plain = (b.children || []).map((c) => c.text || '').join('').trim();
+      if (!plain) continue;
+      if (narrative && (style === 'h2' || style === 'h3' || style === 'h4')) {
+        out.push(`<p class="prose-p prose-narr-sub">${inner}</p>`);
+        continue;
+      }
+      if (narrative && style === 'normal' && quoteLine(plain)) {
+        out.push(`<blockquote class="pull">${inner}</blockquote>`);
+        continue;
+      }
       if (style === 'h2') {
         const id = `s${headings.length + 1}`;
         const text = (b.children || []).map((c) => c.text).join('');

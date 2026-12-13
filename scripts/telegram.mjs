@@ -18,8 +18,11 @@ const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 
 const log = await query(`*[_id == "telegram-log"][0]{ ids }`);
 const items = await query(
-  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...40]{
+  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, "slug": slug.current,
+    "pub": coalesce(publishedAt, _createdAt),
+    "checked": count(history[status == "image-checked"]) > 0,
+    "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0,
     "img": coalesce(mainImage.asset->url, feedImage)
   }`
 );
@@ -31,7 +34,11 @@ if (!log) {
 }
 
 const seen = new Set(log.ids || []);
-const unseen = items.filter((a) => !seen.has(a._id)).reverse();
+// قرار المالك (13 ديسمبر 2026): لا يُنشر الخبر على المنصّات قبل أن يراجع محرّر الصور صورته،
+// لأنّ فيسبوك وتيليغرام يحتفظان بالصورة الأولى حتى لو تغيّرت على الموقع.
+// يُستثنى ما وضع الفريق صورته بنفسه وغير الأخبار، ويُنشر أيّ خبر بعد 100 دقيقة إن تعطّلت المراجعة.
+const ready = (a) => a.checked || a.team || (a.kind && a.kind !== 'news') || Date.now() - Date.parse(a.pub) > 100 * 60 * 1000;
+const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
 // قرار المالك (11 ديسمبر 2026): كلّ ما يُنشر على الموقع يُرسل إلى تيليغرام.
 // حتى 20 مادّة في الدورة (كلّ ربع ساعة)؛ ما يزيد ينتظر الدورة التالية.
 const fresh = unseen.slice(0, 20);

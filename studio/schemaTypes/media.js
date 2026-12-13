@@ -28,7 +28,7 @@ export const episode = defineType({
       validation: (r) => r.required(),
     }),
     defineField({ name: 'title', title: 'العنوان', type: 'string', validation: (r) => r.required() }),
-    defineField({ name: 'slug', title: 'الرابط', type: 'slug', options: { source: 'title' }, validation: (r) => r.required() }),
+    defineField({ name: 'slug', title: 'الرابط المختصر', description: 'اضغط "Generate" ليُكتب تلقائياً. لا تلصق هنا رابط مقال أو صفحة.', type: 'slug', options: { source: 'title' }, validation: (r) => r.required().custom((v) => (v?.current && /[\/:%]/.test(v.current) ? 'هذا الحقل ليس لرابط المقال: اضغط Generate ليُكتب تلقائياً.' : true)) }),
     defineField({ name: 'program', title: 'البرنامج', type: 'reference', to: [{ type: 'program' }] }),
     defineField({ name: 'guest', title: 'الضيف', type: 'string' }),
     defineField({ name: 'duration', title: 'المدّة (مثلاً 42:10)', type: 'string' }),
@@ -40,7 +40,7 @@ export const episode = defineType({
     defineField({ name: 'appleUrl', title: 'رابط أبل بودكاست', type: 'url' }),
     defineField({ name: 'transcript', title: 'النصّ المكتوب', description: 'في النشرة الصوتية: كلّ فقرة يقرؤها صوت، بالتناوب بين حامد وزارية. افصل الفقرات بسطر فارغ، وأضف التشكيل حيث يخطئ النطق.', type: 'text', rows: 12 }),
     defineField({ name: 'regenerate', title: 'أعد توليد الصوت من النصّ المكتوب', description: 'فعّله بعد تصحيح النصّ، ثمّ احفظ. يُولَّد الصوت الجديد خلال ساعة.', type: 'boolean', initialValue: false, hidden: ({ document }) => document?.mediaType !== 'audio' }),
-    defineField({ name: 'publishedAt', title: 'تاريخ النشر', type: 'datetime' }),
+    defineField({ name: 'publishedAt', title: 'تاريخ النشر', type: 'datetime', initialValue: () => new Date().toISOString() }),
   ],
   preview: { select: { title: 'title', subtitle: 'guest', media: 'cover' } },
 });

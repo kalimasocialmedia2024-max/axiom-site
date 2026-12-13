@@ -53,7 +53,37 @@ async function pool(list, n, fn) {
 }
 
 // استخراج نصّ الخبر من صفحته: فقرات <p> داخل <article> أو جسم المقال، مع إسقاط القوائم والتذييل والإعلانات.
+// نصّ الخبر من بيانات JSON-LD (articleBody) التي تضعها مواقع كثيرة، منها الوكالة الوطنية والمؤسّسة اللبنانية للإرسال.
+function ldBody(html) {
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const walk = (o) => {
+        if (!o || typeof o !== 'object') return '';
+        if (typeof o.articleBody === 'string' && o.articleBody.length > 120) return o.articleBody;
+        for (const v of Array.isArray(o) ? o : Object.values(o)) { const r = walk(v); if (r) return r; }
+        return '';
+      };
+      const t = walk(JSON.parse(m[1].trim()));
+      if (t) return plain(t, 6000);
+    } catch {}
+  }
+  return '';
+}
+
 function articleText(html) {
+  const ld = ldBody(html);
+  const viaP = articleTextP(html);
+  if (ld.length > viaP.length) return ld;
+  if (viaP) return viaP;
+  // بديل أخير: نصّ مقسوم بأسطر <br> داخل جسم الخبر، ثمّ الوصف المختصر للصفحة.
+  const body = html.match(/<div[^>]+(?:itemprop=["']articleBody["']|class=["'][^"']*(?:article|news|details|content|body|text)[^"']*["'])[^>]*>([\s\S]{200,20000}?)<\/div>/i)?.[1] || '';
+  const viaBr = body.split(/<br\s*\/?>/i).map((x) => plain(x, 2000)).filter((t) => t.length >= 40).join('\n\n');
+  if (viaBr.length > 120) return viaBr.slice(0, 6000);
+  const og = html.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]*content=["']([^"']{120,})/i)?.[1];
+  return og ? plain(decode(og), 2000) : '';
+}
+
+function articleTextP(html) {
   let h = html
     .replace(/<(script|style|noscript|svg|iframe|form|button|nav|header|footer|aside|figure)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ');

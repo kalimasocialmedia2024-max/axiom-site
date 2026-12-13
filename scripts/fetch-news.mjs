@@ -168,10 +168,10 @@ for (const f of feeds) {
     await pool(fresh.filter((i) => !/news\.google\./.test(i.link) || i.real), 6, async (i) => {
       try {
         const h = await get(i.real || i.link);
-        if (!i.image) {
-          const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
-          if (m && !/logo/i.test(m[1])) i.image = decode(m[1]).trim();
-        }
+        // صورة الصفحة (og:image) هي عادةً النسخة الكبيرة من صورة الخبر، وصورة الخلاصة مصغّرة باهتة:
+        // نفضّل صورة الصفحة دائماً، ونستبعد الشعارات والصور الافتراضية.
+        const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+        if (m && !/logo|default|placeholder|no-?image|share-image|social-share|banner/i.test(m[1])) i.image = decode(m[1]).trim();
         const text = articleText(h);
         if (text && text.length > (i.summary || '').length + 80) i.text = text;
       } catch {}

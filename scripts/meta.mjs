@@ -38,7 +38,7 @@ console.log(`الصفحة: ${page.name}${igId ? ' + إنستغرام' : ' (بل�
 const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun }`);
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
-    _id, title, excerpt, kind, section, breaking, featured, "slug": slug.current,
+    _id, title, excerpt, kind, section, breaking, featured, tags, "slug": slug.current,
     "pub": coalesce(publishedAt, _createdAt), "credit": mainImage.credit, "hasImg": defined(mainImage.asset),
     "checked": count(history[status == "image-checked"]) > 0,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0,
@@ -64,6 +64,9 @@ const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
 //   وما لا صورة له كمنشور رابط.
 // - الدفعات المتلاحقة تخفض وصول الصفحة: منشوران في الدورة (كلّ ربع ساعة)، الأهمّ أوّلاً، والعاجل فوراً خارج الحصّة.
 // - الخبر العادي الذي فاته النشر 3 ساعات لا يُنشر متأخّراً (يُسجَّل كأنّه نُشر).
+// وسوم المنصّات من وسوم الخبر (قائمة الوسوم الثابتة): مسافات تتحوّل إلى _ وتُحذف الرموز.
+const toHash = (t) => '#' + String(t).trim().replace(/[\s\-–]+/g, '_').replace(/[^\p{L}\p{N}_]/gu, '');
+const tagHashes = (a, n) => [...new Set((a.tags || []).filter(Boolean).map(toHash))].filter((h) => h.length > 2).slice(0, n);
 const original = (a) => a.kind && a.kind !== 'news';
 const worth = (a) => a.breaking || a.featured || original(a);
 const rank = (a) => (a.breaking ? 0 : original(a) || a.featured ? 1 : 2);
@@ -88,9 +91,12 @@ for (const a of fresh) {
   const tag = a.breaking ? '🔴 عاجل' : (KIND_LABEL[a.kind] || SECTION_LABEL[a.section] || '');
   const short = a.excerpt ? (a.excerpt.length > 220 ? a.excerpt.slice(0, 220).replace(/\s+\S*$/, '') + '…' : a.excerpt) : '';
   const text = [tag, a.title, short].filter(Boolean).join('\n\n');
+  // فيسبوك: وسم أو وسمان فقط من موضوع الخبر؛ إنستغرام: حتى 5 وسوم محدّدة (الحدّ الأقصى الجديد).
+  const fbTags = tagHashes(a, 2).join(' ');
+  const igTags = tagHashes(a, 5).join(' ');
   try {
-    if (a.img) await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}` }, 'POST');
-    else await api(`${page.id}/feed`, { message: text, link: url }, 'POST');
+    if (a.img) await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}${fbTags ? '\n\n' + fbTags : ''}` }, 'POST');
+    else await api(`${page.id}/feed`, { message: fbTags ? `${text}\n\n${fbTags}` : text, link: url }, 'POST');
   } catch (e) {
     console.error(`فيسبوك ${a._id}: ${e.message}`);
     // إن رُفضت الصورة، نعود إلى منشور الرابط حتى لا يضيع الخبر.
@@ -100,7 +106,7 @@ for (const a of fresh) {
   }
   if (igId && a.img && toIg(a)) {
     try {
-      const caption = `${text}\n\nالخبر كاملاً على axiomplusmedia.com (الرابط في البايو)`.slice(0, 2100);
+      const caption = `${text}\n\nالخبر كاملاً على axiomplusmedia.com (الرابط في البايو)${igTags ? '\n\n' + igTags : ''}`.slice(0, 2100);
       const c = await api(`${igId}/media`, { image_url: a.img.includes('cdn.sanity.io') ? `${a.img}?w=1080&h=1080&fit=crop&fm=jpg` : a.img, caption }, 'POST');
       await new Promise((res) => setTimeout(res, 8000));
       await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST');

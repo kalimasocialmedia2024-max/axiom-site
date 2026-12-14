@@ -19,7 +19,7 @@ const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 const log = await query(`*[_id == "telegram-log"][0]{ ids, lastRun }`);
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
-    _id, title, excerpt, kind, section, breaking, featured, "slug": slug.current,
+    _id, title, excerpt, kind, section, breaking, featured, tags, "slug": slug.current,
     "pub": coalesce(publishedAt, _createdAt), "credit": mainImage.credit, "hasImg": defined(mainImage.asset),
     "checked": count(history[status == "image-checked"]) > 0,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0,
@@ -48,6 +48,9 @@ const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
 // - الخبر الذي فاته الإرسال 3 ساعات لا يُرسل متأخّراً (يُسجَّل كأنّه أُرسل).
 const HASH = { local: '#لبنان', regional: '#إقليمي_ودولي', economy: '#اقتصاد', health: '#صحة', sports: '#رياضة', variety: '#منوعات', 'world-press': '#الصحافة_العالمية' };
 const KHASH = { analysis: '#الوحدة_التحليلية', opinion: '#رأي', investigation: '#تحقيقات', special: '#خاص', study: '#دراسات' };
+// وسوم المنصّات من وسوم الخبر (قائمة الوسوم الثابتة): مسافات تتحوّل إلى _ وتُحذف الرموز.
+const toHash = (t) => '#' + String(t).trim().replace(/[\s\-–]+/g, '_').replace(/[^\p{L}\p{N}_]/gu, '');
+const tagHashes = (a, n) => [...new Set((a.tags || []).filter(Boolean).map(toHash))].filter((h) => h.length > 2).slice(0, n);
 const original = (a) => a.kind && a.kind !== 'news';
 const rank = (a) => (a.breaking ? 0 : original(a) || a.featured ? 1 : 2);
 const STALE = 3 * 60 * 60 * 1000;
@@ -67,7 +70,8 @@ for (const a of fresh) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;
   const tag = a.breaking ? '🔴 عاجل' : (KIND_LABEL[a.kind] || SECTION_LABEL[a.section] || '');
   const short = a.excerpt ? (esc(a.excerpt).length > 200 ? esc(a.excerpt).slice(0, 200).replace(/\s+\S*$/, '') + '…' : esc(a.excerpt)) : '';
-  const hash = KHASH[a.kind] || HASH[a.section] || '';
+  // تيليغرام: وسم القسم ووسمان من موضوع الخبر؛ الوسوم فيه عالمية وتُظهر الخبر في بحث القنوات العامة.
+  const hash = [...new Set([KHASH[a.kind] || HASH[a.section], ...tagHashes(a, 2)].filter(Boolean))].join(' ');
   const caption = [tag ? `<b>${tag}</b>` : '', `<b>${esc(a.title)}</b>`, short, hash].filter(Boolean).join('\n\n');
   const silent = night || !(a.breaking || original(a) || a.featured);
   const extra = { parse_mode: 'HTML', disable_notification: silent, reply_markup: { inline_keyboard: [[{ text: 'اقرأ على AXIOM+', url }]] } };

@@ -7,6 +7,9 @@ on:
       dry_run:
         description: 'تجربة دون حذف (1) أو تنفيذ (0)'
         default: '1'
+      test_days:
+        description: 'للتجربة: عمر الأخبار بالأيام'
+        default: ''
 concurrency: archive
 jobs:
   archive:
@@ -23,3 +26,4 @@ jobs:
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           DRY_RUN: ${{ github.event.inputs.dry_run || '1' }}
+          TEST_DAYS: ${{ github.event.inputs.test_days }}

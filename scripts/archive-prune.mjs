@@ -5,15 +5,17 @@
 import { query, mutate } from './lib.mjs';
 
 const SITE = 'https://axiomplusmedia.com';
-const DAYS = 60;
-const MAX = Number(process.env.MAX_DELETE || 600);
 const DRY = process.env.DRY_RUN === '1';
+// TEST_DAYS للتجربة فقط (مع DRY_RUN): يفحص أخباراً أحدث دون نسخ ولا حذف.
+const TEST = DRY && Number(process.env.TEST_DAYS) > 0;
+const DAYS = TEST ? Number(process.env.TEST_DAYS) : 60;
+const MAX = TEST ? 20 : Number(process.env.MAX_DELETE || 600);
 // صور الأقسام الاحتياطية (cleanup-incoming.mjs) لا تُحذف أبداً، وصور المكتبة محميّة لأنّ وثيقة المكتبة تشير إليها.
 const KEEP = new Set(['image-2c702349da69b01b111a61dedf977fdd900e5666-768x1024-jpg','image-c2ad0a5eeedaf8c8776a551f44fe9cef2640b120-13622x6663-jpg','image-e33b119ecf12cead3378cd2a231557177b98b82d-5187x3444-jpg','image-d9465569b1872643a0c941850ce3f127a08c2af9-600x519-png','image-897911309bb64814dad1bf5246ae8be7bfb8928a-3656x2039-jpg','image-30dcf91029d8c25f9b4bc0635decf3dc541fa2bc-2116x2580-jpg','image-4e7817f35d8987346d9fa17ff0047b0881c16b84-3000x3806-jpg']);
 
 // 1) النسخ إلى الأرشيف على دفعات.
 let copied = 0;
-for (let i = 0; i < 200; i++) {
+for (let i = 0; i < (TEST ? 0 : 200); i++) {
   const r = await fetch(`${SITE}/api/archive-run`).then((x) => x.json()).catch((e) => ({ error: String(e) }));
   if (r.error) { console.log('archive-run:', r.error); break; }
   copied += r.archived || 0;

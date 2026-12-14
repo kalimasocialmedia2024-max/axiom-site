@@ -77,7 +77,8 @@ const sinceMin = log.lastRun ? (Date.now() - Date.parse(log.lastRun)) / 60000 : 
 const CAP = Math.min(16, Math.max(2, Math.round(sinceMin / 7.5)));
 const fresh = [...breaking, ...queue.filter((a) => !a.breaking).slice(0, CAP)];
 // إنستغرام له حدّ يوميّ في Meta: المهمّ كلّه، وخبر عاديّ واحد في الدورة.
-const igOrdinary = new Set(fresh.filter((a) => !worth(a)).slice(0, 1).map((a) => a._id));
+// Meta ردّت بـ"Application request limit reached" على النشر في إنستغرام، فيقتصر إنستغرام على العاجل والأصلي والمميّز.
+const igOrdinary = new Set();
 const toIg = (a) => worth(a) || igOrdinary.has(a._id);
 const done = stale.map((a) => a._id);
 const photoUrl = (img) => (img.includes('cdn.sanity.io') ? `${img}?w=1200&fm=jpg&q=85` : img);

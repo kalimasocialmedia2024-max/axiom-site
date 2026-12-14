@@ -88,12 +88,16 @@ const photoUrl = (img) => (img.includes('cdn.sanity.io') ? `${img}?w=1200&fm=jpg
 
 for (const a of fresh) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;
-  const tag = a.breaking ? '🔴 عاجل' : (KIND_LABEL[a.kind] || SECTION_LABEL[a.section] || '');
+  // السطر الأوّل هو ما يظهر قبل "المزيد" في فيسبوك: عنوان الخبر نفسه (مسبوقاً بـ"عاجل" إن كان عاجلاً)،
+  // والقسم أو النوع يصير وسماً في آخر المنشور (#إقليمي_ودولي، #رأي...) لا سطراً أوّل.
+  const label = KIND_LABEL[a.kind] || SECTION_LABEL[a.section] || '';
+  const head = a.breaking ? `🔴 عاجل | ${a.title}` : a.title;
   const short = a.excerpt ? (a.excerpt.length > 220 ? a.excerpt.slice(0, 220).replace(/\s+\S*$/, '') + '…' : a.excerpt) : '';
-  const text = [tag, a.title, short].filter(Boolean).join('\n\n');
-  // فيسبوك: وسم أو وسمان فقط من موضوع الخبر؛ إنستغرام: حتى 5 وسوم محدّدة (الحدّ الأقصى الجديد).
-  const fbTags = tagHashes(a, 2).join(' ');
-  const igTags = tagHashes(a, 5).join(' ');
+  const text = [head, short].filter(Boolean).join('\n\n');
+  // فيسبوك: وسم القسم ثم وسم أو وسمان من موضوع الخبر؛ إنستغرام: وسم القسم وحتى 5 وسوم.
+  const secTag = label ? [toHash(label)] : [];
+  const fbTags = [...new Set([...secTag, ...tagHashes(a, 2)])].join(' ');
+  const igTags = [...new Set([...secTag, ...tagHashes(a, 5)])].join(' ');
   try {
     if (a.img) await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}${fbTags ? '\n\n' + fbTags : ''}` }, 'POST');
     else await api(`${page.id}/feed`, { message: fbTags ? `${text}\n\n${fbTags}` : text, link: url }, 'POST');

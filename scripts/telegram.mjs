@@ -16,7 +16,7 @@ if (!TOKEN) {
 
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const log = await query(`*[_id == "telegram-log"][0]{ ids }`);
+const log = await query(`*[_id == "telegram-log"][0]{ ids, lastRun }`);
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, "slug": slug.current,
@@ -53,7 +53,11 @@ const rank = (a) => (a.breaking ? 0 : original(a) || a.featured ? 1 : 2);
 const STALE = 3 * 60 * 60 * 1000;
 const stale = unseen.filter((a) => !a.breaking && !original(a) && Date.now() - Date.parse(a.pub) > STALE);
 const queue = unseen.filter((a) => !stale.includes(a)).sort((x, y) => rank(x) - rank(y) || Date.parse(x.pub) - Date.parse(y.pub));
-const fresh = queue.slice(0, 4);
+// GitHub يشغّل الدورة المجدولة كلّ ساعة إلى ساعتين ونصف فعلياً لا كلّ ربع ساعة، فتُحسب الحصّة من الوقت
+// المنقضي منذ الدورة السابقة: نحو 16 موادّ لكلّ ساعة انقضت (بين 4 و30).
+const sinceMin = log.lastRun ? (Date.now() - Date.parse(log.lastRun)) / 60000 : 15;
+const CAP = Math.min(30, Math.max(4, Math.round(sinceMin / 3.75)));
+const fresh = queue.slice(0, CAP);
 const skipped = stale.map((a) => a._id);
 const sent = [];
 const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Beirut' }).format(new Date()));
@@ -79,8 +83,8 @@ for (const a of fresh) {
   await new Promise((res) => setTimeout(res, 3000));
 }
 
-if (sent.length || skipped.length) {
+{
   const ids = [...sent, ...skipped, ...(log.ids || [])].slice(0, 600);
-  await mutate([{ patch: { id: 'telegram-log', set: { ids } } }]);
+  await mutate([{ patch: { id: 'telegram-log', set: { ids, lastRun: new Date().toISOString() } } }]);
 }
 console.log(`أُرسلت ${sent.length} مادّة إلى تيليغرام.`);

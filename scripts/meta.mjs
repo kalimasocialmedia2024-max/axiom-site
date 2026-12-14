@@ -35,7 +35,7 @@ try {
 const igId = page.instagram_business_account?.id;
 console.log(`الصفحة: ${page.name}${igId ? ' + إنستغرام' : ' (بلا إنستغرام مربوط)'}`);
 
-const log = await query(`*[_id == "meta-log"][0]{ ids }`);
+const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun }`);
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, "slug": slug.current,
@@ -71,7 +71,11 @@ const STALE = 3 * 60 * 60 * 1000;
 const stale = unseen.filter((a) => !a.breaking && !original(a) && Date.now() - Date.parse(a.pub) > STALE);
 const queue = unseen.filter((a) => !stale.includes(a)).sort((x, y) => rank(x) - rank(y) || Date.parse(x.pub) - Date.parse(y.pub));
 const breaking = queue.filter((a) => a.breaking);
-const fresh = [...breaking, ...queue.filter((a) => !a.breaking).slice(0, 2)];
+// GitHub يشغّل الدورة المجدولة كلّ ساعة إلى ساعتين ونصف فعلياً لا كلّ ربع ساعة، فتُحسب الحصّة من الوقت
+// المنقضي منذ الدورة السابقة: نحو 8 موادّ لكلّ ساعة انقضت (بين 2 و16).
+const sinceMin = log.lastRun ? (Date.now() - Date.parse(log.lastRun)) / 60000 : 15;
+const CAP = Math.min(16, Math.max(2, Math.round(sinceMin / 7.5)));
+const fresh = [...breaking, ...queue.filter((a) => !a.breaking).slice(0, CAP)];
 // إنستغرام له حدّ يوميّ في Meta: المهمّ كلّه، وخبر عاديّ واحد في الدورة.
 const igOrdinary = new Set(fresh.filter((a) => !worth(a)).slice(0, 1).map((a) => a._id));
 const toIg = (a) => worth(a) || igOrdinary.has(a._id);
@@ -104,10 +108,9 @@ for (const a of fresh) {
     }
   }
   done.push(a._id);
-  await new Promise((res) => setTimeout(res, 3000));
+  // تباعد بين المنشورات داخل الدورة حتى لا تظهر دفعة واحدة متلاصقة في صفحة المتابعين.
+  await new Promise((res) => setTimeout(res, 12000));
 }
 
-if (done.length) {
-  await mutate([{ patch: { id: 'meta-log', set: { ids: [...done, ...(log.ids || [])].slice(0, 600) } } }]);
-}
+await mutate([{ patch: { id: 'meta-log', set: { ids: [...done, ...(log.ids || [])].slice(0, 600), lastRun: new Date().toISOString() } } }]);
 console.log(`نُشرت ${done.length} مادّة على فيسبوك/إنستغرام.`);

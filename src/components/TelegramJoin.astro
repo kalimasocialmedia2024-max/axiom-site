@@ -1,12 +1,16 @@
 ---
-const href = 'https://t.me/Axiomplus';
+// أزرار الاشتراك في قنوات AXIOM+ على تيليغرام وواتساب، أسفل كلّ مادّة.
+const tg = 'https://t.me/Axiomplus';
+const wa = 'https://whatsapp.com/channel/0029Vb9S1qNLdQeUA062cQ1J';
 ---
 <div class="tg-join">
   <span class="meta">تابع الأخبار أولاً بأول</span>
-  <a class="btn" href={href} target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i><span>اشترك في قناة اكسيوم على تيليغرام</span></a>
+  <a class="btn" href={tg} target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i><span>قناة اكسيوم على تيليغرام</span></a>
+  <a class="btn wa" href={wa} target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>قناة اكسيوم على واتساب</span></a>
 </div>
 <style>
   .tg-join { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 8px; }
   .tg-join .btn { height: 42px; padding: 0 20px; font-size: 14px; }
   .tg-join .btn i { color: #26A5E4; font-size: 18px; }
+  .tg-join .btn.wa i { color: #25D366; }
 </style>

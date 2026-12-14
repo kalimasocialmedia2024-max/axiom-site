@@ -75,6 +75,7 @@ export const SOCIAL = [
   { label: 'فيسبوك', icon: 'fa-facebook-f', href: 'https://www.facebook.com/share/1JELvEyJzv/' },
   { label: 'إنستغرام', icon: 'fa-instagram', href: 'https://www.instagram.com/plusaxiom/' },
   { label: 'تيليغرام', icon: 'fa-telegram', href: 'https://t.me/Axiomplus' },
+  { label: 'واتساب', icon: 'fa-whatsapp', href: 'https://whatsapp.com/channel/0029Vb9S1qNLdQeUA062cQ1J' },
   { label: 'لينكدإن', icon: 'fa-linkedin-in', href: 'https://www.linkedin.com/in/axiomplus-media-073a61450' },
 ];
 

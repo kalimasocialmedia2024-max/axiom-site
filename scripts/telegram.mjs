@@ -40,19 +40,35 @@ const seen = new Set(log.ids || []);
 const STANDIN = ['صورة تعبيرية', 'صورة توضيحية', 'صورة أرشيفية'];
 const ready = (a) => a.checked || a.team || (a.kind && a.kind !== 'news') || (a.hasImg && !STANDIN.includes(a.credit)) || Date.now() - Date.parse(a.pub) > 100 * 60 * 1000;
 const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
-// قرار المالك (11 ديسمبر 2026): كلّ ما يُنشر على الموقع يُرسل إلى تيليغرام.
-// حتى 20 مادّة في الدورة (كلّ ربع ساعة)؛ ما يزيد ينتظر الدورة التالية.
-const fresh = unseen.slice(0, 20);
-const skipped = [];
+// أسلوب النشر (14 ديسمبر 2026، بحسب ممارسات قنوات الأخبار):
+// - تيليغرام يعرض الرسائل بترتيب زمني، والدفعات الكبيرة تُغرق القناة وتدفع المشتركين إلى كتم الإشعارات،
+//   لذلك نرسل حتى 4 موادّ في الدورة (كلّ ربع ساعة)، الأهمّ أوّلاً.
+// - الإشعار بصوت للعاجل والموادّ الأصلية والمميّزة فقط؛ الأخبار العادية صامتة، وكلّ شيء صامت ليلاً.
+// - زرّ "اقرأ على AXIOM+" تحت كلّ رسالة، ووسم القسم للتنقّل داخل القناة.
+// - الخبر الذي فاته الإرسال 3 ساعات لا يُرسل متأخّراً (يُسجَّل كأنّه أُرسل).
+const HASH = { local: '#لبنان', regional: '#إقليمي_ودولي', economy: '#اقتصاد', health: '#صحة', sports: '#رياضة', variety: '#منوعات', 'world-press': '#الصحافة_العالمية' };
+const KHASH = { analysis: '#الوحدة_التحليلية', opinion: '#رأي', investigation: '#تحقيقات', special: '#خاص', study: '#دراسات' };
+const original = (a) => a.kind && a.kind !== 'news';
+const rank = (a) => (a.breaking ? 0 : original(a) || a.featured ? 1 : 2);
+const STALE = 3 * 60 * 60 * 1000;
+const stale = unseen.filter((a) => !a.breaking && !original(a) && Date.now() - Date.parse(a.pub) > STALE);
+const queue = unseen.filter((a) => !stale.includes(a)).sort((x, y) => rank(x) - rank(y) || Date.parse(x.pub) - Date.parse(y.pub));
+const fresh = queue.slice(0, 4);
+const skipped = stale.map((a) => a._id);
 const sent = [];
+const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Beirut' }).format(new Date()));
+const night = hour >= 23 || hour < 7;
 
 for (const a of fresh) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;
   const tag = a.breaking ? '🔴 عاجل' : (KIND_LABEL[a.kind] || SECTION_LABEL[a.section] || '');
-  const short = a.excerpt ? (esc(a.excerpt).length > 130 ? esc(a.excerpt).slice(0, 130).replace(/\s+\S*$/, '') + '…' : esc(a.excerpt)) : '';
-  const caption = [tag ? `<b>${tag}</b>` : '', `<b>${esc(a.title)}</b>`, short, `<a href="${url}">اقرأ على AXIOM+</a>`].filter(Boolean).join('\n\n');
+  const short = a.excerpt ? (esc(a.excerpt).length > 200 ? esc(a.excerpt).slice(0, 200).replace(/\s+\S*$/, '') + '…' : esc(a.excerpt)) : '';
+  const hash = KHASH[a.kind] || HASH[a.section] || '';
+  const caption = [tag ? `<b>${tag}</b>` : '', `<b>${esc(a.title)}</b>`, short, hash].filter(Boolean).join('\n\n');
+  const silent = night || !(a.breaking || original(a) || a.featured);
+  const extra = { parse_mode: 'HTML', disable_notification: silent, reply_markup: { inline_keyboard: [[{ text: 'اقرأ على AXIOM+', url }]] } };
   const method = a.img ? 'sendPhoto' : 'sendMessage';
-  const body = a.img ? { chat_id: CHAT, photo: `${a.img}?w=1200`, caption, parse_mode: 'HTML' } : { chat_id: CHAT, text: caption, parse_mode: 'HTML' };
+  const body = a.img ? { chat_id: CHAT, photo: `${a.img}?w=1200`, caption, ...extra } : { chat_id: CHAT, text: caption, ...extra };
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
   if (!j.ok) {

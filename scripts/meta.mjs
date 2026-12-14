@@ -59,24 +59,39 @@ const seen = new Set(log.ids || []);
 const STANDIN = ['صورة تعبيرية', 'صورة توضيحية', 'صورة أرشيفية'];
 const ready = (a) => a.checked || a.team || (a.kind && a.kind !== 'news') || (a.hasImg && !STANDIN.includes(a.credit)) || Date.now() - Date.parse(a.pub) > 100 * 60 * 1000;
 const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
-// قرار المالك (11 ديسمبر 2026): كلّ ما يُنشر على الموقع يُنشر على فيسبوك.
-// حتى 20 مادّة في الدورة (كلّ ربع ساعة)؛ ما يزيد ينتظر الدورة التالية.
-const worth = (a) => a.breaking || a.featured || (a.kind && a.kind !== 'news');
-const fresh = unseen.slice(0, 20);
-// إنستغرام له حدّ يوميّ في Meta: المهمّ كلّه، وخبران عاديّان في الدورة.
-const igOrdinary = new Set(fresh.filter((a) => !worth(a)).slice(-2).map((a) => a._id));
+// أسلوب النشر (14 ديسمبر 2026، بحسب بيانات ناشري الأخبار):
+// - منشور الصورة مع الرابط في النصّ يجلب نقرات أكثر بكثير من منشور الرابط، فيُنشر كلّ ما له صورة كمنشور صورة،
+//   وما لا صورة له كمنشور رابط.
+// - الدفعات المتلاحقة تخفض وصول الصفحة: منشوران في الدورة (كلّ ربع ساعة)، الأهمّ أوّلاً، والعاجل فوراً خارج الحصّة.
+// - الخبر العادي الذي فاته النشر 3 ساعات لا يُنشر متأخّراً (يُسجَّل كأنّه نُشر).
+const original = (a) => a.kind && a.kind !== 'news';
+const worth = (a) => a.breaking || a.featured || original(a);
+const rank = (a) => (a.breaking ? 0 : original(a) || a.featured ? 1 : 2);
+const STALE = 3 * 60 * 60 * 1000;
+const stale = unseen.filter((a) => !a.breaking && !original(a) && Date.now() - Date.parse(a.pub) > STALE);
+const queue = unseen.filter((a) => !stale.includes(a)).sort((x, y) => rank(x) - rank(y) || Date.parse(x.pub) - Date.parse(y.pub));
+const breaking = queue.filter((a) => a.breaking);
+const fresh = [...breaking, ...queue.filter((a) => !a.breaking).slice(0, 2)];
+// إنستغرام له حدّ يوميّ في Meta: المهمّ كلّه، وخبر عاديّ واحد في الدورة.
+const igOrdinary = new Set(fresh.filter((a) => !worth(a)).slice(0, 1).map((a) => a._id));
 const toIg = (a) => worth(a) || igOrdinary.has(a._id);
-const done = [];
+const done = stale.map((a) => a._id);
+const photoUrl = (img) => (img.includes('cdn.sanity.io') ? `${img}?w=1200&fm=jpg&q=85` : img);
 
 for (const a of fresh) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;
   const tag = a.breaking ? '🔴 عاجل' : (KIND_LABEL[a.kind] || SECTION_LABEL[a.section] || '');
-  const short = a.excerpt ? (a.excerpt.length > 130 ? a.excerpt.slice(0, 130).replace(/\s+\S*$/, '') + '…' : a.excerpt) : '';
+  const short = a.excerpt ? (a.excerpt.length > 220 ? a.excerpt.slice(0, 220).replace(/\s+\S*$/, '') + '…' : a.excerpt) : '';
   const text = [tag, a.title, short].filter(Boolean).join('\n\n');
   try {
-    await api(`${page.id}/feed`, { message: text, link: url }, 'POST');
+    if (a.img) await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}` }, 'POST');
+    else await api(`${page.id}/feed`, { message: text, link: url }, 'POST');
   } catch (e) {
     console.error(`فيسبوك ${a._id}: ${e.message}`);
+    // إن رُفضت الصورة، نعود إلى منشور الرابط حتى لا يضيع الخبر.
+    if (a.img) {
+      try { await api(`${page.id}/feed`, { message: text, link: url }, 'POST'); } catch (e2) { console.error(`فيسبوك (رابط) ${a._id}: ${e2.message}`); }
+    }
   }
   if (igId && a.img && toIg(a)) {
     try {

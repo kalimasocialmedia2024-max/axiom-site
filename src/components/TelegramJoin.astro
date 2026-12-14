@@ -1,12 +1,13 @@
 ---
 // أزرار الاشتراك في قنوات AXIOM+ على تيليغرام وواتساب، أسفل كلّ مادّة.
 const tg = 'https://t.me/Axiomplus';
-const wa = 'https://whatsapp.com/channel/0029Vb9S1qNLdQeUA062cQ1J';
+// قناة واتساب: أُخفي الزرّ مؤقّتاً بطلب المالك (14 ديسمبر 2026) لأنّ رابط القناة سيتغيّر. ضع الرابط الجديد هنا ليظهر الزرّ.
+const wa = '';
 ---
 <div class="tg-join">
   <span class="meta">تابع الأخبار أولاً بأول</span>
   <a class="btn" href={tg} target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i><span>قناة اكسيوم على تيليغرام</span></a>
-  <a class="btn wa" href={wa} target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>قناة اكسيوم على واتساب</span></a>
+  {wa && <a class="btn wa" href={wa} target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>قناة اكسيوم على واتساب</span></a>}
 </div>
 <style>
   .tg-join { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 8px; }

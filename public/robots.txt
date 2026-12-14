@@ -5,3 +5,4 @@ Disallow: /api/
 
 Sitemap: https://axiomplusmedia.com/sitemap.xml
 Sitemap: https://axiomplusmedia.com/news-sitemap.xml
+Sitemap: https://axiomplusmedia.com/sitemap-archive.xml

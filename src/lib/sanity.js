@@ -12,7 +12,7 @@ const API_VERSION = '2025-02-19';
 
 export const sanityEnabled = Boolean(PROJECT_ID);
 
-async function query(groq) {
+export async function query(groq) {
   const url = new URL(`https://${PROJECT_ID}.apicdn.sanity.io/v${API_VERSION}/data/query/${DATASET}`);
   url.searchParams.set('query', groq);
   url.searchParams.set('perspective', 'published');
@@ -23,7 +23,7 @@ async function query(groq) {
 
 const PERSON = `{ name, "slug": slug.current, role, bio, "photo": photo.asset->url, specialties, x, facebook, email }`;
 
-const ARTICLE = `{
+export const ARTICLE = `{
   _id, title, "slug": slug.current, kind, section, subtitle, excerpt,
   "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt,
   readingMinutes, breaking, featured, source, sourceUrl, context, summary, pullQuote,
@@ -79,7 +79,7 @@ export function getData() {
 // غلاف موحّد لموجز الصحافة الإسرائيلية اليومي، فتظهر الصورة نفسها في كلّ مكان دون تعديل كلّ موجز.
 const DIGEST_COVER = { url: '/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
 const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
-const fix = (a) => ({ ...a, ...(isDigest(a) ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
+export const fix = (a) => ({ ...a, ...(isDigest(a) ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {

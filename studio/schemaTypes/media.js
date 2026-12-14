@@ -9,7 +9,7 @@ export const program = defineType({
     defineField({ name: 'slug', title: 'الرابط', type: 'slug', options: { source: 'title' }, validation: (r) => r.required() }),
     defineField({ name: 'description', title: 'وصف من سطر', type: 'string' }),
     defineField({ name: 'schedule', title: 'موعد البثّ', type: 'string' }),
-    defineField({ name: 'cover', title: 'الغلاف (مربّع)', type: 'image' }),
+    defineField({ name: 'cover', title: 'الغلاف (مربّع)', type: 'image', options: { accept: 'image/*' } }),
     defineField({ name: 'order', title: 'الترتيب', type: 'number' }),
   ],
 });
@@ -33,7 +33,7 @@ export const episode = defineType({
     defineField({ name: 'guest', title: 'الضيف', type: 'string' }),
     defineField({ name: 'duration', title: 'المدّة (مثلاً 42:10)', type: 'string' }),
     defineField({ name: 'description', title: 'الوصف', type: 'text', rows: 3 }),
-    defineField({ name: 'cover', title: 'الصورة المصغّرة', type: 'image', options: { hotspot: true } }),
+    defineField({ name: 'cover', title: 'الصورة المصغّرة', type: 'image', options: { hotspot: true, accept: 'image/*' } }),
     defineField({ name: 'youtubeUrl', title: 'رابط يوتيوب', type: 'url' }),
     defineField({ name: 'audio', title: 'الملفّ الصوتيّ', type: 'file', options: { accept: 'audio/*' } }),
     defineField({ name: 'spotifyUrl', title: 'رابط سبوتيفاي', type: 'url' }),

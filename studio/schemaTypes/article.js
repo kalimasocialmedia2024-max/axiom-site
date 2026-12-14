@@ -70,7 +70,7 @@ export const article = defineType({
       title: 'الصورة الرئيسية',
       type: 'image',
       group: 'content',
-      options: { hotspot: true },
+      options: { hotspot: true, accept: 'image/*' },
       fields: [
         defineField({ name: 'alt', type: 'string', title: 'وصف الصورة للقرّاء بالصوت' }),
         defineField({ name: 'caption', type: 'string', title: 'التعليق' }),

@@ -14,7 +14,7 @@ export const writer = defineType({
     defineField({ name: 'name', title: 'الاسم', type: 'string', group: 'profile', validation: (r) => r.required() }),
     defineField({ name: 'slug', title: 'الرابط', type: 'slug', group: 'profile', options: { source: 'name' }, validation: (r) => r.required() }),
     defineField({ name: 'role', title: 'الصفة', type: 'string', group: 'profile', description: 'مثلاً: باحث في الشؤون الإقليمية' }),
-    defineField({ name: 'photo', title: 'الصورة', type: 'image', group: 'profile', options: { hotspot: true } }),
+    defineField({ name: 'photo', title: 'الصورة', type: 'image', group: 'profile', options: { hotspot: true, accept: 'image/*' } }),
     defineField({ name: 'bio', title: 'نبذة', type: 'text', rows: 4, group: 'profile' }),
     defineField({ name: 'specialties', title: 'الاختصاصات', type: 'array', of: [{ type: 'string' }], options: { layout: 'tags' }, group: 'profile' }),
     defineField({ name: 'x', title: 'حساب X', type: 'url', group: 'profile' }),

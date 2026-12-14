@@ -64,7 +64,7 @@ export const blockContent = defineType({
     defineArrayMember({
       type: 'image',
       title: 'صورة',
-      options: { hotspot: true },
+      options: { hotspot: true, accept: 'image/*' },
       fields: [
         defineField({ name: 'alt', type: 'string', title: 'وصف الصورة للقرّاء بالصوت' }),
         defineField({ name: 'caption', type: 'string', title: 'التعليق' }),
@@ -77,7 +77,7 @@ export const blockContent = defineType({
       title: 'وثيقة',
       fields: [
         defineField({ name: 'label', type: 'string', title: 'التسمية', initialValue: 'وثيقة' }),
-        defineField({ name: 'image', type: 'image', title: 'صورة الوثيقة' }),
+        defineField({ name: 'image', type: 'image', title: 'صورة الوثيقة', options: { accept: 'image/*' } }),
         defineField({ name: 'alt', type: 'string', title: 'وصف الصورة' }),
         defineField({ name: 'caption', type: 'text', rows: 3, title: 'ما تثبته الوثيقة ومصدرها وكيف جرى التحقّق منها' }),
       ],
@@ -89,7 +89,7 @@ export const blockContent = defineType({
       title: 'خريطة أو رسم بيانيّ',
       fields: [
         defineField({ name: 'title', type: 'string', title: 'العنوان (مثلاً: شكل 1: ...)' }),
-        defineField({ name: 'image', type: 'image', title: 'الصورة' }),
+        defineField({ name: 'image', type: 'image', title: 'الصورة', options: { accept: 'image/*' } }),
         defineField({ name: 'source', type: 'string', title: 'مصدر البيانات' }),
       ],
       preview: { select: { title: 'title', media: 'image' } },

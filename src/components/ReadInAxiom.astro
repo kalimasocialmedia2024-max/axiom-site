@@ -1,0 +1,45 @@
+---
+// "اقرأ في AXIOM+": يقود قارئ الخبر إلى المحتوى الأصلي للموقع (الوحدة التحليلية، الرأي، الخاصّ،
+// التحقيقات، الدراسات) وإلى "استمع عبر AXIOM+"، بدل خبر آخر معاد صياغته.
+// يُختار برمجياً بحسب الوسوم والقسم المشتركة، ومن دون تدخّل المحرّرين.
+import { articleUrl, KINDS } from '../lib/config.js';
+const { data, article, n = 3 } = Astro.props;
+
+const tags = new Set(article.tags || []);
+const words = new Set(String(article.title || '').split(/\s+/).filter((w) => w.length > 3));
+const score = (x) =>
+  (x.tags || []).filter((t) => tags.has(t)).length * 3 +
+  (x.section && x.section === article.section ? 1 : 0) +
+  String(x.title || '').split(/\s+/).filter((w) => words.has(w)).length;
+
+const originals = data.articles
+  .filter((x) => x.kind && x.kind !== 'news' && x.slug !== article.slug)
+  .map((x) => ({ x, s: score(x), t: Date.parse(x.publishedAt) || 0 }))
+  .sort((p, q) => q.s - p.s || q.t - p.t)
+  .slice(0, n)
+  .map((p) => p.x);
+
+const listen = (data.episodes || []).filter((e) => e.mediaType === 'listen');
+const ep = listen
+  .map((e) => ({ e, s: String(e.title || '').split(/\s+/).filter((w) => words.has(w)).length }))
+  .sort((p, q) => q.s - p.s)[0]?.e || listen[0];
+---
+{(originals.length > 0 || ep) && (
+  <section class="read-axiom" aria-label="اقرأ في AXIOM+">
+    <div class="ra-head kufi">اقرأ في AXIOM+</div>
+    <ul>
+      {originals.map((x) => (
+        <li>
+          <span class="ra-kind">{KINDS[x.kind]?.badge}</span>
+          <a href={articleUrl(x)}>{x.title}</a>
+        </li>
+      ))}
+      {ep && (
+        <li>
+          <span class="ra-kind">استمع عبر AXIOM+</span>
+          <a href={`/media/${ep.slug}/`}>{ep.title}</a>
+        </li>
+      )}
+    </ul>
+  </section>
+)}

@@ -5,6 +5,7 @@ import Share from '../Share.astro';
 import TelegramJoin from '../TelegramJoin.astro';
 import MostRead from '../MostRead.astro';
 import Related from '../Related.astro';
+import ReadInAxiom from '../ReadInAxiom.astro';
 import Tags from '../Tags.astro';
 import Ad from '../Ad.astro';
 import { getData, related } from '../../lib/sanity.js';
@@ -44,6 +45,7 @@ const updated = a.updatedAt && Date.parse(a.updatedAt) - Date.parse(a.publishedA
         <span style="font-size:15px;line-height:1.9;color:var(--ink2)">{a.context}</span>
       </div>
     )}
+    <ReadInAxiom data={data} article={a} />
     <Tags tags={a.tags} />
     <TelegramJoin />
   </article>

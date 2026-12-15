@@ -59,6 +59,9 @@ const restore = [], dupNoAlt = [], fromLib = [];
 const lastUse = new Map(); // asset -> time of the last kept use
 for (const a of items) {
   const standin = STANDIN.includes((a.credit || '').trim());
+  // صورة صغيرة (أقلّ من 600) على خبر لم يعدّله الفريق: تُستبدل بصورة من المكتبة إن وُجد مدخل مطابق.
+  const w = +((a.ref || '').match(/-(\d+)x\d+-/) || [])[1] || 0;
+  if (!a.team && !standin && w && w < 600) { const l = findLib(a.title, a.section); if (l?.wide?.length) fromLib.push({ a, lib: l }); continue; }
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }

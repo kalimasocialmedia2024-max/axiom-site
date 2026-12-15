@@ -27,7 +27,7 @@ console.log(`نُسخ إلى الأرشيف: ${copied}`);
 // 2) التحقّق ثم الحذف.
 const cut = new Date(Date.now() - DAYS * 86400e3).toISOString();
 const cands = await query(
-  `*[_type == "article" && kind == "news" && featured != true && defined(slug.current) && !(_id in path("drafts.**")) && coalesce(publishedAt, _createdAt) < $cut] | order(${TEST ? '_id' : 'publishedAt'} asc)[0...${TEST ? 3 : MAX}]{ _id, title, "slug": slug.current }`,
+  `*[_type == "article" && kind == "news" && section != "asrar" && featured != true && defined(slug.current) && !(_id in path("drafts.**")) && coalesce(publishedAt, _createdAt) < $cut] | order(${TEST ? '_id' : 'publishedAt'} asc)[0...${TEST ? 3 : MAX}]{ _id, title, "slug": slug.current }`,
   { cut }
 );
 const ok = async (u) => (await fetch(u, { method: 'HEAD' }).catch(() => null))?.ok;

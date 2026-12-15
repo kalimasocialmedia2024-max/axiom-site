@@ -7,7 +7,7 @@ import { query, mutate } from './lib.mjs';
 const TOKEN = (process.env.META_PAGE_TOKEN || '').replace(/^\s*META_PAGE_TOKEN\s*=/, '').replace(/[\s"']/g, '');
 const G = 'https://graph.facebook.com/v25.0';
 const SITE = 'https://axiomplusmedia.com';
-const SECTION_LABEL = { local: 'محلي', regional: 'إقليمي ودولي', economy: 'اقتصاد', health: 'صحة', sports: 'رياضة', variety: 'منوعات', 'world-press': 'الصحافة العالمية' };
+const SECTION_LABEL = { local: 'محلي', regional: 'إقليمي ودولي', economy: 'اقتصاد', health: 'صحة', sports: 'رياضة', variety: 'منوعات', 'world-press': 'الصحافة العالمية', asrar: 'أسرار AXIOM+' };
 const KIND_LABEL = { analysis: 'الوحدة التحليلية', opinion: 'رأي', investigation: 'تحقيق', special: 'خاصّ', study: 'دراسة' };
 const PATHS = { news: 'news', analysis: 'analysis', opinion: 'opinion', investigation: 'investigations', special: 'special', study: 'studies' };
 
@@ -67,7 +67,8 @@ const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
 // وسوم المنصّات من وسوم الخبر (قائمة الوسوم الثابتة): مسافات تتحوّل إلى _ وتُحذف الرموز.
 const toHash = (t) => '#' + String(t).trim().replace(/[\s\-–]+/g, '_').replace(/[^\p{L}\p{N}_]/gu, '');
 const tagHashes = (a, n) => [...new Set((a.tags || []).filter(Boolean).map(toHash))].filter((h) => h.length > 2).slice(0, n);
-const original = (a) => a.kind && a.kind !== 'news';
+// "أسرار AXIOM+" مادّة خاصّة بالفريق، تُعامل كالمحتوى الأصلي في الأولوية والتنبيه.
+const original = (a) => (a.kind && a.kind !== 'news') || a.section === 'asrar';
 const worth = (a) => a.breaking || a.featured || original(a);
 const rank = (a) => (a.breaking ? 0 : original(a) || a.featured ? 1 : 2);
 const STALE = 3 * 60 * 60 * 1000;

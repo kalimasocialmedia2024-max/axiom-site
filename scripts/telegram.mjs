@@ -5,7 +5,7 @@ import { query, mutate } from './lib.mjs';
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT = process.env.TELEGRAM_CHAT || '@Axiomplus';
 const SITE = 'https://axiomplusmedia.com';
-const SECTION_LABEL = { local: 'محلي', regional: 'إقليمي ودولي', economy: 'اقتصاد', health: 'صحة', sports: 'رياضة', variety: 'منوعات', 'world-press': 'الصحافة العالمية' };
+const SECTION_LABEL = { local: 'محلي', regional: 'إقليمي ودولي', economy: 'اقتصاد', health: 'صحة', sports: 'رياضة', variety: 'منوعات', 'world-press': 'الصحافة العالمية', asrar: 'أسرار AXIOM+' };
 const KIND_LABEL = { analysis: 'الوحدة التحليلية', opinion: 'رأي', investigation: 'تحقيق', special: 'خاصّ', study: 'دراسة' };
 const PATHS = { news: 'news', analysis: 'analysis', opinion: 'opinion', investigation: 'investigations', special: 'special', study: 'studies' };
 
@@ -46,12 +46,13 @@ const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
 // - الإشعار بصوت للعاجل والموادّ الأصلية والمميّزة فقط؛ الأخبار العادية صامتة، وكلّ شيء صامت ليلاً.
 // - زرّ "اقرأ على AXIOM+" تحت كلّ رسالة، ووسم القسم للتنقّل داخل القناة.
 // - الخبر الذي فاته الإرسال 3 ساعات لا يُرسل متأخّراً (يُسجَّل كأنّه أُرسل).
-const HASH = { local: '#لبنان', regional: '#إقليمي_ودولي', economy: '#اقتصاد', health: '#صحة', sports: '#رياضة', variety: '#منوعات', 'world-press': '#الصحافة_العالمية' };
+const HASH = { local: '#لبنان', regional: '#إقليمي_ودولي', economy: '#اقتصاد', health: '#صحة', sports: '#رياضة', variety: '#منوعات', 'world-press': '#الصحافة_العالمية', asrar: '#أسرار_AXIOM' };
 const KHASH = { analysis: '#الوحدة_التحليلية', opinion: '#رأي', investigation: '#تحقيقات', special: '#خاص', study: '#دراسات' };
 // وسوم المنصّات من وسوم الخبر (قائمة الوسوم الثابتة): مسافات تتحوّل إلى _ وتُحذف الرموز.
 const toHash = (t) => '#' + String(t).trim().replace(/[\s\-–]+/g, '_').replace(/[^\p{L}\p{N}_]/gu, '');
 const tagHashes = (a, n) => [...new Set((a.tags || []).filter(Boolean).map(toHash))].filter((h) => h.length > 2).slice(0, n);
-const original = (a) => a.kind && a.kind !== 'news';
+// "أسرار AXIOM+" مادّة خاصّة بالفريق، تُعامل كالمحتوى الأصلي في الأولوية والتنبيه.
+const original = (a) => (a.kind && a.kind !== 'news') || a.section === 'asrar';
 const rank = (a) => (a.breaking ? 0 : original(a) || a.featured ? 1 : 2);
 const STALE = 3 * 60 * 60 * 1000;
 const stale = unseen.filter((a) => !a.breaking && !original(a) && Date.now() - Date.parse(a.pub) > STALE);

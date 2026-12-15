@@ -22,6 +22,7 @@ const SECTIONS = [
   { title: 'صحة', value: 'health' },
   { title: 'رياضة', value: 'sports' },
   { title: 'منوعات', value: 'variety' },
+  { title: 'أسرار AXIOM+', value: 'asrar' },
 ];
 
 const only = (...kinds) => ({ document }) => !kinds.includes(document?.kind);

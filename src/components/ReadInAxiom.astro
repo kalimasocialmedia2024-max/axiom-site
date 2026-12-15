@@ -13,7 +13,7 @@ const score = (x) =>
   String(x.title || '').split(/\s+/).filter((w) => words.has(w)).length;
 
 const originals = data.articles
-  .filter((x) => x.kind && x.kind !== 'news' && x.slug !== article.slug)
+  .filter((x) => ((x.kind && x.kind !== 'news') || x.section === 'asrar') && x.slug !== article.slug)
   .map((x) => ({ x, s: score(x), t: Date.parse(x.publishedAt) || 0 }))
   .sort((p, q) => q.s - p.s || q.t - p.t)
   .slice(0, n)

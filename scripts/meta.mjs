@@ -1,6 +1,7 @@
 // ينشر كلّ مادّة جديدة على صفحة فيسبوك وحساب إنستغرام المربوط بها.
 // يحتاج سرّاً واحداً: META_PAGE_TOKEN (رمز الصفحة الدائم). معرّف الصفحة وحساب إنستغرام يُستخرجان منه.
 // يحفظ ما نُشر في مستند "meta-log"؛ في أوّل تشغيل يسجّل الموجود دون نشر.
+const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 import { query, mutate } from './lib.mjs';
 
 // تنظيف الرمز: يزيل المسافات وأسطر النهاية وعلامات الاقتباس وبادئة "META_PAGE_TOKEN=" إن لُصقت خطأً.
@@ -100,7 +101,8 @@ for (const a of fresh) {
   const fbTags = [...new Set([...secTag, ...tagHashes(a, 2)])].join(' ');
   const igTags = [...new Set([...secTag, ...tagHashes(a, 5)])].join(' ');
   try {
-    if (a.img) await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}${fbTags ? '\n\n' + fbTags : ''}` }, 'POST');
+    if (a.img && !a.img.includes('cdn.sanity.io')) a.img = bigImage(a.img);
+  if (a.img) await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}${fbTags ? '\n\n' + fbTags : ''}` }, 'POST');
     else await api(`${page.id}/feed`, { message: fbTags ? `${text}\n\n${fbTags}` : text, link: url }, 'POST');
   } catch (e) {
     console.error(`فيسبوك ${a._id}: ${e.message}`);

@@ -1,5 +1,6 @@
 // ينشر كلّ مادّة جديدة على الموقع في قناة تيليغرام: الصورة والعنوان والمقدّمة والرابط.
 // يحفظ ما نُشر في مستند "telegram-log" حتى لا يتكرّر شيء. في أوّل تشغيل يسجّل الموجود دون إرسال.
+const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 import { query, mutate } from './lib.mjs';
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -76,8 +77,9 @@ for (const a of fresh) {
   const caption = [tag ? `<b>${tag}</b>` : '', `<b>${esc(a.title)}</b>`, short, hash].filter(Boolean).join('\n\n');
   const silent = night || !(a.breaking || original(a) || a.featured);
   const extra = { parse_mode: 'HTML', disable_notification: silent, reply_markup: { inline_keyboard: [[{ text: 'اقرأ على AXIOM+', url }]] } };
+  if (a.img && !a.img.includes('cdn.sanity.io')) a.img = bigImage(a.img);
   const method = a.img ? 'sendPhoto' : 'sendMessage';
-  const body = a.img ? { chat_id: CHAT, photo: `${a.img}?w=1200`, caption, ...extra } : { chat_id: CHAT, text: caption, ...extra };
+  const body = a.img ? { chat_id: CHAT, photo: a.img.includes("cdn.sanity.io") ? `${a.img}?w=1200` : a.img, caption, ...extra } : { chat_id: CHAT, text: caption, ...extra };
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
   if (!j.ok) {

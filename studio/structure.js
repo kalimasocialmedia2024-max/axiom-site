@@ -96,6 +96,25 @@ export const structure = (S) =>
       ),
       S.listItem().id('all-articles').title('كلّ الموادّ').child(S.documentTypeList('article').title('كلّ الموادّ')),
       S.divider(),
+      S.listItem()
+        .id('photo-library')
+        .title('مكتبة الصور')
+        .child(
+          S.list()
+            .id('photo-library-list')
+            .title('مكتبة الصور')
+            .items([
+              S.listItem().id('lib-needed').title('بانتظار صورة (الأكثر حاجة أوّلاً)').child(
+                S.documentList().id('lib-needed-list').title('بانتظار صورة').schemaType('archivePhoto').filter('_type == "archivePhoto" && !defined(image.asset)').defaultOrdering([{ field: 'uses', direction: 'desc' }])
+              ),
+              S.listItem().id('lib-ready').title('جاهزة').child(
+                S.documentList().id('lib-ready-list').title('جاهزة').schemaType('archivePhoto').filter('_type == "archivePhoto" && defined(image.asset)').defaultOrdering([{ field: 'name', direction: 'asc' }])
+              ),
+              S.divider(),
+              S.listItem().id('lib-all').title('كلّ المكتبة').child(S.documentTypeList('archivePhoto').title('كلّ المكتبة')),
+            ])
+        ),
+      S.divider(),
       S.documentTypeListItem('episode').title('البودكاست والفيديو والنشرة الصوتية'),
       S.documentTypeListItem('program').title('البرامج'),
       S.documentTypeListItem('writer').title('الكتّاب وفريق التحرير'),

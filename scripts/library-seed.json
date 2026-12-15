@@ -1,0 +1,934 @@
+[
+ {
+  "_id": "archive-61004e1f8b13",
+  "_type": "archivePhoto",
+  "name": "نواف سلام",
+  "category": "person",
+  "aliases": [
+   "@سلام",
+   "الرئيس سلام",
+   "لنواف سلام"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-51fd6b1417d417234fee1a00bc26ae8d94462b64-1920x1080-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-a9f595c958d0",
+  "_type": "archivePhoto",
+  "name": "نبيه بري",
+  "category": "person",
+  "aliases": [
+   "@بري",
+   "الرئيس بري"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-c8eb4c72358f5d8427459d81cf758751d7ed436e-447x447-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-211deb3d0dfa",
+  "_type": "archivePhoto",
+  "name": "شي جين بينغ",
+  "category": "person",
+  "aliases": [
+   "شي"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-5e68f4643ebea84a5f50c646ff86f749fafa14ca-671x457-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-d570260c4748",
+  "_type": "archivePhoto",
+  "name": "دونالد ترمب",
+  "category": "person",
+  "aliases": [
+   "ترمب",
+   "ترامب"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-d60eb89f562cf6d5181ab962d85d02df5efd97f8-1544x1029-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-b1a6d903af5d",
+  "_type": "archivePhoto",
+  "name": "سعد الحريري",
+  "category": "person",
+  "aliases": [
+   "الحريري"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-fbb652cb055a03f768984572dd00ddf44a5c9dbc-2560x1830-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-3c7b8830783e",
+  "_type": "archivePhoto",
+  "name": "أفيغدور ليبرمان",
+  "category": "person",
+  "aliases": [
+   "ليبرمان"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-814618bbc7a9f3aa5b2b3950372d7b208269bc7c-1800x1800-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-8d49cfcd612e",
+  "_type": "archivePhoto",
+  "name": "غادي آيزنكوت",
+  "category": "person",
+  "aliases": [
+   "آيزنكوت",
+   "ايزنكوت"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-7d84a18f8474a03d2bea9f397b009d7e58fc338b-1280x720-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-0608aca73fde",
+  "_type": "archivePhoto",
+  "name": "أنطونيو غوتيريش",
+  "category": "person",
+  "aliases": [
+   "غوتيريش"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-df5bc90ec1b4a082d88ef2c699bbdfe1453a07c7-1536x864-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-a2b145bc97a1",
+  "_type": "archivePhoto",
+  "name": "غسان حاصباني",
+  "category": "person",
+  "aliases": [
+   "حاصباني"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-f0aa1fa054f370575d65731051390d514fbc2bcd-1920x1080-png"
+   }
+  }
+ },
+ {
+  "_id": "archive-cf5319ce62ea",
+  "_type": "archivePhoto",
+  "name": "بلال الحشيمي",
+  "category": "person",
+  "aliases": [
+   "الحشيمي"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-14f27ef35d58928d439aab4c83aa566ef6e2163d-588x330-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-044369e1b1c5",
+  "_type": "archivePhoto",
+  "name": "جميل السيد",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-eb3af543a93549807091262183b01e60aed0ca31-634x600-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-aede426b0a3f",
+  "_type": "archivePhoto",
+  "name": "حسن فضل الله",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-60c17bb65cc9d73fa6a8721744225a1cf7f41ebf-1416x805-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-c90ccf2581aa",
+  "_type": "archivePhoto",
+  "name": "محسن رضائي",
+  "category": "person",
+  "aliases": [
+   "رضائي"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-92a91ae1deeccd6bbf018ec1bbf75883ed25f78c-722x425-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-5c4580f547be",
+  "_type": "archivePhoto",
+  "name": "ألكسندر نوفاك",
+  "category": "person",
+  "aliases": [
+   "نوفاك"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-adc4948680b59c2b057ffd51f64d91de9acffd94-1000x541-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-4577d47e68c0",
+  "_type": "archivePhoto",
+  "name": "أندري سيبيغا",
+  "category": "person",
+  "aliases": [
+   "سيبيغا"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-46200747e5a098f5b5252972a585ffa5e49b2d79-544x367-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-914cd2da7b7f",
+  "_type": "archivePhoto",
+  "name": "تيدروس أدهانوم غيبريسوس",
+  "category": "person",
+  "aliases": [
+   "تيدروس"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-2a0a7465b65d6e8830584e05d3613074c45f58ea-596x335-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-14b3b80d3d24",
+  "_type": "archivePhoto",
+  "name": "إبراهيم كنعان",
+  "category": "person",
+  "aliases": [
+   "@كنعان"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-266444d866b23d35271f1c3c5c691cc96d363072-1024x583-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-a0d77dc76b20",
+  "_type": "archivePhoto",
+  "name": "بول مرقص",
+  "category": "person",
+  "aliases": [
+   "@مرقص"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-866c0e89de92fd0f76db6d1e783121aa167d7658-864x648-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-446cf3ed0f25",
+  "_type": "archivePhoto",
+  "name": "روبرت ليفاندوفسكي",
+  "category": "person",
+  "aliases": [
+   "ليفاندوفسكي"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-2886085adb3c9804ad7f56d1ebbddb8552a971db-1000x1000-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-4b9584e5deea",
+  "_type": "archivePhoto",
+  "name": "محمد صلاح",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-efca050469a70804ecdeed0767aec543f3d5056c-1416x805-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-0ec8ec63a052",
+  "_type": "archivePhoto",
+  "name": "ستيفن جيرارد",
+  "category": "person",
+  "aliases": [
+   "جيرارد"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-a42154f83b5dff9e8cf44ebde452391b69f79ea2-5004x2815-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-0cb8c1ca840a",
+  "_type": "archivePhoto",
+  "name": "إرلينغ هالاند",
+  "category": "person",
+  "aliases": [
+   "هالاند"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-2794858a8b23f7d33c0210f2c12001f659d97d12-4734x2663-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-097d4ca867f5",
+  "_type": "archivePhoto",
+  "name": "جاسم محمد البديوي",
+  "category": "person",
+  "aliases": [
+   "البديوي"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-37ede2ca33f9a7e65cfea0d86d451653b3a6a5d7-1920x1152-png"
+   }
+  }
+ },
+ {
+  "_id": "archive-c9643126aa0b",
+  "_type": "archivePhoto",
+  "name": "لي جاي ووك",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-25ef5511003d97ca90d2d19a877e98385e765e80-780x853-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-30ba9e9ace1f",
+  "_type": "archivePhoto",
+  "name": "شيلوه نوفيل جولي",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-5a6a68cbb23e788b4c1fc51173acca68aecfea0a-1416x805-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-57195cf10117",
+  "_type": "archivePhoto",
+  "name": "ريما حسن",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-af74e3eb11a28ed8a4a607db2201e6709683cfa2-1200x630-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-383bd324b555",
+  "_type": "archivePhoto",
+  "name": "زينب بنتهيلة",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-a6ee48ba6b14e3a88a32514acfd06a34c1d726e9-860x573-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-2922b19bf111",
+  "_type": "archivePhoto",
+  "name": "أحمد راتب",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-854f8b524cc4899a2e23289168a6044a60a9943d-1028x727-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-f84220ab8b50",
+  "_type": "archivePhoto",
+  "name": "آية طربيه",
+  "category": "person",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-86c88002ca8ef08b11a72cab69414bd0f8e81c78-1416x805-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-f3c5c6574d10",
+  "_type": "archivePhoto",
+  "name": "أحمد الحجار",
+  "category": "person",
+  "aliases": [
+   "@الحجار"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-84b5151e8bda508fb38a65037dc087e840fb0938-529x378-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-9649e0ede099",
+  "_type": "archivePhoto",
+  "name": "التحكم المروري",
+  "category": "topic",
+  "aliases": [
+   "حوادث سير",
+   "حادث سير",
+   "غرفة التحكم"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-48dceacdc4fd2a087c8b233b74b2949322404eb6-529x378-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-d3726c7046d1",
+  "_type": "archivePhoto",
+  "name": "ناقلات النفط في مضيق هرمز",
+  "category": "place",
+  "aliases": [
+   "هرمز"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-027abb0c89fab30b12f1eeed7c959d2a6e46965e-739x384-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-cf68823dca8d",
+  "_type": "archivePhoto",
+  "name": "الذهب",
+  "category": "topic",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-25eedc73c8a2d22b48077b1606e0dfe13d3c34a8-700x368-png"
+   }
+  }
+ },
+ {
+  "_id": "archive-3e051b4ec638",
+  "_type": "archivePhoto",
+  "name": "العملة الصينية",
+  "category": "topic",
+  "aliases": [
+   "اليوان"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-f9afe2a176a1f73b99274c73053882aaa355f247-600x400-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-832053e6f9a0",
+  "_type": "archivePhoto",
+  "name": "نفط العراق",
+  "category": "topic",
+  "aliases": [
+   "النفط العراقي"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-cd019eb84a4cdf9dd9ca1cfbc1625ce07e14f2c5-1920x1080-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-d90216b090e4",
+  "_type": "archivePhoto",
+  "name": "سوق دبي المالي",
+  "category": "institution",
+  "aliases": [
+   "سوق دبي"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-869231ee3f6934cb6cce8991b322bce66b145888-596x335-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-62ed66fa19af",
+  "_type": "archivePhoto",
+  "name": "حركة طالبان",
+  "category": "institution",
+  "aliases": [
+   "طالبان"
+  ],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-f6752782b576421819708c0cba1559213f47967a-588x330-jpg"
+   }
+  }
+ },
+ {
+  "_id": "archive-a0e30ffaf5cc",
+  "_type": "archivePhoto",
+  "name": "لجنة التنسيق اللبنانية-الفرنسية",
+  "category": "institution",
+  "aliases": [],
+  "image": {
+   "_type": "image",
+   "asset": {
+    "_type": "reference",
+    "_ref": "image-252d4a515009dd70549dfe9dd5e8840f080000ff-1416x805-webp"
+   }
+  }
+ },
+ {
+  "_id": "archive-e0a0bee66696",
+  "_type": "archivePhoto",
+  "name": "جوزاف عون",
+  "category": "person",
+  "aliases": [
+   "@عون",
+   "الرئيس عون"
+  ]
+ },
+ {
+  "_id": "archive-70726c9570a6",
+  "_type": "archivePhoto",
+  "name": "نعيم قاسم",
+  "category": "person",
+  "aliases": [
+   "@قاسم"
+  ]
+ },
+ {
+  "_id": "archive-cb8465440b39",
+  "_type": "archivePhoto",
+  "name": "جبران باسيل",
+  "category": "person",
+  "aliases": [
+   "باسيل"
+  ]
+ },
+ {
+  "_id": "archive-1a602f475b6a",
+  "_type": "archivePhoto",
+  "name": "فؤاد مخزومي",
+  "category": "person",
+  "aliases": [
+   "مخزومي"
+  ]
+ },
+ {
+  "_id": "archive-0a0ca236d94b",
+  "_type": "archivePhoto",
+  "name": "سمير جعجع",
+  "category": "person",
+  "aliases": [
+   "جعجع"
+  ]
+ },
+ {
+  "_id": "archive-2b50d81daa01",
+  "_type": "archivePhoto",
+  "name": "سامي الجميّل",
+  "category": "person",
+  "aliases": [
+   "الجميّل",
+   "الجميل"
+  ]
+ },
+ {
+  "_id": "archive-d5acd843941a",
+  "_type": "archivePhoto",
+  "name": "هادي حنكش",
+  "category": "person",
+  "aliases": [
+   "حنكش"
+  ]
+ },
+ {
+  "_id": "archive-e70500bf123f",
+  "_type": "archivePhoto",
+  "name": "القاضي طارق البيطار",
+  "category": "person",
+  "aliases": [
+   "بيطار",
+   "البيطار"
+  ]
+ },
+ {
+  "_id": "archive-239bf8d8205d",
+  "_type": "archivePhoto",
+  "name": "المطران إلياس عودة",
+  "category": "person",
+  "aliases": [
+   "المطران عودة"
+  ]
+ },
+ {
+  "_id": "archive-7fefa50ec070",
+  "_type": "archivePhoto",
+  "name": "المفتي أحمد قبلان",
+  "category": "person",
+  "aliases": [
+   "قبلان"
+  ]
+ },
+ {
+  "_id": "archive-22b3d4f21042",
+  "_type": "archivePhoto",
+  "name": "حسن عز الدين",
+  "category": "person",
+  "aliases": [
+   "عز الدين"
+  ]
+ },
+ {
+  "_id": "archive-48a139ff67f8",
+  "_type": "archivePhoto",
+  "name": "إبراهيم الموسوي",
+  "category": "person",
+  "aliases": [
+   "@الموسوي"
+  ]
+ },
+ {
+  "_id": "archive-567fa2fe554d",
+  "_type": "archivePhoto",
+  "name": "ريما كرامي",
+  "category": "person",
+  "aliases": [
+   "كرامي",
+   "وزيرة التربية"
+  ]
+ },
+ {
+  "_id": "archive-1d3763a8fbe7",
+  "_type": "archivePhoto",
+  "name": "هاني قبيسي",
+  "category": "person",
+  "aliases": [
+   "قبيسي"
+  ]
+ },
+ {
+  "_id": "archive-456be0234179",
+  "_type": "archivePhoto",
+  "name": "تمارا الزين",
+  "category": "person",
+  "aliases": [
+   "@الزين"
+  ]
+ },
+ {
+  "_id": "archive-d3bf472f11ec",
+  "_type": "archivePhoto",
+  "name": "ميشال ضاهر",
+  "category": "person",
+  "aliases": [
+   "@ضاهر"
+  ]
+ },
+ {
+  "_id": "archive-916ecc95bda5",
+  "_type": "archivePhoto",
+  "name": "قائد الجيش رودولف هيكل",
+  "category": "person",
+  "aliases": [
+   "@قائد الجيش",
+   "@هيكل"
+  ]
+ },
+ {
+  "_id": "archive-436d39a4cef2",
+  "_type": "archivePhoto",
+  "name": "أحمد الشرع",
+  "category": "person",
+  "aliases": [
+   "الشرع"
+  ]
+ },
+ {
+  "_id": "archive-f1c4ec31c16b",
+  "_type": "archivePhoto",
+  "name": "كيم جونغ أون",
+  "category": "person",
+  "aliases": [
+   "كيم"
+  ]
+ },
+ {
+  "_id": "archive-ef4790939b0b",
+  "_type": "archivePhoto",
+  "name": "ماريا زاخاروفا",
+  "category": "person",
+  "aliases": [
+   "زاخاروفا"
+  ]
+ },
+ {
+  "_id": "archive-29ad3cd5a608",
+  "_type": "archivePhoto",
+  "name": "ستيف ويتكوف",
+  "category": "person",
+  "aliases": [
+   "ويتكوف"
+  ]
+ },
+ {
+  "_id": "archive-c3a8dfe6025f",
+  "_type": "archivePhoto",
+  "name": "فلاديمير بوتين",
+  "category": "person",
+  "aliases": [
+   "بوتين"
+  ]
+ },
+ {
+  "_id": "archive-4f83a2ebc6e1",
+  "_type": "archivePhoto",
+  "name": "فولوديمير زيلينسكي",
+  "category": "person",
+  "aliases": [
+   "زيلينسكي"
+  ]
+ },
+ {
+  "_id": "archive-a45ba18e9302",
+  "_type": "archivePhoto",
+  "name": "مجلس الوزراء اللبناني",
+  "category": "institution",
+  "aliases": [
+   "مجلس الوزراء",
+   "جلسة الحكومة"
+  ]
+ },
+ {
+  "_id": "archive-fb2e69a4ff74",
+  "_type": "archivePhoto",
+  "name": "مجلس النواب اللبناني",
+  "category": "institution",
+  "aliases": [
+   "مجلس النواب اللبناني",
+   "البرلمان اللبناني",
+   "لجان نيابية"
+  ]
+ },
+ {
+  "_id": "archive-16d29e8fde60",
+  "_type": "archivePhoto",
+  "name": "الجيش اللبناني",
+  "category": "institution",
+  "aliases": [
+   "الجيش اللبناني"
+  ]
+ },
+ {
+  "_id": "archive-c87cdbb873b6",
+  "_type": "archivePhoto",
+  "name": "قوى الأمن الداخلي",
+  "category": "institution",
+  "aliases": [
+   "قوى الأمن الداخلي",
+   "قوى الأمن"
+  ]
+ },
+ {
+  "_id": "archive-c71abbfc41c7",
+  "_type": "archivePhoto",
+  "name": "اليونيفيل",
+  "category": "institution",
+  "aliases": []
+ },
+ {
+  "_id": "archive-50341628ae82",
+  "_type": "archivePhoto",
+  "name": "مرفأ بيروت",
+  "category": "place",
+  "aliases": [
+   "@المرفأ"
+  ]
+ },
+ {
+  "_id": "archive-6ad1b18f756d",
+  "_type": "archivePhoto",
+  "name": "مطار بيروت",
+  "category": "place",
+  "aliases": []
+ },
+ {
+  "_id": "archive-f282d0d60d7a",
+  "_type": "archivePhoto",
+  "name": "الدفاع المدني اللبناني",
+  "category": "institution",
+  "aliases": [
+   "الدفاع المدني"
+  ]
+ },
+ {
+  "_id": "archive-84ea320b253a",
+  "_type": "archivePhoto",
+  "name": "الكرملين",
+  "category": "place",
+  "aliases": []
+ },
+ {
+  "_id": "archive-db81ad8feb94",
+  "_type": "archivePhoto",
+  "name": "طيران الشرق الأوسط",
+  "category": "institution",
+  "aliases": []
+ },
+ {
+  "_id": "archive-74e98a0ec64c",
+  "_type": "archivePhoto",
+  "name": "ثلوج جبال لبنان",
+  "category": "topic",
+  "aliases": [
+   "الثلوج",
+   "تراكم الثلوج"
+  ]
+ },
+ {
+  "_id": "archive-7925bbfcdc10",
+  "_type": "archivePhoto",
+  "name": "منخفض جوي وأمطار في لبنان",
+  "category": "topic",
+  "aliases": [
+   "منخفض جوي",
+   "منخفضات جوية"
+  ]
+ },
+ {
+  "_id": "archive-15153f66dad0",
+  "_type": "archivePhoto",
+  "name": "قطع الطرق في بيروت",
+  "category": "topic",
+  "aliases": [
+   "قطع الطرق",
+   "قطع الطرقات",
+   "يقطعون"
+  ]
+ },
+ {
+  "_id": "archive-df154ff9a6a9",
+  "_type": "archivePhoto",
+  "name": "أسعار المحروقات في لبنان",
+  "category": "topic",
+  "aliases": [
+   "المحروقات",
+   "البنزين"
+  ]
+ }
+]

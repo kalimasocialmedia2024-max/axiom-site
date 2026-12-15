@@ -3,9 +3,12 @@
 //    (تعبيرية أو توضيحية أو أرشيفية عامّة)، تُزال البديلة فيعود الموقع والمنصّات إلى صورة المصدر.
 // 2) لا تكرار: الصورة البديلة نفسها لا تظهر على أكثر من خبر واحد في 72 ساعة. التكرار الذي لا بديل له
 //    يُسجَّل في التقرير ليعالجه المحرّر.
+// 3) مكتبة الفريق: الخبر الذي بلا صورة مصدر ويذكر عنوانه اسماً في "مكتبة الصور" (archivePhoto) يأخذ صورة الاسم
+//    من المكتبة بدل الصورة البديلة. ويُحدَّث في المكتبة عدد الأخبار التي احتاجت كلّ اسم، ليرى الفريق الأولويات.
 // لا يمسّ: صور فريق التحرير البشري، وصور "ارشيف - الاسم"، والمواد غير الإخبارية، وغلاف الموجز.
 // DRY_RUN=1 يطبع ما كان سيفعله فقط.
 import { query, mutate } from './lib.mjs';
+import { readFileSync } from 'node:fs';
 
 const DRY = process.env.DRY_RUN === '1';
 const DAYS = Number(process.env.GUARD_DAYS || 14);
@@ -23,18 +26,41 @@ const okFeed = (u) => {
 
 const items = await query(
   `*[_type=="article" && kind=="news" && !(_id in path("drafts.**")) && defined(mainImage.asset) && coalesce(publishedAt,_createdAt) > $since && !(slug.current match "israeli-press-*")] | order(coalesce(publishedAt,_createdAt) asc){
-    _id, title, feedImage, "pub": coalesce(publishedAt,_createdAt), "credit": mainImage.credit, "ref": mainImage.asset._ref,
+    _id, title, section, feedImage, "pub": coalesce(publishedAt,_createdAt), "credit": mainImage.credit, "ref": mainImage.asset._ref,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0 }`,
   { since }
 );
 
-const restore = [], dupNoAlt = [];
+// المكتبة: تُنشأ مداخلها الأولى إن لم توجد (لا تُستبدل ما عدّله الفريق).
+const seed = JSON.parse(readFileSync(new URL('./library-seed.json', import.meta.url), 'utf8'));
+for (let i = 0; i < seed.length; i += 50) await mutate(seed.slice(i, i + 50).map((d) => ({ createIfNotExists: d })));
+const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "ref": image.asset._ref}`)) || [];
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// الاسم الذي يبدأ بـ@ في "أسماء أخرى" يُطابَق في أخبار القسم المحلّي فقط (مثل @سلام، @بري، @عون: كلمات عامّة خارج لبنان).
+const terms = library.flatMap((e) => [e.name, ...(e.aliases || [])].filter(Boolean).map((raw) => {
+  const localOnly = raw.trim().startsWith('@');
+  const t = raw.trim().replace(/^@/, '');
+  return { e, localOnly, re: new RegExp(`(^|[\\s"«(:،-])[وفبل]?${esc(t)}(?=$|[\\s:"»)،.؛!?-])`) };
+}));
+const findLib = (title, section) => {
+  let best = null;
+  for (const t of terms) {
+    if (t.localOnly && section !== 'local') continue;
+    const m = t.re.exec(title || '');
+    if (m && (!best || m.index < best.i)) best = { e: t.e, i: m.index };
+  }
+  return best?.e || null;
+};
+
+const restore = [], dupNoAlt = [], fromLib = [];
 const lastUse = new Map(); // asset -> time of the last kept use
 for (const a of items) {
   const standin = STANDIN.includes((a.credit || '').trim());
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }
+  const lib = findLib(a.title, a.section);
+  if (lib?.ref) { fromLib.push({ a, lib }); continue; }
   const prev = lastUse.get(a.ref);
   if (prev && t - prev < GAP_H * 3600e3) dupNoAlt.push(a);
   else lastUse.set(a.ref, t);
@@ -50,8 +76,26 @@ const muts = restore.map((a) => ({
     insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: now, note: 'أُعيدت صورة المصدر بدل الصورة البديلة' }] },
   },
 }));
+for (const { a, lib } of fromLib) muts.push({
+  patch: {
+    id: a._id,
+    set: { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: lib.ref }, credit: `ارشيف - ${lib.name}` } },
+    setIfMissing: { history: [] },
+    insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: now, note: `صورة من مكتبة الفريق: ${lib.name}` }] },
+  },
+});
 if (!DRY) for (let i = 0; i < muts.length; i += 50) await mutate(muts.slice(i, i + 50));
 
-console.log(`${DRY ? '(تجربة) ' : ''}أخبار مفحوصة: ${items.length}، أُعيدت صورة المصدر: ${restore.length}، تكرار بلا بديل: ${dupNoAlt.length}`);
+// حاجة كلّ اسم في المكتبة: أخبار آخر 21 يوماً بلا صورة مصدر، صورتها بديلة أو من المكتبة نفسها.
+const since21 = new Date(Date.now() - 21 * 86400e3).toISOString();
+const needy = (await query(`*[_type=="article" && kind=="news" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since21 && !defined(feedImage) && (mainImage.credit in $c || mainImage.credit match "ارشيف*")]{title, section}`, { since21, c: STANDIN })) || [];
+const counts = new Map();
+for (const t of needy) { const e = findLib(t.title, t.section); if (e) counts.set(e._id, (counts.get(e._id) || 0) + 1); }
+const usesMuts = library.filter((e) => (counts.get(e._id) || 0) !== (e.uses || 0)).map((e) => ({ patch: { id: e._id, set: { uses: counts.get(e._id) || 0 } } }));
+if (!DRY) for (let i = 0; i < usesMuts.length; i += 50) await mutate(usesMuts.slice(i, i + 50));
+
+console.log(`${DRY ? '(تجربة) ' : ''}أخبار مفحوصة: ${items.length}، أُعيدت صورة المصدر: ${restore.length}، من مكتبة الفريق: ${fromLib.length}، تكرار بلا بديل: ${dupNoAlt.length}، مداخل المكتبة: ${library.length}`);
+for (const { a, lib } of fromLib.slice(0, 60)) console.log('  مكتبة:', lib.name, '<-', a.title);
+for (const [id, n] of [...counts].sort((x, y) => y[1] - x[1]).slice(0, 40)) { const e = library.find((x) => x._id === id); console.log('  حاجة:', n, e?.name, e?.ref ? '(جاهزة)' : '(بانتظار صورة)'); }
 for (const a of restore.slice(0, 40)) console.log('  صورة المصدر:', a.title);
 for (const a of dupNoAlt.slice(0, 40)) console.log('  تكرار:', a.ref.slice(6, 14), a.title);

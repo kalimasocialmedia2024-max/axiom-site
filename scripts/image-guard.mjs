@@ -34,7 +34,7 @@ const items = await query(
 // المكتبة: تُنشأ مداخلها الأولى إن لم توجد (لا تُستبدل ما عدّله الفريق).
 const seed = JSON.parse(readFileSync(new URL('./library-seed.json', import.meta.url), 'utf8'));
 for (let i = 0; i < seed.length; i += 50) await mutate(seed.slice(i, i + 50).map((d) => ({ createIfNotExists: d })));
-const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "refs": array::compact([image.asset._ref] + images[].asset._ref)}`)) || [];
+const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref)}`)) || [];
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // الاسم الذي يبدأ بـ@ في "أسماء أخرى" يُطابَق في أخبار القسم المحلّي فقط (مثل @سلام، @بري، @عون: كلمات عامّة خارج لبنان).
 const terms = library.flatMap((e) => [e.name, ...(e.aliases || [])].filter(Boolean).map((raw) => {
@@ -83,7 +83,9 @@ const usedRows = libRefs.length ? (await query(`*[_type=="article" && !(_id in p
 const used = new Map();
 for (const r of usedRows) used.set(r, (used.get(r) || 0) + 1);
 const pick = (lib) => {
-  const r = [...lib.refs].sort((x, y) => (used.get(x) || 0) - (used.get(y) || 0))[0];
+  // الصور التي عرضها 800 بكسل أو أكثر أوّلاً؛ الأصغر لا تُستعمل إلّا إن لم يكن للاسم غيرها.
+  const pool = lib.wide?.length ? lib.wide : lib.refs;
+  const r = [...pool].sort((x, y) => (used.get(x) || 0) - (used.get(y) || 0))[0];
   used.set(r, (used.get(r) || 0) + 1);
   return r;
 };

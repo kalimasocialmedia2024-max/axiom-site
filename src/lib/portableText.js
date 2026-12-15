@@ -76,6 +76,12 @@ export function renderBody(blocks = [], opts = {}) {
       const inner = spans(b);
       const plain = (b.children || []).map((c) => c.text || '').join('').trim();
       if (!plain) continue;
+      // فقرة كاملة وُضعت خطأً بنمط "عنوان": تُعرض فقرةً عادية (مع إبقاء ما لُوِّن أو غُمِّق داخلها).
+      if (/^h[234]$/.test(style) && plain.length > 140) {
+        out.push(`<p class="prose-p">${inner}</p>`);
+        paraCount++;
+        continue;
+      }
       if (narrative && style === 'normal') {
         const next = realBlocks[bi + 1];
         if (bi === 0 && plain.length <= 70 && txt(next).length > plain.length * 2) {

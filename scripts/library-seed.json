@@ -937,5 +937,129 @@
    "البنزين",
    "@*"
   ]
+ },
+ {
+  "_id": "archive-45554587d85e",
+  "_type": "archivePhoto",
+  "name": "الصين",
+  "category": "place",
+  "aliases": [
+   "بكين",
+   "الصيني",
+   "الصينية",
+   "الصينيون"
+  ]
+ },
+ {
+  "_id": "archive-39665898d51b",
+  "_type": "archivePhoto",
+  "name": "روسيا",
+  "category": "place",
+  "aliases": [
+   "موسكو",
+   "الروسي",
+   "الروسية"
+  ]
+ },
+ {
+  "_id": "archive-21c990eda7f2",
+  "_type": "archivePhoto",
+  "name": "غزة",
+  "category": "place",
+  "aliases": [
+   "قطاع غزة"
+  ]
+ },
+ {
+  "_id": "archive-cf1ae2949c16",
+  "_type": "archivePhoto",
+  "name": "الضفة الغربية",
+  "category": "place",
+  "aliases": [
+   "الضفة"
+  ]
+ },
+ {
+  "_id": "archive-0d6f3345a8f6",
+  "_type": "archivePhoto",
+  "name": "الحوثيون",
+  "category": "institution",
+  "aliases": [
+   "الحوثي",
+   "الحوثية",
+   "حوثية",
+   "حوثي"
+  ]
+ },
+ {
+  "_id": "archive-33031f18e719",
+  "_type": "archivePhoto",
+  "name": "سوريا",
+  "category": "place",
+  "aliases": [
+   "دمشق",
+   "السوري",
+   "السورية",
+   "سورية"
+  ]
+ },
+ {
+  "_id": "archive-14c03e6bc23b",
+  "_type": "archivePhoto",
+  "name": "حزب القوات اللبنانية",
+  "category": "institution",
+  "aliases": [
+   "القوات اللبنانية"
+  ]
+ },
+ {
+  "_id": "archive-202f100b11d9",
+  "_type": "archivePhoto",
+  "name": "حزب الكتائب",
+  "category": "institution",
+  "aliases": [
+   "الكتائب"
+  ]
+ },
+ {
+  "_id": "archive-123f1ba395c9",
+  "_type": "archivePhoto",
+  "name": "جبران تويني",
+  "category": "person",
+  "aliases": [
+   "تويني"
+  ]
+ },
+ {
+  "_id": "archive-8f2adbe30321",
+  "_type": "archivePhoto",
+  "name": "الأمم المتحدة",
+  "category": "institution",
+  "aliases": [
+   "الأممية",
+   "الأممي"
+  ]
+ },
+ {
+  "_id": "archive-7491e272cf9b",
+  "_type": "archivePhoto",
+  "name": "إيران",
+  "category": "place",
+  "aliases": [
+   "طهران",
+   "الإيراني",
+   "الإيرانية"
+  ]
+ },
+ {
+  "_id": "archive-5b816eb03717",
+  "_type": "archivePhoto",
+  "name": "أوكرانيا",
+  "category": "place",
+  "aliases": [
+   "كييف",
+   "الأوكراني",
+   "الأوكرانية"
+  ]
  }
 ]

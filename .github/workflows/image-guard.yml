@@ -1,0 +1,26 @@
+name: حارس الصور (تجربة)
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'تجربة دون تعديل (1) أو تنفيذ (0)'
+        default: '1'
+      days:
+        description: 'عدد الأيام'
+        default: '14'
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/image-guard.mjs
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          GUARD_DAYS: ${{ github.event.inputs.days }}

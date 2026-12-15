@@ -1,6 +1,11 @@
 // يجلب الأخبار من مصادر RSS المسجّلة في لوحة التحرير ("مصادر الأخبار الآلية")
 // ويضعها مسوّدات في طابور "أخبار واردة من المصادر". لا يُنشر شيء آلياً.
 import { deskFor } from './desk.mjs';
+// صور مصغّرة في الخلاصات: نطلب الأصل (نهارنت: /w140.jpeg → /original.jpeg؛ ووردبريس: -150x150.jpg → .jpg).
+const bigImage = (u) => String(u)
+  .replace(/^http:\/\//, 'https://')
+  .replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2')
+  .replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 import { query, mutate, hash, key, plain, decode } from './lib.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; AXIOMPlusNewsBot/1.0; +https://axiomplusmedia.com)';
@@ -193,7 +198,7 @@ for (const f of feeds) {
           source: f.name,
           sourceUrl: i.real || i.link,
           // صور LBCI لقطات من البثّ عليها شعار القناة وشريطها: لا تُمرَّر إلى المحرّرين (يلجؤون إلى المكتبة أو ويكيميديا).
-          ...(i.image && !/lbc/i.test(f.name) && !/lbcgroup\.tv/i.test(i.image) ? { feedImage: i.image } : {}),
+          ...(i.image && !/lbc/i.test(f.name) && !/lbcgroup\.tv/i.test(i.image) ? { feedImage: bigImage(i.image) } : {}),
           feedLang: f.lang || 'ar',
           breaking: false,
           featured: false,

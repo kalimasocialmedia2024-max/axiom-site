@@ -105,10 +105,10 @@ export const structure = (S) =>
             .title('مكتبة الصور')
             .items([
               S.listItem().id('lib-needed').title('بانتظار صورة (الأكثر حاجة أوّلاً)').child(
-                S.documentList().id('lib-needed-list').title('بانتظار صورة').schemaType('archivePhoto').filter('_type == "archivePhoto" && !defined(image.asset)').defaultOrdering([{ field: 'uses', direction: 'desc' }])
+                S.documentList().id('lib-needed-list').title('بانتظار صورة').schemaType('archivePhoto').filter('_type == "archivePhoto" && !defined(image.asset) && count(images[defined(asset)]) == 0').defaultOrdering([{ field: 'uses', direction: 'desc' }])
               ),
               S.listItem().id('lib-ready').title('جاهزة').child(
-                S.documentList().id('lib-ready-list').title('جاهزة').schemaType('archivePhoto').filter('_type == "archivePhoto" && defined(image.asset)').defaultOrdering([{ field: 'name', direction: 'asc' }])
+                S.documentList().id('lib-ready-list').title('جاهزة').schemaType('archivePhoto').filter('_type == "archivePhoto" && (defined(image.asset) || count(images[defined(asset)]) > 0)').defaultOrdering([{ field: 'name', direction: 'asc' }])
               ),
               S.divider(),
               S.listItem().id('lib-all').title('كلّ المكتبة').child(S.documentTypeList('archivePhoto').title('كلّ المكتبة')),

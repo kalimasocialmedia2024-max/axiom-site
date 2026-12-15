@@ -13,18 +13,27 @@ export const archivePhoto = defineType({
       options: { list: [{ title: 'شخصية', value: 'person' }, { title: 'مكان', value: 'place' }, { title: 'مؤسّسة أو جهة', value: 'institution' }, { title: 'موضوع', value: 'topic' }], layout: 'radio', direction: 'horizontal' },
       initialValue: 'person',
     }),
-    defineField({ name: 'image', title: 'الصورة', type: 'image', options: { hotspot: true, accept: 'image/*' }, description: 'صورة واضحة بلا شعار أو كتابة، وعرضها 800 بكسل على الأقلّ. صورة لكل اسم تكفي.' }),
+    defineField({
+      name: 'images', title: 'الصور', type: 'array',
+      of: [{ type: 'image', options: { hotspot: true, accept: 'image/*' } }],
+      options: { layout: 'grid' },
+      description: 'ارفع صورة أو أكثر (يمكن اختيار عدّة صور دفعة واحدة). صور واضحة بلا شعار أو كتابة، وعرضها 800 بكسل على الأقلّ. يتناوب الموقع بينها حتى لا تتكرّر الصورة نفسها.',
+    }),
+    defineField({ name: 'image', title: 'صورة سابقة', type: 'image', options: { hotspot: true, accept: 'image/*' }, hidden: ({ document }) => !document?.image, description: 'الصورة الأولى في المكتبة؛ تبقى ضمن الصور المتناوبة.' }),
     defineField({ name: 'aliases', title: 'أسماء أخرى في العناوين', type: 'array', of: [{ type: 'string' }], options: { layout: 'tags' }, description: 'كيف يرد الاسم في العناوين أحياناً، مثل: سلام، الرئيس سلام. تُطابَق كلمةً كاملة.' }),
     defineField({ name: 'note', title: 'ملاحظة للفريق', type: 'string' }),
     defineField({ name: 'uses', title: 'عدد الأخبار التي احتاجتها (آخر 3 أسابيع)', type: 'number', readOnly: true }),
   ],
   orderings: [{ title: 'الأكثر حاجة', name: 'usesDesc', by: [{ field: 'uses', direction: 'desc' }] }],
   preview: {
-    select: { title: 'name', media: 'image', uses: 'uses', cat: 'category' },
-    prepare: ({ title, media, uses, cat }) => ({
+    select: { title: 'name', media: 'image', first: 'images.0', n: 'images', uses: 'uses', cat: 'category' },
+    prepare: ({ title, media, first, n, uses, cat }) => {
+      const count = (Array.isArray(n) ? n.length : 0) + (media ? 1 : 0);
+      return {
       title,
-      media,
-      subtitle: [{ person: 'شخصية', place: 'مكان', institution: 'مؤسّسة', topic: 'موضوع' }[cat] || '', media ? 'جاهزة' : 'بانتظار صورة', uses ? `احتاجتها ${uses} أخبار` : ''].filter(Boolean).join(' · '),
-    }),
+      media: media || first,
+      subtitle: [{ person: 'شخصية', place: 'مكان', institution: 'مؤسّسة', topic: 'موضوع' }[cat] || '', count ? `${count} صورة` : 'بانتظار صورة', uses ? `احتاجتها ${uses} أخبار` : ''].filter(Boolean).join(' · '),
+    };
+    },
   },
 });

@@ -34,7 +34,7 @@ const items = await query(
 // المكتبة: تُنشأ مداخلها الأولى إن لم توجد (لا تُستبدل ما عدّله الفريق).
 const seed = JSON.parse(readFileSync(new URL('./library-seed.json', import.meta.url), 'utf8'));
 for (let i = 0; i < seed.length; i += 50) await mutate(seed.slice(i, i + 50).map((d) => ({ createIfNotExists: d })));
-const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "ref": image.asset._ref}`)) || [];
+const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "refs": array::compact([image.asset._ref] + images[].asset._ref)}`)) || [];
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // الاسم الذي يبدأ بـ@ في "أسماء أخرى" يُطابَق في أخبار القسم المحلّي فقط (مثل @سلام، @بري، @عون: كلمات عامّة خارج لبنان).
 const terms = library.flatMap((e) => [e.name, ...(e.aliases || [])].filter(Boolean).map((raw) => {
@@ -60,7 +60,7 @@ for (const a of items) {
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }
   const lib = findLib(a.title, a.section);
-  if (lib?.ref) { fromLib.push({ a, lib }); continue; }
+  if (lib?.refs?.length) { fromLib.push({ a, lib }); continue; }
   const prev = lastUse.get(a.ref);
   if (prev && t - prev < GAP_H * 3600e3) dupNoAlt.push(a);
   else lastUse.set(a.ref, t);
@@ -76,10 +76,21 @@ const muts = restore.map((a) => ({
     insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: now, note: 'أُعيدت صورة المصدر بدل الصورة البديلة' }] },
   },
 }));
+// التناوب بين صور الاسم: تُختار الصورة الأقلّ استعمالاً في آخر 7 أيام، فلا تتكرّر واحدة ما دامت غيرها متاحة.
+const libRefs = [...new Set(library.flatMap((e) => e.refs || []))];
+const since7 = new Date(Date.now() - 7 * 86400e3).toISOString();
+const usedRows = libRefs.length ? (await query(`*[_type=="article" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since7 && mainImage.asset._ref in $refs].mainImage.asset._ref`, { since7, refs: libRefs })) || [] : [];
+const used = new Map();
+for (const r of usedRows) used.set(r, (used.get(r) || 0) + 1);
+const pick = (lib) => {
+  const r = [...lib.refs].sort((x, y) => (used.get(x) || 0) - (used.get(y) || 0))[0];
+  used.set(r, (used.get(r) || 0) + 1);
+  return r;
+};
 for (const { a, lib } of fromLib) muts.push({
   patch: {
     id: a._id,
-    set: { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: lib.ref }, credit: `ارشيف - ${lib.name}` } },
+    set: { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: pick(lib) }, credit: `ارشيف - ${lib.name}` } },
     setIfMissing: { history: [] },
     insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: now, note: `صورة من مكتبة الفريق: ${lib.name}` }] },
   },
@@ -96,6 +107,6 @@ if (!DRY) for (let i = 0; i < usesMuts.length; i += 50) await mutate(usesMuts.sl
 
 console.log(`${DRY ? '(تجربة) ' : ''}أخبار مفحوصة: ${items.length}، أُعيدت صورة المصدر: ${restore.length}، من مكتبة الفريق: ${fromLib.length}، تكرار بلا بديل: ${dupNoAlt.length}، مداخل المكتبة: ${library.length}`);
 for (const { a, lib } of fromLib.slice(0, 60)) console.log('  مكتبة:', lib.name, '<-', a.title);
-for (const [id, n] of [...counts].sort((x, y) => y[1] - x[1]).slice(0, 40)) { const e = library.find((x) => x._id === id); console.log('  حاجة:', n, e?.name, e?.ref ? '(جاهزة)' : '(بانتظار صورة)'); }
+for (const [id, n] of [...counts].sort((x, y) => y[1] - x[1]).slice(0, 40)) { const e = library.find((x) => x._id === id); console.log('  حاجة:', n, e?.name, e?.refs?.length ? `(${e.refs.length} صورة)` : '(بانتظار صورة)'); }
 for (const a of restore.slice(0, 40)) console.log('  صورة المصدر:', a.title);
 for (const a of dupNoAlt.slice(0, 40)) console.log('  تكرار:', a.ref.slice(6, 14), a.title);

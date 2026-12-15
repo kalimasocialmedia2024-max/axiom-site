@@ -16,7 +16,7 @@ export const SECTIONS = [
   { slug: 'regional', title: 'إقليمي ودولي', description: 'المنطقة والعالم، وسوريا ساحةً أساسية' },
   { slug: 'economy', title: 'اقتصاد', description: 'الأسواق والمال والطاقة والاقتصاد السياسيّ' },
   { slug: 'health', title: 'صحّة', description: 'الصحّة العامّة والطبّ والعلوم' },
-  { slug: 'sports', title: 'رياضة', description: 'الرياضة المحلية والعربية والعالمية' },
+  { slug: 'sports', title: 'رياضة', description: 'الرياضة المحلّية والعربية والعالمية' },
   { slug: 'variety', title: 'منوّعات', description: 'الثقافة والفنّ والمجتمع' },
   { slug: 'asrar', title: 'أسرار AXIOM+', description: 'معلومات خاصّة وكواليس تنفرد بها AXIOM+ من مصادرها' },
   { slug: 'world-press', title: 'الصحافة العالمية', description: 'مقالات وتحليلات مختارة من الصحف والمواقع العالمية، ملخّصة ومترجمة إلى العربية' },
@@ -86,6 +86,6 @@ export const FOOTER_LINKS = [
   { label: 'سياسة التصحيح', href: '/page/corrections/' },
   { label: 'أعلن معنا', href: '/page/advertise/' },
   { label: 'انضمّ إلينا', href: '/page/join/' },
-  { label: 'اتصل بنا', href: '/page/contact/' },
+  { label: 'اتّصل بنا', href: '/page/contact/' },
   { label: 'RSS', href: '/rss.xml' },
 ];

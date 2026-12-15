@@ -30,6 +30,7 @@ export const ARTICLE = `{
   methodology, keyFindings, recommendations, pages, citation, researchTeam,
   "pdf": pdf.asset->url, "pdfSize": pdf.asset->size, "englishUrl": englishUrl,
   "image": coalesce(mainImage{ "url": asset->url, alt, caption, credit }, select(defined(feedImage) => { "url": feedImage, "alt": "", "credit": source })),
+  "feedImg": select(kind == "news" && mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] && defined(feedImage) => { "url": feedImage, "alt": "", "credit": source }),
   "authors": authors[]->${PERSON},
   tags,
   body[]{ ..., _type == "image" => { "url": asset->url }, _type == "evidence" => { "url": image.asset->url }, _type == "chart" => { "url": image.asset->url } }
@@ -41,6 +42,7 @@ const LIST = `{
   "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt,
   readingMinutes, "bodyWords": length(string::split(pt::text(body), " ")), breaking, featured, source, researchTeam,
   "image": coalesce(mainImage{ "url": asset->url, alt, caption, credit }, select(defined(feedImage) => { "url": feedImage, "alt": "", "credit": source })),
+  "feedImg": select(kind == "news" && mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] && defined(feedImage) => { "url": feedImage, "alt": "", "credit": source }),
   "authors": authors[]->${PERSON},
   tags
 }`;
@@ -79,7 +81,10 @@ export function getData() {
 // غلاف موحّد لموجز الصحافة الإسرائيلية اليومي، فتظهر الصورة نفسها في كلّ مكان دون تعديل كلّ موجز.
 const DIGEST_COVER = { url: '/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
 const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
-export const fix = (a) => ({ ...a, ...(isDigest(a) ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
+// صورة المصدر تتقدّم دائماً على الصورة التعبيرية، فور النشر ومن دون انتظار حارس الصور.
+const BAD_FEED = /(logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking)/i;
+const feedFirst = (a) => (a.feedImg?.url && !BAD_FEED.test(a.feedImg.url) ? { image: a.feedImg } : {});
+export const fix = (a) => ({ ...a, ...feedFirst(a), ...(isDigest(a) ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {

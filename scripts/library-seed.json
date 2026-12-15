@@ -72,9 +72,7 @@
   "_type": "archivePhoto",
   "name": "سعد الحريري",
   "category": "person",
-  "aliases": [
-   "الحريري"
-  ],
+  "aliases": [],
   "image": {
    "_type": "image",
    "asset": {
@@ -472,9 +470,9 @@
   "name": "التحكم المروري",
   "category": "topic",
   "aliases": [
-   "حوادث سير",
-   "حادث سير",
-   "غرفة التحكم"
+   "@حوادث سير",
+   "@حادث سير",
+   "@غرفة التحكم"
   ],
   "image": {
    "_type": "image",
@@ -490,7 +488,7 @@
   "name": "ناقلات النفط في مضيق هرمز",
   "category": "place",
   "aliases": [
-   "هرمز"
+   "مضيق هرمز"
   ],
   "image": {
    "_type": "image",

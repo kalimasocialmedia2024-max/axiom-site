@@ -1,0 +1,352 @@
+[
+ {
+  "name": "منظمة الصحة العالمية",
+  "aliases": [
+   "الصحة العالمية"
+  ],
+  "en": "World Health Organization"
+ },
+ {
+  "name": "اليونيسف",
+  "aliases": [
+   "يونيسف"
+  ],
+  "en": "UNICEF"
+ },
+ {
+  "name": "المفوضية السامية للأمم المتحدة لشؤون اللاجئين",
+  "aliases": [
+   "مفوضية اللاجئين",
+   "المفوضية الأممية للاجئين"
+  ],
+  "en": "United Nations High Commissioner for Refugees"
+ },
+ {
+  "name": "الأونروا",
+  "aliases": [
+   "أونروا"
+  ],
+  "en": "United Nations Relief and Works Agency for Palestine Refugees in the Near East"
+ },
+ {
+  "name": "برنامج الأغذية العالمي",
+  "aliases": [],
+  "en": "World Food Programme"
+ },
+ {
+  "name": "الوكالة الدولية للطاقة الذرية",
+  "aliases": [
+   "وكالة الطاقة الذرية"
+  ],
+  "en": "International Atomic Energy Agency"
+ },
+ {
+  "name": "حلف شمال الأطلسي",
+  "aliases": [
+   "الناتو",
+   "حلف الناتو"
+  ],
+  "en": "NATO"
+ },
+ {
+  "name": "الاتحاد الأوروبي",
+  "aliases": [],
+  "en": "European Union"
+ },
+ {
+  "name": "جامعة الدول العربية",
+  "aliases": [
+   "الجامعة العربية"
+  ],
+  "en": "Arab League"
+ },
+ {
+  "name": "مجلس التعاون الخليجي",
+  "aliases": [
+   "مجلس التعاون"
+  ],
+  "en": "Gulf Cooperation Council"
+ },
+ {
+  "name": "اللجنة الدولية للصليب الأحمر",
+  "aliases": [
+   "الصليب الأحمر"
+  ],
+  "en": "International Committee of the Red Cross"
+ },
+ {
+  "name": "منظمة التجارة العالمية",
+  "aliases": [],
+  "en": "World Trade Organization"
+ },
+ {
+  "name": "محكمة العدل الدولية",
+  "aliases": [],
+  "en": "International Court of Justice"
+ },
+ {
+  "name": "المحكمة الجنائية الدولية",
+  "aliases": [
+   "الجنائية الدولية"
+  ],
+  "en": "International Criminal Court"
+ },
+ {
+  "name": "مجموعة العشرين",
+  "aliases": [
+   "قمة العشرين"
+  ],
+  "en": "G20"
+ },
+ {
+  "name": "بريكس",
+  "aliases": [
+   "بريكس+"
+  ],
+  "en": "BRICS"
+ },
+ {
+  "name": "منظمة شنغهاي للتعاون",
+  "aliases": [],
+  "en": "Shanghai Cooperation Organisation"
+ },
+ {
+  "name": "الاتحاد الأفريقي",
+  "aliases": [],
+  "en": "African Union"
+ },
+ {
+  "name": "منظمة التعاون الإسلامي",
+  "aliases": [],
+  "en": "Organisation of Islamic Cooperation"
+ },
+ {
+  "name": "الأونكتاد",
+  "aliases": [],
+  "en": "United Nations Conference on Trade and Development"
+ },
+ {
+  "name": "وكالة الطاقة الدولية",
+  "aliases": [
+   "وكالة الطاقة"
+  ],
+  "en": "International Energy Agency"
+ },
+ {
+  "name": "الاتحاد الأوروبي لكرة القدم",
+  "aliases": [
+   "يويفا",
+   "دوري أبطال أوروبا"
+  ],
+  "en": "UEFA"
+ },
+ {
+  "name": "الاتحاد الآسيوي لكرة القدم",
+  "aliases": [
+   "الاتحاد الآسيوي"
+  ],
+  "en": "Asian Football Confederation"
+ },
+ {
+  "name": "الاتحاد الأفريقي لكرة القدم",
+  "aliases": [
+   "كاف"
+  ],
+  "en": "Confederation of African Football"
+ },
+ {
+  "name": "اللجنة الأولمبية الدولية",
+  "aliases": [],
+  "en": "International Olympic Committee"
+ },
+ {
+  "name": "الدوري الإنجليزي الممتاز",
+  "aliases": [
+   "الدوري الإنجليزي",
+   "البريميرليغ"
+  ],
+  "en": "Premier League"
+ },
+ {
+  "name": "الدوري الإسباني",
+  "aliases": [
+   "لاليغا"
+  ],
+  "en": "La Liga"
+ },
+ {
+  "name": "دوري روشن السعودي",
+  "aliases": [
+   "دوري روشن",
+   "الدوري السعودي"
+  ],
+  "en": "Saudi Pro League"
+ },
+ {
+  "name": "فورمولا 1",
+  "aliases": [
+   "الفورمولا 1"
+  ],
+  "en": "Formula One"
+ },
+ {
+  "name": "آبل",
+  "aliases": [
+   "أبل"
+  ],
+  "en": "Apple Inc."
+ },
+ {
+  "name": "غوغل",
+  "aliases": [
+   "جوجل"
+  ],
+  "en": "Google"
+ },
+ {
+  "name": "ميتا",
+  "aliases": [
+   "فيسبوك"
+  ],
+  "en": "Meta Platforms"
+ },
+ {
+  "name": "أمازون",
+  "aliases": [],
+  "en": "Amazon (company)"
+ },
+ {
+  "name": "أوبن إيه آي",
+  "aliases": [
+   "OpenAI",
+   "شات جي بي تي"
+  ],
+  "en": "OpenAI"
+ },
+ {
+  "name": "ديب سيك",
+  "aliases": [],
+  "en": "DeepSeek"
+ },
+ {
+  "name": "سبيس إكس",
+  "aliases": [
+   "سبايس إكس"
+  ],
+  "en": "SpaceX"
+ },
+ {
+  "name": "تيك توك",
+  "aliases": [],
+  "en": "TikTok"
+ },
+ {
+  "name": "إكس",
+  "aliases": [
+   "منصة إكس",
+   "تويتر"
+  ],
+  "en": "X Corp."
+ },
+ {
+  "name": "بوينغ",
+  "aliases": [],
+  "en": "Boeing"
+ },
+ {
+  "name": "إيرباص",
+  "aliases": [],
+  "en": "Airbus"
+ },
+ {
+  "name": "بي واي دي",
+  "aliases": [
+   "BYD"
+  ],
+  "en": "BYD Company"
+ },
+ {
+  "name": "تويوتا",
+  "aliases": [],
+  "en": "Toyota"
+ },
+ {
+  "name": "أدنوك",
+  "aliases": [],
+  "en": "ADNOC"
+ },
+ {
+  "name": "قطر للطاقة",
+  "aliases": [],
+  "en": "QatarEnergy"
+ },
+ {
+  "name": "أرامكو",
+  "aliases": [
+   "أرامكو السعودية"
+  ],
+  "en": "Saudi Aramco"
+ },
+ {
+  "name": "بي بي",
+  "aliases": [],
+  "en": "BP"
+ },
+ {
+  "name": "شل",
+  "aliases": [],
+  "en": "Shell plc"
+ },
+ {
+  "name": "توتال إنرجيز",
+  "aliases": [
+   "توتال"
+  ],
+  "en": "TotalEnergies"
+ },
+ {
+  "name": "طيران الإمارات",
+  "aliases": [],
+  "en": "Emirates (airline)"
+ },
+ {
+  "name": "الخطوط الجوية القطرية",
+  "aliases": [],
+  "en": "Qatar Airways"
+ },
+ {
+  "name": "ماستركارد",
+  "aliases": [],
+  "en": "Mastercard"
+ },
+ {
+  "name": "غولدمان ساكس",
+  "aliases": [],
+  "en": "Goldman Sachs"
+ },
+ {
+  "name": "ستاندرد آند بورز",
+  "aliases": [],
+  "en": "S&P Global"
+ },
+ {
+  "name": "بلومبيرغ",
+  "aliases": [],
+  "en": "Bloomberg L.P."
+ },
+ {
+  "name": "روساتوم",
+  "aliases": [],
+  "en": "Rosatom"
+ },
+ {
+  "name": "غازبروم",
+  "aliases": [],
+  "en": "Gazprom"
+ },
+ {
+  "name": "روسنفت",
+  "aliases": [],
+  "en": "Rosneft"
+ }
+]

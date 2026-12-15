@@ -10,7 +10,7 @@ export const archivePhoto = defineType({
     defineField({ name: 'name', title: 'الاسم', type: 'string', description: 'كما يُكتب في الأخبار، مثل: نواف سلام، السراي الحكومي، اليونيفيل', validation: (r) => r.required() }),
     defineField({
       name: 'category', title: 'النوع', type: 'string',
-      options: { list: [{ title: 'شخصية', value: 'person' }, { title: 'مكان', value: 'place' }, { title: 'مؤسّسة أو جهة', value: 'institution' }, { title: 'موضوع', value: 'topic' }], layout: 'radio', direction: 'horizontal' },
+      options: { list: [{ title: 'شخصية', value: 'person' }, { title: 'مكان', value: 'place' }, { title: 'مؤسّسة أو جهة أو شركة', value: 'institution' }, { title: 'موضوع', value: 'topic' }], layout: 'radio', direction: 'horizontal' },
       initialValue: 'person',
     }),
     defineField({
@@ -21,6 +21,7 @@ export const archivePhoto = defineType({
           { name: 'credit', title: 'حقوق الصورة', type: 'string', description: 'اتركه فارغاً لصور الفريق (يظهر: ارشيف - الاسم)' },
           { name: 'sourceFile', title: 'الملفّ الأصلي', type: 'string', readOnly: true, hidden: ({ value }) => !value },
           { name: 'license', title: 'الرخصة', type: 'string', readOnly: true, hidden: ({ value }) => !value },
+          { name: 'logoOf', title: 'شعار من ويكي بيانات', type: 'string', readOnly: true, hidden: ({ value }) => !value },
         ],
       }],
       options: { layout: 'grid' },

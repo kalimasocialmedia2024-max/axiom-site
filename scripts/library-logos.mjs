@@ -19,9 +19,9 @@ for (const e of list) {
   const id = idOf(e.name);
   await mutate([{ createIfNotExists: { _id: id, _type: 'archivePhoto', name: e.name, category: 'institution', aliases: e.aliases } }]);
   if (ONLY && !e.force) continue;
-  const doc = await query(`*[_id == $id][0]{ "logo": count(images[defined(logoOf)]), "files": images[defined(logoOf)].sourceFile }`, { id });
+  const doc = await query(`*[_id == $id][0]{ "logo": count(images[defined(logoOf)]), "files": images[defined(logoOf)].sourceFile, "keys": images[defined(logoOf)]._key }`, { id });
   if (doc?.logo && (!e.force || (doc.files || []).includes(e.file))) continue;
-  if (doc?.logo) await mutate([{ patch: { id, unset: ['images[defined(logoOf)]'] } }]);
+  if (doc?.logo) await mutate([{ patch: { id, unset: doc.keys.map((k) => `images[_key=="${k}"]`) } }]);
   try {
     let qid = e.qid, file = e.file, label = '';
     if (!qid && !file) {

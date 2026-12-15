@@ -20,7 +20,7 @@ export const archivePhoto = defineType({
       description: 'ارفع صورة أو أكثر (يمكن اختيار عدّة صور دفعة واحدة). صور واضحة بلا شعار أو كتابة، وعرضها 800 بكسل على الأقلّ. يتناوب الموقع بينها حتى لا تتكرّر الصورة نفسها.',
     }),
     defineField({ name: 'image', title: 'صورة سابقة', type: 'image', options: { hotspot: true, accept: 'image/*' }, hidden: ({ document }) => !document?.image, description: 'الصورة الأولى في المكتبة؛ تبقى ضمن الصور المتناوبة.' }),
-    defineField({ name: 'aliases', title: 'أسماء أخرى في العناوين', type: 'array', of: [{ type: 'string' }], options: { layout: 'tags' }, description: 'كيف يرد الاسم في العناوين أحياناً، مثل: سلام، الرئيس سلام. تُطابَق كلمةً كاملة.' }),
+    defineField({ name: 'aliases', title: 'أسماء أخرى في العناوين', type: 'array', of: [{ type: 'string' }], options: { layout: 'tags' }, description: 'كيف يرد الاسم في العناوين أحياناً، مثل: سلام، الرئيس سلام. تُطابَق كلمةً كاملة. ضع @ قبل الاسم ليُطابَق في الأخبار المحلّية فقط (مثل @سلام)، وأضف @* ليكون المدخل كلّه للأخبار المحلّية.' }),
     defineField({ name: 'note', title: 'ملاحظة للفريق', type: 'string' }),
     defineField({ name: 'uses', title: 'عدد الأخبار التي احتاجتها (آخر 3 أسابيع)', type: 'number', readOnly: true }),
   ],

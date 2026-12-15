@@ -15,7 +15,14 @@ export const archivePhoto = defineType({
     }),
     defineField({
       name: 'images', title: 'الصور', type: 'array',
-      of: [{ type: 'image', options: { hotspot: true, accept: 'image/*' } }],
+      of: [{
+        type: 'image', options: { hotspot: true, accept: 'image/*' },
+        fields: [
+          { name: 'credit', title: 'حقوق الصورة', type: 'string', description: 'اتركه فارغاً لصور الفريق (يظهر: ارشيف - الاسم)' },
+          { name: 'sourceFile', title: 'الملفّ الأصلي', type: 'string', readOnly: true, hidden: ({ value }) => !value },
+          { name: 'license', title: 'الرخصة', type: 'string', readOnly: true, hidden: ({ value }) => !value },
+        ],
+      }],
       options: { layout: 'grid' },
       description: 'ارفع صورة أو أكثر (يمكن اختيار عدّة صور دفعة واحدة). صور واضحة بلا شعار أو كتابة، وعرضها 800 بكسل على الأقلّ. يتناوب الموقع بينها حتى لا تتكرّر الصورة نفسها.',
     }),

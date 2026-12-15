@@ -1061,5 +1061,395 @@
    "الأوكراني",
    "الأوكرانية"
   ]
+ },
+ {
+  "_id": "archive-e2d167d64448",
+  "_type": "archivePhoto",
+  "name": "كيليان مبابي",
+  "category": "person",
+  "aliases": [
+   "مبابي"
+  ]
+ },
+ {
+  "_id": "archive-ac7ef858e736",
+  "_type": "archivePhoto",
+  "name": "فينيسيوس جونيور",
+  "category": "person",
+  "aliases": [
+   "فينيسيوس"
+  ]
+ },
+ {
+  "_id": "archive-c48f21dc3013",
+  "_type": "archivePhoto",
+  "name": "ليونيل ميسي",
+  "category": "person",
+  "aliases": [
+   "ميسي"
+  ]
+ },
+ {
+  "_id": "archive-b598159f7344",
+  "_type": "archivePhoto",
+  "name": "كريستيانو رونالدو",
+  "category": "person",
+  "aliases": [
+   "رونالدو"
+  ]
+ },
+ {
+  "_id": "archive-05bbd7852cdb",
+  "_type": "archivePhoto",
+  "name": "جود بيلينغهام",
+  "category": "person",
+  "aliases": [
+   "بيلينغهام"
+  ]
+ },
+ {
+  "_id": "archive-ec223e12049d",
+  "_type": "archivePhoto",
+  "name": "هانزي فليك",
+  "category": "person",
+  "aliases": [
+   "فليك"
+  ]
+ },
+ {
+  "_id": "archive-0e7902ee341a",
+  "_type": "archivePhoto",
+  "name": "آرني سلوت",
+  "category": "person",
+  "aliases": [
+   "سلوت"
+  ]
+ },
+ {
+  "_id": "archive-2e752c61c316",
+  "_type": "archivePhoto",
+  "name": "ميكيل أرتيتا",
+  "category": "person",
+  "aliases": [
+   "أرتيتا"
+  ]
+ },
+ {
+  "_id": "archive-92192f412057",
+  "_type": "archivePhoto",
+  "name": "جوزيه مورينيو",
+  "category": "person",
+  "aliases": [
+   "مورينيو"
+  ]
+ },
+ {
+  "_id": "archive-d2187663bed8",
+  "_type": "archivePhoto",
+  "name": "نوفاك ديوكوفيتش",
+  "category": "person",
+  "aliases": [
+   "ديوكوفيتش"
+  ]
+ },
+ {
+  "_id": "archive-eb3f872ada4d",
+  "_type": "archivePhoto",
+  "name": "عمر مرموش",
+  "category": "person",
+  "aliases": [
+   "مرموش"
+  ]
+ },
+ {
+  "_id": "archive-3bcda03d4cc8",
+  "_type": "archivePhoto",
+  "name": "هوغو إيكيتيكي",
+  "category": "person",
+  "aliases": [
+   "إيكيتيكي"
+  ]
+ },
+ {
+  "_id": "archive-c1b51a49bc51",
+  "_type": "archivePhoto",
+  "name": "أنتوني جوشوا",
+  "category": "person",
+  "aliases": [
+   "جوشوا"
+  ]
+ },
+ {
+  "_id": "archive-fdcf9fce2604",
+  "_type": "archivePhoto",
+  "name": "تايسون فيوري",
+  "category": "person",
+  "aliases": [
+   "فيوري"
+  ]
+ },
+ {
+  "_id": "archive-09bca2c89554",
+  "_type": "archivePhoto",
+  "name": "فلورنتينو بيريز",
+  "category": "person",
+  "aliases": [
+   "بيريز"
+  ]
+ },
+ {
+  "_id": "archive-b2357b45b7dc",
+  "_type": "archivePhoto",
+  "name": "خوان لابورتا",
+  "category": "person",
+  "aliases": [
+   "لابورتا"
+  ]
+ },
+ {
+  "_id": "archive-661147415b26",
+  "_type": "archivePhoto",
+  "name": "وليد الركراكي",
+  "category": "person",
+  "aliases": [
+   "الركراكي"
+  ]
+ },
+ {
+  "_id": "archive-1e8dce07f4f4",
+  "_type": "archivePhoto",
+  "name": "حسام حسن",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-41af54ce3d1b",
+  "_type": "archivePhoto",
+  "name": "أنج بوستيكوغلو",
+  "category": "person",
+  "aliases": [
+   "بوستيكوغلو"
+  ]
+ },
+ {
+  "_id": "archive-aaad45b352c7",
+  "_type": "archivePhoto",
+  "name": "توم كروز",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-597a59fea45e",
+  "_type": "archivePhoto",
+  "name": "ليدي غاغا",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-ec0e7ba6a428",
+  "_type": "archivePhoto",
+  "name": "ميغان ماركل",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-a51473c6f395",
+  "_type": "archivePhoto",
+  "name": "محمد إمام",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-b80c652fe274",
+  "_type": "archivePhoto",
+  "name": "سمية الخشاب",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-0e56ea813570",
+  "_type": "archivePhoto",
+  "name": "نبيل شعيل",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-0973d5a8184d",
+  "_type": "archivePhoto",
+  "name": "جنسن هوانغ",
+  "category": "person",
+  "aliases": [
+   "هوانغ"
+  ]
+ },
+ {
+  "_id": "archive-4d74d9ce97b3",
+  "_type": "archivePhoto",
+  "name": "إيلون ماسك",
+  "category": "person",
+  "aliases": [
+   "ماسك"
+  ]
+ },
+ {
+  "_id": "archive-601c17d3e66e",
+  "_type": "archivePhoto",
+  "name": "محمد العبار",
+  "category": "person",
+  "aliases": [
+   "العبار"
+  ]
+ },
+ {
+  "_id": "archive-5d05589e8c1d",
+  "_type": "archivePhoto",
+  "name": "بنيامين نتنياهو",
+  "category": "person",
+  "aliases": [
+   "نتنياهو"
+  ]
+ },
+ {
+  "_id": "archive-1977eab3354f",
+  "_type": "archivePhoto",
+  "name": "إيمانويل ماكرون",
+  "category": "person",
+  "aliases": [
+   "ماكرون"
+  ]
+ },
+ {
+  "_id": "archive-dcef8a700016",
+  "_type": "archivePhoto",
+  "name": "ناريندرا مودي",
+  "category": "person",
+  "aliases": [
+   "مودي"
+  ]
+ },
+ {
+  "_id": "archive-efe84c101b96",
+  "_type": "archivePhoto",
+  "name": "عباس عراقجي",
+  "category": "person",
+  "aliases": [
+   "عراقجي"
+  ]
+ },
+ {
+  "_id": "archive-73445c95df7e",
+  "_type": "archivePhoto",
+  "name": "عبد الفتاح السيسي",
+  "category": "person",
+  "aliases": [
+   "السيسي"
+  ]
+ },
+ {
+  "_id": "archive-00471e758125",
+  "_type": "archivePhoto",
+  "name": "رجب طيب أردوغان",
+  "category": "person",
+  "aliases": [
+   "أردوغان"
+  ]
+ },
+ {
+  "_id": "archive-be5e297cd3f0",
+  "_type": "archivePhoto",
+  "name": "محمد بن سلمان",
+  "category": "person",
+  "aliases": [
+   "ولي العهد السعودي"
+  ]
+ },
+ {
+  "_id": "archive-bc93b498a93c",
+  "_type": "archivePhoto",
+  "name": "مارك روته",
+  "category": "person",
+  "aliases": [
+   "روته"
+  ]
+ },
+ {
+  "_id": "archive-57ee61b3a83b",
+  "_type": "archivePhoto",
+  "name": "سكوت بيسنت",
+  "category": "person",
+  "aliases": [
+   "بيسنت"
+  ]
+ },
+ {
+  "_id": "archive-3e3ccd08ffe4",
+  "_type": "archivePhoto",
+  "name": "كريستين لاغارد",
+  "category": "person",
+  "aliases": [
+   "لاغارد"
+  ]
+ },
+ {
+  "_id": "archive-564525b8a89e",
+  "_type": "archivePhoto",
+  "name": "مارك كارني",
+  "category": "person",
+  "aliases": [
+   "كارني"
+  ]
+ },
+ {
+  "_id": "archive-5cd32c432320",
+  "_type": "archivePhoto",
+  "name": "لي تشيانغ",
+  "category": "person",
+  "aliases": []
+ },
+ {
+  "_id": "archive-84bcce7668fe",
+  "_type": "archivePhoto",
+  "name": "آصف علي زرداري",
+  "category": "person",
+  "aliases": [
+   "زرداري"
+  ]
+ },
+ {
+  "_id": "archive-b73c036cd192",
+  "_type": "archivePhoto",
+  "name": "محمد حمدان دقلو (حميدتي)",
+  "category": "person",
+  "aliases": [
+   "حميدتي"
+  ]
+ },
+ {
+  "_id": "archive-088fd90dfc89",
+  "_type": "archivePhoto",
+  "name": "مظلوم عبدي",
+  "category": "person",
+  "aliases": [
+   "عبدي"
+  ]
+ },
+ {
+  "_id": "archive-7a82a6e422f9",
+  "_type": "archivePhoto",
+  "name": "الملك عبد الله الثاني",
+  "category": "person",
+  "aliases": [
+   "عبد الله الثاني"
+  ]
+ },
+ {
+  "_id": "archive-6652b47d3ad0",
+  "_type": "archivePhoto",
+  "name": "جو الصدّي",
+  "category": "person",
+  "aliases": [
+   "الصدّي",
+   "الصدي"
+  ]
  }
 ]

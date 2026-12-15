@@ -34,7 +34,7 @@ const items = await query(
 // المكتبة: تُنشأ مداخلها الأولى إن لم توجد (لا تُستبدل ما عدّله الفريق).
 const seed = JSON.parse(readFileSync(new URL('./library-seed.json', import.meta.url), 'utf8'));
 for (let i = 0; i < seed.length; i += 50) await mutate(seed.slice(i, i + 50).map((d) => ({ createIfNotExists: d })));
-const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref)}`)) || [];
+const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref), "credits": images[defined(credit)]{"r": asset._ref, "c": credit}}`)) || [];
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // الاسم الذي يبدأ بـ@ في "أسماء أخرى" يُطابَق في أخبار القسم المحلّي فقط (مثل @سلام، @بري، @عون: كلمات عامّة خارج لبنان).
 // "@*" في "أسماء أخرى" تجعل المدخل كلّه للأخبار المحلّية فقط (مثل قوى الأمن الداخلي، المنخفضات الجوية في لبنان).
@@ -93,7 +93,7 @@ const pick = (lib) => {
 for (const { a, lib } of fromLib) muts.push({
   patch: {
     id: a._id,
-    set: { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: pick(lib) }, credit: `ارشيف - ${lib.name}` } },
+    set: (() => { const r = pick(lib); const c = (lib.credits || []).find((x) => x.r === r)?.c; return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: r }, credit: c || `ارشيف - ${lib.name}` } }; })(),
     setIfMissing: { history: [] },
     insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: now, note: `صورة من مكتبة الفريق: ${lib.name}` }] },
   },

@@ -1,0 +1,668 @@
+[
+ {
+  "name": "الصين",
+  "category": "place",
+  "aliases": [
+   "بكين",
+   "الصيني",
+   "الصينية",
+   "الصينيون"
+  ],
+  "files": [
+   {
+    "file": "Pudong Shanghai November 2017 HDR panorama.jpg",
+    "author": "King of Hearts",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "China (Beijing) Aerial view of Forbidden City (38884882275).jpg",
+    "author": "Güldem Üstün",
+    "license": "CC BY 2.0"
+   },
+   {
+    "file": "Skyline of Shenzhen from Hong Kong.jpg",
+    "author": "Sparktour",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Great Wall of China July 2006.JPG",
+    "author": "Velatrix",
+    "license": "CC0"
+   }
+  ]
+ },
+ {
+  "name": "روسيا",
+  "category": "place",
+  "aliases": [
+   "موسكو",
+   "الروسي",
+   "الروسية"
+  ],
+  "files": [
+   {
+    "file": "View to Moscow river from Bolshoy Moskvoretsky Bridge.jpg",
+    "author": "Anton Zelenov",
+    "license": "CC BY 3.0"
+   },
+   {
+    "file": "Vista general del Kremlin, Moscú, Rusia, 2016-10-03, DD 18-19 HDR.jpg",
+    "author": "Diego Delso",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Moscow - 2026 - St. Basil’s Cathedral, daytime view from Red Square.jpg",
+    "author": "Юрий Д.К.",
+    "license": "CC BY 4.0"
+   },
+   {
+    "file": "Moscow Business Center Jun2017.jpg",
+    "author": "Pasquale Paolo Cardo",
+    "license": "CC BY 2.0"
+   }
+  ]
+ },
+ {
+  "name": "إيران",
+  "category": "place",
+  "aliases": [
+   "طهران",
+   "الإيراني",
+   "الإيرانية"
+  ],
+  "files": [
+   {
+    "file": "Vista de Teherán desde la Torre Milad, Irán, 2016-09-17, DD 74.jpg",
+    "author": "Diego Delso",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "North of tehran.jpg",
+    "author": "Amir Pashaei",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Azadi Tower at night in low angle.jpg",
+    "author": "بهادر های زاده",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Tehran skyline- Alborz Mountains on background-20150401.jpg",
+    "author": "Mhsheikholeslami",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "أوكرانيا",
+  "category": "place",
+  "aliases": [
+   "كييف",
+   "الأوكراني",
+   "الأوكرانية"
+  ],
+  "files": [
+   {
+    "file": "Parliament of Ukraine. Listed ID 80-382-0099.SW. - Mykhaila Hrushevskoho Street, Pechersk Raion, Kiev. - Pechersk 28 09 13 452.jpg",
+    "author": "Wadco2",
+    "license": "CC BY-SA 3.0"
+   }
+  ]
+ },
+ {
+  "name": "سوريا",
+  "category": "place",
+  "aliases": [
+   "دمشق",
+   "السوري",
+   "السورية",
+   "سورية"
+  ],
+  "files": [
+   {
+    "file": "Damascus, Syria, The Umayyad Mosque, The Courtyard, Islamic Art.jpg",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0"
+   },
+   {
+    "file": "The Umayyad Mosque, the Courtyard, Damascus, Syria.jpg",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0"
+   },
+   {
+    "file": "Damascus by night.JPG",
+    "author": "",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "Citadel of Aleppo.jpg",
+    "author": "Memorino",
+    "license": "CC BY-SA 3.0"
+   }
+  ]
+ },
+ {
+  "name": "غزة",
+  "category": "place",
+  "aliases": [
+   "قطاع غزة"
+  ],
+  "files": [
+   {
+    "file": "Gaza Burns - Flickr - Al Jazeera English.jpg",
+    "author": "Al Jazeera English",
+    "license": "CC BY-SA 2.0"
+   },
+   {
+    "file": "Beacon port Gaza City.jpg",
+    "author": "Ramez Habboub",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "PikiWiki Israel 75613 gaza port pier.jpg",
+    "author": "רוני קניגסברג",
+    "license": "CC BY 2.5"
+   },
+   {
+    "file": "Walking among destroyed buildings inside Gaza during the Gaza-Israel war 23-25.jpg",
+    "author": "Hla.bashbash",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "الضفة الغربية",
+  "category": "place",
+  "aliases": [
+   "الضفة"
+  ],
+  "files": [
+   {
+    "file": "2010-08 Ramallah 43.jpg",
+    "author": "Ralf Lotys (Sicherlich)",
+    "license": "CC BY 3.0"
+   },
+   {
+    "file": "Ramallah Sunset.jpg",
+    "author": "Fjmustak",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "An old house in the old city of Hebron 99.jpg",
+    "author": "Morjana Jalal",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Hebron old city 1524.jpg",
+    "author": "Mohammad Nabeel07",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "الحوثيون",
+  "category": "institution",
+  "aliases": [
+   "الحوثي",
+   "الحوثية",
+   "حوثية",
+   "حوثي"
+  ],
+  "files": [
+   {
+    "file": "Old City Of Sanaa (95129511).jpeg",
+    "author": "Hamza Shiban",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "Skyline in Sana'a, April 2013.jpg",
+    "author": "Mb-world",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "Sana'a skyline.jpg",
+    "author": "Rod Waddington",
+    "license": "CC BY-SA 2.0"
+   }
+  ]
+ },
+ {
+  "name": "الأمم المتحدة",
+  "category": "institution",
+  "aliases": [
+   "الأممية",
+   "الأممي"
+  ],
+  "files": [
+   {
+    "file": "Headquarters of the United Nations, New York City, 20231001 1103 1006.jpg",
+    "author": "Jakub Hałun",
+    "license": "CC BY 4.0"
+   },
+   {
+    "file": "Palais des Nations, United Nations, Geneva.jpg",
+    "author": "MediaSociety",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "إنفيديا",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Nvdia Endeavor Grand Opening entry.jpg",
+    "author": "Daniel J. Prostak",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Nvdia Endeavor Grand Opening entry lawn.jpg",
+    "author": "Crocodiletiger",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "هواوي",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Sidejo de Huawei en Ŝenĵeno 09.jpg",
+    "author": "RG72",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Huawei Store (2024-11-30).jpg",
+    "author": "茅野ふたば",
+    "license": "CC BY 4.0"
+   },
+   {
+    "file": "Huawei Store (2) (2024-11-30).jpg",
+    "author": "茅野ふたば",
+    "license": "CC BY 4.0"
+   }
+  ]
+ },
+ {
+  "name": "مايكروسوفت",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Building 92 of Microsoft Redmond Campus - panoramio.jpg",
+    "author": "Jiaqian AirplaneFan",
+    "license": "CC BY 3.0"
+   },
+   {
+    "file": "Microsoft sign closeup.jpg",
+    "author": "",
+    "license": "Public domain"
+   },
+   {
+    "file": "Microsoft Taiwan Corporation headquarters plate 20161126.jpg",
+    "author": "othree",
+    "license": "CC BY 2.0"
+   }
+  ]
+ },
+ {
+  "name": "تسلا",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Tesla Gigafactory Shanghai aerial view 01.png",
+    "author": "China News Service",
+    "license": "CC BY 3.0"
+   },
+   {
+    "file": "Tesla Gigafactory Shanghai aerial view 03.png",
+    "author": "China News Service",
+    "license": "CC BY 3.0"
+   },
+   {
+    "file": "HK WC 灣仔 Wan Chai 皇后大道東 Queen's Road East March 2021 SS2 32 Spring Garden Lane footbridge Tesla showroom store.jpg",
+    "author": "KUSNGWOO Menaumi",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "سامسونغ",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Samsung headquarters.jpg",
+    "author": "Oskar Alexanderson",
+    "license": "CC BY-SA 2.0"
+   }
+  ]
+ },
+ {
+  "name": "أوبك",
+  "category": "institution",
+  "aliases": [
+   "أوبك+"
+  ],
+  "files": [
+   {
+    "file": "Wien - OPEC-Zentrale, Portal.JPG",
+    "author": "C.Stadler/Bwag",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "الاحتياطي الفيدرالي",
+  "category": "institution",
+  "aliases": [
+   "الفيدرالي",
+   "المركزي الأميركي"
+  ],
+  "files": [
+   {
+    "file": "Marriner S. Eccles Federal Reserve Board Building.jpg",
+    "author": "AgnosticPreachersKid",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "Eccles Building (26088200676).jpg",
+    "author": "Federal Reserve",
+    "license": "Public domain"
+   }
+  ]
+ },
+ {
+  "name": "البنك المركزي الأوروبي",
+  "category": "institution",
+  "aliases": [
+   "المركزي الأوروبي"
+  ],
+  "files": [
+   {
+    "file": "Seat of the European Central Bank and Frankfurt Skyline at dawn 20150422 1.jpg",
+    "author": "DXR",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "European Central Bank - building under construction - Frankfurt - Germany - 13.jpg",
+    "author": "Norbert Nagel",
+    "license": "CC BY-SA 3.0"
+   }
+  ]
+ },
+ {
+  "name": "صندوق النقد الدولي",
+  "category": "institution",
+  "aliases": [
+   "صندوق النقد"
+  ],
+  "files": [
+   {
+    "file": "International Monetary Fund headquarters.jpg",
+    "author": "APK",
+    "license": "CC BY 4.0"
+   }
+  ]
+ },
+ {
+  "name": "البنك الدولي",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "The World Bank Group building.JPG",
+    "author": "AgnosticPreachersKid",
+    "license": "CC BY-SA 3.0"
+   }
+  ]
+ },
+ {
+  "name": "فيفا",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "FIFA-Headquarter.jpg",
+    "author": "MCaviglia digimen.ch",
+    "license": "CC BY-SA 3.0"
+   }
+  ]
+ },
+ {
+  "name": "ناسا",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "NASA HQ Building.jpg",
+    "author": "NASA",
+    "license": "Public domain"
+   },
+   {
+    "file": "Vehicle-Assembly-Building-July-6-2005.jpg",
+    "author": "MrMiscellanious",
+    "license": "Public domain"
+   }
+  ]
+ },
+ {
+  "name": "علي بابا",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Alibaba group Headquarters (cropped).jpg",
+    "author": "Thomas LOMBARD",
+    "license": "CC BY-SA 3.0"
+   }
+  ]
+ },
+ {
+  "name": "نتفليكس",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Netflix headquarters.jpg",
+    "author": "Coolcaesar",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "101 Albright Way.jpg",
+    "author": "Coolcaesar",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "صندوق الاستثمارات العامة",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "KAFD seen from North east side of Riyadh City.jpg",
+    "author": "B.alotaby",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "PIF Tower Riyadh 2024.jpeg",
+    "author": "Faisal Arif",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "النفط",
+  "category": "topic",
+  "aliases": [
+   "أسعار النفط",
+   "برنت"
+  ],
+  "files": [
+   {
+    "file": "Snowfall at night over Brofjorden and Preemraff oil refinery.jpg",
+    "author": "W.carter",
+    "license": "CC0"
+   },
+   {
+    "file": "Blue hour fog over Preemraff oil refinery by Brofjorden.jpg",
+    "author": "W.carter",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "الدولار",
+  "category": "topic",
+  "aliases": [],
+  "files": [
+   {
+    "file": "US banknotes including large denominations.png",
+    "author": "Federal Reserve",
+    "license": "Public domain"
+   }
+  ]
+ },
+ {
+  "name": "بتكوين",
+  "category": "topic",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Woman holding a Bitcoin physical coin with blurry background.jpg",
+    "author": "Shixart1985",
+    "license": "CC BY 2.0"
+   },
+   {
+    "file": "Close-up of a Bitcoin physical coin in a womans hand and a laptop on her lap.jpg",
+    "author": "Shixart1985",
+    "license": "CC BY 2.0"
+   }
+  ]
+ },
+ {
+  "name": "ريال مدريد",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Santiago Bernabeu Stadium Front.jpg",
+    "author": "Schumi4ever",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Estadio Santiago Bernabéu - 01.jpg",
+    "author": "Carlos Delgado",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "Santiago Bernabéu Stadium, 2007.jpg",
+    "author": "Footballkickit",
+    "license": "CC BY 3.0"
+   }
+  ]
+ },
+ {
+  "name": "برشلونة",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "2014. Camp Nou. Més que un club. Barcelona B40.jpg",
+    "author": "Luis Miguel Bugallo Sánchez",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "Camp Nou aerial (cropped).jpg",
+    "author": "Oh-Barcelona.com",
+    "license": "CC BY 2.0"
+   }
+  ]
+ },
+ {
+  "name": "ليفربول",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Paisley Gateway, Anfield.jpg",
+    "author": "Rodhullandemu",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "The Kop sign, Anfield.jpg",
+    "author": "Rodhullandemu",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "آرسنال",
+  "category": "institution",
+  "aliases": [
+   "أرسنال"
+  ],
+  "files": [
+   {
+    "file": "Emirates Stadium - East stand Club Level.jpg",
+    "author": "Ed g2s",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "file": "London Emirates Stadium arsenal.jpg",
+    "author": "Arne Müseler",
+    "license": "CC BY-SA 3.0 de"
+   }
+  ]
+ },
+ {
+  "name": "مانشستر يونايتد",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Manchester United Old Trafford.jpg",
+    "author": "Arne Müseler",
+    "license": "CC BY-SA 3.0 de"
+   },
+   {
+    "file": "Manchester , Trafford - Old Trafford Stadium - geograph.org.uk - 3724146.jpg",
+    "author": "Lewis Clarke",
+    "license": "CC BY-SA 2.0"
+   }
+  ]
+ },
+ {
+  "name": "الأهلي المصري",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "Cairo stadium Egypt vs Senegal.jpg",
+    "author": "Crosskimo",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "file": "Cairo Stadium Afcon u23 2019.jpg",
+    "author": "Crosskimo",
+    "license": "CC BY-SA 4.0"
+   }
+  ]
+ },
+ {
+  "name": "إنتر ميامي",
+  "category": "institution",
+  "aliases": [],
+  "files": [
+   {
+    "file": "DRV PNK Stadium Exterior Night (4).jpg",
+    "author": "Cuban Boy",
+    "license": "CC0"
+   }
+  ]
+ }
+]

@@ -5,7 +5,7 @@ import { query, mutate } from './lib.mjs';
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT = process.env.TELEGRAM_CHAT || '@Axiomplus';
 const SITE = 'https://axiomplusmedia.com';
-const SECTION_LABEL = { local: 'محلي', regional: 'إقليمي ودولي', economy: 'اقتصاد', health: 'صحة', sports: 'رياضة', variety: 'منوعات', 'world-press': 'الصحافة العالمية', asrar: 'أسرار AXIOM+' };
+const SECTION_LABEL = { local: 'محلّي', regional: 'إقليمي ودولي', economy: 'اقتصاد', health: 'صحّة', sports: 'رياضة', variety: 'منوّعات', 'world-press': 'الصحافة العالمية', asrar: 'أسرار AXIOM+' };
 const KIND_LABEL = { analysis: 'الوحدة التحليلية', opinion: 'رأي', investigation: 'تحقيق', special: 'خاصّ', study: 'دراسة' };
 const PATHS = { news: 'news', analysis: 'analysis', opinion: 'opinion', investigation: 'investigations', special: 'special', study: 'studies' };
 

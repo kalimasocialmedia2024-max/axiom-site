@@ -12,12 +12,12 @@ export const SITE = {
 
 // الأقسام الإخبارية (تظهر في القائمة الأولى وفي صفحات /section/...)
 export const SECTIONS = [
-  { slug: 'local', title: 'محلي', description: 'الشأن اللبنانيّ: السياسة والمجتمع والمؤسّسات' },
+  { slug: 'local', title: 'محلّي', description: 'الشأن اللبنانيّ: السياسة والمجتمع والمؤسّسات' },
   { slug: 'regional', title: 'إقليمي ودولي', description: 'المنطقة والعالم، وسوريا ساحةً أساسية' },
   { slug: 'economy', title: 'اقتصاد', description: 'الأسواق والمال والطاقة والاقتصاد السياسيّ' },
-  { slug: 'health', title: 'صحة', description: 'الصحّة العامّة والطبّ والعلوم' },
+  { slug: 'health', title: 'صحّة', description: 'الصحّة العامّة والطبّ والعلوم' },
   { slug: 'sports', title: 'رياضة', description: 'الرياضة المحلية والعربية والعالمية' },
-  { slug: 'variety', title: 'منوعات', description: 'الثقافة والفنّ والمجتمع' },
+  { slug: 'variety', title: 'منوّعات', description: 'الثقافة والفنّ والمجتمع' },
   { slug: 'asrar', title: 'أسرار AXIOM+', description: 'معلومات خاصّة وكواليس تنفرد بها AXIOM+ من مصادرها' },
   { slug: 'world-press', title: 'الصحافة العالمية', description: 'مقالات وتحليلات مختارة من الصحف والمواقع العالمية، ملخّصة ومترجمة إلى العربية' },
 ];
@@ -46,18 +46,18 @@ export const MEDIA_TYPES = {
 
 export const MAIN_NAV = [
   { label: 'أخبار', href: '/news/' },
-  { label: 'محلي', href: '/section/local/' },
+  { label: 'محلّي', href: '/section/local/' },
   { label: 'إقليمي ودولي', href: '/section/regional/' },
   { label: 'الصحافة العالمية', href: '/section/world-press/' },
   { label: 'أسرار AXIOM+', href: '/section/asrar/' },
   { label: 'اقتصاد', href: '/section/economy/' },
-  { label: 'صحة', href: '/section/health/' },
+  { label: 'صحّة', href: '/section/health/' },
   { label: 'رياضة', href: '/section/sports/' },
   { label: 'بودكاست', href: '/media/?type=podcast' },
   { label: 'فيديو', href: '/media/?type=video' },
   { label: 'النشرة الصوتية', href: '/media/?type=audio' },
   { label: 'استمع عبر AXIOM+', href: '/media/?type=listen' },
-  { label: 'منوعات', href: '/section/variety/' },
+  { label: 'منوّعات', href: '/section/variety/' },
 ];
 
 export const SUB_NAV = [

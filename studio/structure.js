@@ -28,9 +28,9 @@ export const DESKS = [
   ['europe', 'أوروبا'],
   ['international', 'دولي'],
   ['economy', 'اقتصاد'],
-  ['health', 'صحة وعلوم'],
+  ['health', 'صحّة وعلوم'],
   ['sports', 'رياضة'],
-  ['variety', 'منوعات'],
+  ['variety', 'منوّعات'],
   ['world-press', 'الصحافة العالمية'],
 ];
 

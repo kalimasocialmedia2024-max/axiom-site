@@ -15,13 +15,13 @@ const KINDS = [
 ];
 
 const SECTIONS = [
-  { title: 'محلي', value: 'local' },
+  { title: 'محلّي', value: 'local' },
   { title: 'إقليمي ودولي', value: 'regional' },
   { title: 'الصحافة العالمية', value: 'world-press' },
   { title: 'اقتصاد', value: 'economy' },
-  { title: 'صحة', value: 'health' },
+  { title: 'صحّة', value: 'health' },
   { title: 'رياضة', value: 'sports' },
-  { title: 'منوعات', value: 'variety' },
+  { title: 'منوّعات', value: 'variety' },
   { title: 'أسرار AXIOM+', value: 'asrar' },
 ];
 

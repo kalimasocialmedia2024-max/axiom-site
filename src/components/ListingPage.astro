@@ -35,7 +35,7 @@ const tagOf = (a) => (a.kind === 'news' ? sectionTitle(a.section) || 'أخبار
     {!lead && <ComingSoon title={title} />}
     {lead && (
       <article style="display:flex;flex-wrap:wrap;gap:28px;align-items:center">
-        <a href={articleUrl(lead)} tabindex="-1" aria-hidden="true" style="flex:3 1 400px"><Img src={lead.image?.url} alt="" ratio="r169" w={1000} label={tagOf(lead)} eager /></a>
+        <a href={articleUrl(lead)} tabindex="-1" aria-hidden="true" style="flex:3 1 400px"><Img src={lead.image?.url} fb={lead.image?.fb} alt="" ratio="r169" w={1000} label={tagOf(lead)} eager /></a>
         <div style="flex:2 1 260px;display:flex;flex-direction:column;gap:10px">
           <span class="badge">الأبرز</span>
           <h2 class="kufi" style="margin:0;font-weight:800;font-size:28px;line-height:1.55"><a href={articleUrl(lead)}>{lead.title}</a></h2>
@@ -49,7 +49,7 @@ const tagOf = (a) => (a.kind === 'news' ? sectionTitle(a.section) || 'أخبار
       <div class="grid" style="--min:240px">
         {grid.map((a) => (
           <article class="card">
-            <a href={articleUrl(a)} tabindex="-1" aria-hidden="true"><Img src={a.image?.url} alt="" ratio="r32" w={520} label={tagOf(a)} /></a>
+            <a href={articleUrl(a)} tabindex="-1" aria-hidden="true"><Img src={a.image?.url} fb={a.image?.fb} alt="" ratio="r32" w={520} label={tagOf(a)} /></a>
             <div style="display:flex;gap:8px;align-items:center"><span class="tag" style="font-size:12px">{tagOf(a)}</span></div>
             <h3><a href={articleUrl(a)}>{a.title}</a></h3>
             <WriterChip a={a} />

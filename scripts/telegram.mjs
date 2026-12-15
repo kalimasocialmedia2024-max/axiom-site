@@ -23,7 +23,7 @@ const items = await query(
     "pub": coalesce(publishedAt, _createdAt), "credit": mainImage.credit, "hasImg": defined(mainImage.asset),
     "checked": count(history[status == "image-checked"]) > 0,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0,
-    "img": coalesce(mainImage.asset->url, feedImage)
+    "img": select(mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] && defined(feedImage) => feedImage, coalesce(mainImage.asset->url, feedImage))
   }`
 );
 

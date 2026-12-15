@@ -71,7 +71,9 @@ for (const a of items) {
 
 const now = new Date().toISOString();
 const key = () => Math.random().toString(36).slice(2, 14);
-const muts = restore.map((a) => ({
+// الموقع ومواقع التواصل يقدّمون صورة المصدر على الصورة التعبيرية تلقائياً، وتبقى التعبيرية احتياطاً
+// إن منع موقع المصدر عرض صوره، فلا يُحذف شيء هنا بعد الآن.
+const muts = [].map((a) => ({
   patch: {
     id: a._id,
     unset: ['mainImage'],

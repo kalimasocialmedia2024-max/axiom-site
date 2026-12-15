@@ -83,7 +83,11 @@ const DIGEST_COVER = { url: '/brand/israeli-press-cover.jpg', alt: 'موجز ا�
 const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
 // صورة المصدر تتقدّم دائماً على الصورة التعبيرية، فور النشر ومن دون انتظار حارس الصور.
 const BAD_FEED = /(logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking)/i;
-const feedFirst = (a) => (a.feedImg?.url && !BAD_FEED.test(a.feedImg.url) ? { image: a.feedImg } : {});
+// إن تعذّر تحميل صورة المصدر في المتصفّح (مواقع تمنع العرض من خارجها) تعود الصورة المرفوعة تلقائياً (fb).
+// المواقع المستثناة في مكتبة الصور (excludedImageDomains): صورها عليها شعار أو تمنع العرض.
+const BAD_HOST = /(^|\.)(annahar\.com|alaraby\.co\.uk|sana\.sy|aa\.com\.tr|cgtn\.com|lbcgroup\.tv|lbci\.com)$/i;
+const hostOk = (u) => { try { return !BAD_HOST.test(new URL(u).hostname); } catch { return false; } };
+const feedFirst = (a) => (a.feedImg?.url && !BAD_FEED.test(a.feedImg.url) && hostOk(a.feedImg.url) ? { image: { ...a.feedImg, fb: a.image?.url } } : {});
 export const fix = (a) => ({ ...a, ...feedFirst(a), ...(isDigest(a) ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] });
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 

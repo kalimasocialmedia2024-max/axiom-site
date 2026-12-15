@@ -66,6 +66,11 @@ const incoming = (S) =>
         ])
     );
 
+// مكتبة الصور: المنشور فقط، فلا يتنقّل المدخل بين القوائم أثناء العمل عليه.
+const PUB = '_type == "archivePhoto" && !(_id in path("drafts.**"))';
+const EMPTY = '(!defined(image.asset) && count(coalesce(images[defined(asset)], [])) == 0)';
+const LIB_CATS = [['person', 'شخصيات'], ['place', 'أماكن ودول'], ['institution', 'مؤسّسات وشركات وشعارات'], ['topic', 'مواضيع']];
+
 export const structure = (S) =>
   S.list()
     .title('غرفة التحرير')
@@ -104,14 +109,14 @@ export const structure = (S) =>
             .id('photo-library-list')
             .title('مكتبة الصور')
             .items([
+              // يبقى المدخل هنا حتى يُضغط "نشر" بعد رفع الصورة، ثمّ ينتقل وحده إلى المكتبة.
               S.listItem().id('lib-needed').title('بانتظار صورة (الأكثر حاجة أوّلاً)').child(
-                S.documentList().id('lib-needed-list').title('بانتظار صورة').schemaType('archivePhoto').filter('_type == "archivePhoto" && !defined(image.asset) && count(images[defined(asset)]) == 0').defaultOrdering([{ field: 'uses', direction: 'desc' }])
-              ),
-              S.listItem().id('lib-ready').title('جاهزة').child(
-                S.documentList().id('lib-ready-list').title('جاهزة').schemaType('archivePhoto').filter('_type == "archivePhoto" && (defined(image.asset) || count(images[defined(asset)]) > 0)').defaultOrdering([{ field: 'name', direction: 'asc' }])
+                S.documentList().id('lib-needed-list').title('بانتظار صورة').schemaType('archivePhoto').filter(`${PUB} && ${EMPTY}`).defaultOrdering([{ field: 'uses', direction: 'desc' }])
               ),
               S.divider(),
-              S.listItem().id('lib-all').title('كلّ المكتبة').child(S.documentTypeList('archivePhoto').title('كلّ المكتبة')),
+              ...LIB_CATS.map(([v, t]) => S.listItem().id(`lib-${v}`).title(t).child(
+                S.documentList().id(`lib-${v}-list`).title(t).schemaType('archivePhoto').filter(`${PUB} && !${EMPTY} && category == $c`).params({ c: v }).defaultOrdering([{ field: 'name', direction: 'asc' }])
+              )),
             ])
         ),
       S.divider(),

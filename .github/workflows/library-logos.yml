@@ -1,6 +1,10 @@
 name: شعارات المكتبة من ويكي بيانات
 on:
   workflow_dispatch:
+    inputs:
+      only_forced:
+        description: 'المداخل المحدّدة يدوياً فقط (1)'
+        default: '0'
 jobs:
   logos:
     runs-on: ubuntu-latest
@@ -13,6 +17,12 @@ jobs:
       - run: npm install --no-save sharp@0.33
       - run: node scripts/library-logos.mjs
         env:
+          ONLY_FORCED: ${{ inputs.only_forced }}
           SANITY_PROJECT_ID: 9rw3viyf
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logo-cards
+          path: logo-cards/
+          if-no-files-found: ignore

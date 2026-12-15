@@ -1,7 +1,7 @@
 // شعارات المؤسّسات والشركات والهيئات في "مكتبة الصور": الشعار الرسمي من ويكي بيانات (الخاصّية P154)،
 // يُوضع في وسط بطاقة بيضاء 1600×900 حتى لا يُقصّ في واجهة الموقع، ويُضاف إلى المدخل مع "شعار <الاسم>".
 // تكرار التشغيل آمن: المدخل الذي فيه شعار لا يُعاد.
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { query, mutate } from './lib.mjs';
@@ -13,29 +13,37 @@ const idOf = (n) => 'archive-' + createHash('md5').update(n).digest('hex').slice
 const j = (u) => fetch(u, { headers: { 'User-Agent': UA } }).then((r) => r.json());
 
 let ok = 0, miss = 0;
+mkdirSync('logo-cards', { recursive: true });
+const ONLY = process.env.ONLY_FORCED === '1';
 for (const e of list) {
   const id = idOf(e.name);
   await mutate([{ createIfNotExists: { _id: id, _type: 'archivePhoto', name: e.name, category: 'institution', aliases: e.aliases } }]);
-  const doc = await query(`*[_id == $id][0]{ "logo": count(images[defined(logoOf)]) }`, { id });
-  if (doc?.logo) continue;
+  if (ONLY && !e.force) continue;
+  const doc = await query(`*[_id == $id][0]{ "logo": count(images[defined(logoOf)]), "files": images[defined(logoOf)].sourceFile }`, { id });
+  if (doc?.logo && (!e.force || (doc.files || []).includes(e.file))) continue;
+  if (doc?.logo) await mutate([{ patch: { id, unset: ['images[defined(logoOf)]'] } }]);
   try {
-    let qid = e.qid;
-    if (!qid) {
+    let qid = e.qid, file = e.file, label = '';
+    if (!qid && !file) {
       const s = await j(`https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=5&search=${encodeURIComponent(e.en)}`);
       for (const c of s.search || []) {
         const ent = await j(`https://www.wikidata.org/wiki/Special:EntityData/${c.id}.json`);
         if (ent.entities[c.id]?.claims?.P154) { qid = c.id; break; }
       }
     }
-    if (!qid) throw new Error('no logo on Wikidata');
-    const ent = await j(`https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
-    const claims = ent.entities[qid].claims.P154;
-    const file = (claims.find((c) => c.rank === 'preferred') || claims[claims.length - 1]).mainsnak.datavalue.value;
-    const label = ent.entities[qid].labels?.en?.value || '';
+    if (!file) {
+      if (!qid) throw new Error('no logo on Wikidata');
+      const ent = await j(`https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
+      const claims = ent.entities[qid].claims.P154;
+      file = (claims.find((c) => c.rank === 'preferred') || claims[claims.length - 1]).mainsnak.datavalue.value;
+      label = ent.entities[qid].labels?.en?.value || '';
+    }
+    if (!qid) qid = 'F' + createHash('md5').update(file).digest('hex').slice(0, 8);
     const r = await fetch(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1200`, { headers: { 'User-Agent': UA } });
     if (!r.ok) throw new Error('fetch ' + r.status);
     const logo = await sharp(Buffer.from(await r.arrayBuffer())).resize(1100, 560, { fit: 'inside', withoutEnlargement: false }).png().toBuffer();
     const card = await sharp({ create: { width: 1600, height: 900, channels: 3, background: '#ffffff' } }).composite([{ input: logo, gravity: 'center' }]).jpeg({ quality: 90 }).toBuffer();
+    writeFileSync(`logo-cards/${id}.jpg`, card);
     const up = await fetch(`https://${PROJECT}.api.sanity.io/v2023-10-01/assets/images/${DATASET}?filename=${encodeURIComponent('logo-' + qid + '.jpg')}`, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'image/jpeg' }, body: card });
     if (!up.ok) throw new Error('upload ' + up.status);
     const assetId = (await up.json()).document._id;

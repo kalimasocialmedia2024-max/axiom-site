@@ -19,7 +19,9 @@
    "مفوضية اللاجئين",
    "المفوضية الأممية للاجئين"
   ],
-  "en": "United Nations High Commissioner for Refugees"
+  "en": "United Nations High Commissioner for Refugees",
+  "file": "UNHCR.svg",
+  "force": true
  },
  {
   "name": "الأونروا",
@@ -51,7 +53,9 @@
  {
   "name": "الاتحاد الأوروبي",
   "aliases": [],
-  "en": "European Union"
+  "en": "European Union",
+  "file": "Flag of Europe.svg",
+  "force": true
  },
  {
   "name": "جامعة الدول العربية",
@@ -65,7 +69,9 @@
   "aliases": [
    "مجلس التعاون"
   ],
-  "en": "Gulf Cooperation Council"
+  "en": "Gulf Cooperation Council",
+  "file": "Flag of the Gulf Cooperation Council.svg",
+  "force": true
  },
  {
   "name": "اللجنة الدولية للصليب الأحمر",
@@ -96,29 +102,39 @@
   "aliases": [
    "قمة العشرين"
   ],
-  "en": "G20"
+  "en": "G20",
+  "file": "G20 logo.svg",
+  "force": true
  },
  {
   "name": "بريكس",
   "aliases": [
    "بريكس+"
   ],
-  "en": "BRICS"
+  "en": "BRICS",
+  "file": "BRICS logo.svg",
+  "force": true
  },
  {
   "name": "منظمة شنغهاي للتعاون",
   "aliases": [],
-  "en": "Shanghai Cooperation Organisation"
+  "en": "Shanghai Cooperation Organisation",
+  "file": "SCO logo.svg",
+  "force": true
  },
  {
   "name": "الاتحاد الأفريقي",
   "aliases": [],
-  "en": "African Union"
+  "en": "African Union",
+  "file": "Flag of the African Union.svg",
+  "force": true
  },
  {
   "name": "منظمة التعاون الإسلامي",
   "aliases": [],
-  "en": "Organisation of Islamic Cooperation"
+  "en": "Organisation of Islamic Cooperation",
+  "file": "Flag of the Organisation of Islamic Cooperation.svg",
+  "force": true
  },
  {
   "name": "الأونكتاد",
@@ -194,7 +210,9 @@
   "aliases": [
    "أبل"
   ],
-  "en": "Apple Inc."
+  "en": "Apple Inc.",
+  "file": "Apple logo black.svg",
+  "force": true
  },
  {
   "name": "غوغل",
@@ -307,7 +325,9 @@
  {
   "name": "طيران الإمارات",
   "aliases": [],
-  "en": "Emirates (airline)"
+  "en": "Emirates (airline)",
+  "file": "Emirates logo.svg",
+  "force": true
  },
  {
   "name": "الخطوط الجوية القطرية",
@@ -327,7 +347,9 @@
  {
   "name": "ستاندرد آند بورز",
   "aliases": [],
-  "en": "S&P Global"
+  "en": "S&P Global",
+  "file": "S&P Global logo.svg",
+  "force": true
  },
  {
   "name": "بلومبيرغ",
@@ -337,7 +359,9 @@
  {
   "name": "روساتوم",
   "aliases": [],
-  "en": "Rosatom"
+  "en": "Rosatom",
+  "file": "Rosatom logo.svg",
+  "force": true
  },
  {
   "name": "غازبروم",

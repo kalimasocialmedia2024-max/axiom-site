@@ -60,6 +60,7 @@ const ALL = `{
   "episodes": *[_type == "episode" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc) ${EPISODE},
   "programs": *[_type == "program" && defined(slug.current)] | order(order asc) { title, "slug": slug.current, description, schedule, "cover": cover.asset->url },
   "pages": *[_type == "page" && defined(slug.current)] { title, "slug": slug.current, body },
+  "exDom": *[_id == "image-library"][0].excludedImageDomains,
   "settings": *[_type == "siteSettings"][0] { breakingText, markets, matches, mostReadManual[]->{ title, "slug": slug.current, kind } }
 }`;
 
@@ -86,7 +87,9 @@ const BAD_FEED = /(logo|default|placeholder|no-?image|share-?image|social-?share
 // إن تعذّر تحميل صورة المصدر في المتصفّح (مواقع تمنع العرض من خارجها) تعود الصورة المرفوعة تلقائياً (fb).
 // المواقع المستثناة في مكتبة الصور (excludedImageDomains): صورها عليها شعار أو تمنع العرض.
 const BAD_HOST = /(^|\.)(annahar\.com|alaraby\.co\.uk|sana\.sy|aa\.com\.tr|cgtn\.com|lbcgroup\.tv|lbci\.com)$/i;
-const hostOk = (u) => { try { return !BAD_HOST.test(new URL(u).hostname); } catch { return false; } };
+// القائمة الثابتة + ما يضيفه مدقّق الموقع تلقائياً إلى excludedImageDomains في مكتبة الصور.
+let exDom = [];
+const hostOk = (u) => { try { const h = new URL(u).hostname.toLowerCase(); return !BAD_HOST.test(h) && !exDom.some((d) => h === d || h.endsWith('.' + d)); } catch { return false; } };
 const feedFirst = (a) => (a.feedImg?.url && !BAD_FEED.test(a.feedImg.url) && hostOk(a.feedImg.url) ? { image: { ...a.feedImg, fb: a.image?.url } } : {});
 // صور الخلاصات المصغّرة تُطلب بأصلها، وكلمة "ارشيف" المختصرة داخلياً تُعرض للقارئ "أرشيف".
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
@@ -96,6 +99,7 @@ export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidy
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {
+  exDom = (d.exDom || []).map((x) => String(x).toLowerCase());
   // الموقع يحمّل آخر 400 خبر وآخر 300 مادّة من الأنواع الأخرى فقط، لا الأرشيف كلّه.
   const articles = (d.articles || []).map(fix).sort(newest);
   return {

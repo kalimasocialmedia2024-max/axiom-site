@@ -23,7 +23,8 @@ export function leadText(t, max = 230) {
   return out.trim() || s.slice(0, max).replace(/\s+\S*$/, '') + '…';
 }
 // العنوان الطويل يصغر خطّه حتى لا يتجاوز ثلاثة أسطر.
-export const titleSize = (t) => { const n = String(t || '').length; return n > 85 ? 23 : n > 65 ? 26 : 30; };
+export const titleSize = (t) => { const n = String(t || '').length; return n > 70 ? 23 : n > 45 ? 26 : 30; };
+const leadLines = (t) => (String(t || '').length > 70 ? 3 : 4);
 
 function fontsCss() {
   const fs = (p) => join(ROOT, 'node_modules', p);
@@ -48,15 +49,17 @@ html,body{margin:0;width:560px;height:700px;overflow:hidden;background:#000}
 .panel{position:absolute;top:414px;left:0;right:20px;bottom:0;background:#000;border-top-right-radius:18px}
 .logo{position:absolute;top:324px;left:22px;width:80px;height:80px;border-radius:50%;background:#000;z-index:3}
 .logo img{position:absolute;width:54px;left:13px;top:calc(50% - 19px - 4px)}
-h1{position:absolute;top:432px;right:44px;left:26px;margin:0;color:#fff;font-weight:900;font-size:${titleSize(title)}px;line-height:1.45}
-.lead{position:absolute;right:44px;left:30px;color:#fff;font-weight:700;font-size:16px;line-height:1.85;border-right:5px solid #CC0000;padding-right:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+/* العنوان والفقرة في عمود واحد: الفقرة تبدأ تحت العنوان مهما كان طوله، بلا حساب بعد تحميل الخطوط */
+.txt{position:absolute;top:432px;right:44px;left:26px;bottom:44px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+h1{margin:0;color:#fff;font-weight:900;font-size:${titleSize(title)}px;line-height:1.45}
+.lead{margin-left:4px;color:#fff;font-weight:700;font-size:16px;line-height:1.85;border-right:5px solid #CC0000;padding-right:14px;display:-webkit-box;-webkit-line-clamp:${leadLines(title)};-webkit-box-orient:vertical;overflow:hidden}
 .more{position:absolute;bottom:13px;left:20px;color:#9a9aa2;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:12px}
 </style></head><body><div class="post"><div class="band"></div><div class="ph"></div>
 <div class="tabw"><div class="shadow"></div><div class="tab">${esc(label)}</div></div><div class="rail"></div><div class="panel"></div>
 <div class="logo"><img src="${LOGO}"></div>
-<h1 id="t">${esc(title)}</h1><div class="lead" id="l">${esc(lead)}</div>
+<div class="txt"><h1>${esc(title)}</h1><div class="lead">${esc(lead)}</div></div>
 <div class="more">الخبر كاملاً في رابط الصفحة</div></div>
-<script>const t=document.getElementById('t'),l=document.getElementById('l');l.style.top=(t.offsetTop+t.offsetHeight+16)+'px';</script></body></html>`;
+</body></html>`;
 }
 
 // يرسم البطاقة ويعيد مسار ملفّ JPEG بمقاس 1080×1350.

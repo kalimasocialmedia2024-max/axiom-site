@@ -1,5 +1,5 @@
 // اختبارات القواعد التي طلبها الناشر بعد أخطاء وقعت فعلاً، كي لا تعود. كلّ اختبار يذكر الخطأ الذي يمنعه.
-// تعمل تلقائياً مع كلّ تعديل على الشيفرة (workflow: rules-tests.yml)، وأيّ فشل يوقف النشر.
+// تعمل تلقائياً مع كلّ تعديل على الشيفرة (workflow: rules-tests.yml)، وأيّ فشل يظهر علامةً حمراء على التعديل في GitHub.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fix } from '../src/lib/sanity.js';

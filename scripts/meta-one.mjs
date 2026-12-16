@@ -9,6 +9,7 @@ const G = 'https://graph.facebook.com/v25.0';
 async function api(path, params = {}, method = 'GET') {
   const body = new URLSearchParams({ ...params, access_token: TOKEN });
   const r = method === 'GET' ? await fetch(`${G}/${path}?${body}`) : await fetch(`${G}/${path}`, { method, body });
+  const u = r.headers.get('x-app-usage') || r.headers.get('x-business-use-case-usage'); if (u) console.log('usage', path.split('/').pop(), u);
   const j = await r.json(); if (j.error) throw new Error(`${path}: ${j.error.message}`); return j;
 }
 const slug = process.env.SLUG;
@@ -31,7 +32,12 @@ const short = a.excerpt ? (a.excerpt.length > 220 ? a.excerpt.slice(0, 220).repl
 const caption = `${a.title}\n\n${short}\n\nالخبر كاملاً على axiomplusmedia.com (الرابط في الصفحة)\n\n${tags}`.slice(0, 2100);
 const c = await api(`${igId}/media`, { image_url: url, caption }, 'POST');
 await new Promise((r) => setTimeout(r, 10000));
-const pub = await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
+let pub, err;
+for (let i = 0; i < 4 && !pub; i++) {
+  try { pub = await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST'); }
+  catch (e) { err = e; console.log(`محاولة ${i + 1}: ${e.message}`); await new Promise((r) => setTimeout(r, 75000)); }
+}
 try { await api(up.id, {}, 'DELETE'); } catch {}
+if (!pub) throw err;
 const pl = await api(pub.id, { fields: 'permalink' }).catch(() => ({}));
 console.log(`نُشر على إنستغرام: ${pl.permalink || pub.id}`);

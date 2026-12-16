@@ -16,7 +16,7 @@ export const SECTIONS = [
   { slug: 'regional', title: 'عربي ودولي', description: 'العالم العربي والعالم: المشرق والخليج واليمن ومصر والمغرب العربي وإيران والقوى الكبرى' },
   { slug: 'economy', title: 'اقتصاد', description: 'الأسواق والمال والطاقة والاقتصاد السياسيّ' },
   { slug: 'health', title: 'صحّة', description: 'الصحّة العامّة والطبّ والعلوم' },
-  { slug: 'sports', title: 'رياضة', description: 'الرياضة المحلّية والعربية والعالمية' },
+  { slug: 'sports', title: 'رياضة', description: 'الرياضة العربية والعالمية' },
   { slug: 'variety', title: 'منوّعات', description: 'الثقافة والفنّ والمجتمع' },
   { slug: 'asrar', title: 'أسرار AXIOM+', description: 'معلومات خاصّة وكواليس تنفرد بها AXIOM+ من مصادرها' },
   { slug: 'world-press', title: 'الصحافة العالمية', description: 'مقالات وتحليلات مختارة من الصحف والمواقع العالمية، ملخّصة ومترجمة إلى العربية' },

@@ -148,18 +148,20 @@ export function getArticle(kind, slugs) {
 }
 
 // قائمة موادّ بحسب شرط (قسم، نوع، وسم، كاتب)، من الأرشيف كلّه لا من الأحدث فقط.
-export function getList({ kind, section, tag, writer, limit = 200 } = {}) {
+export function getList({ kind, section, tag, tags, notSections, writer, limit = 200 } = {}) {
   if (!sanityEnabled) {
     return getData().then((d) => d.articles.filter((a) =>
-      (!kind || a.kind === kind) && (!section || a.section === section) && (!tag || (a.tags || []).includes(tag)) &&
+      (!kind || a.kind === kind) && (!section || a.section === section) && (!tag || (a.tags || []).includes(tag)) && (!tags || (a.tags || []).some((t) => tags.includes(t))) && (!notSections || !notSections.includes(a.section)) &&
       (!writer || (a.authors || []).some((w) => w.slug === writer))).slice(0, limit));
   }
   const cond = ['_type == "article"', 'defined(slug.current)'];
   if (kind) cond.push(`kind == ${q(kind)}`);
   if (section) cond.push(`section == ${q(section)}`);
   if (tag) cond.push(`${q(tag)} in tags`);
+  if (tags) cond.push(`count(tags[@ in [${tags.map(q).join(',')}]]) > 0`);
+  if (notSections) cond.push(`!(section in [${notSections.map(q).join(',')}])`);
   if (writer) cond.push(`${q(writer)} in authors[]->slug.current`);
-  return cached(`l:${kind}:${section}:${tag}:${writer}:${limit}`, TTL, () =>
+  return cached(`l:${kind}:${section}:${tag}:${(tags || []).join('|')}:${(notSections || []).join('|')}:${writer}:${limit}`, TTL, () =>
     query(`*[${cond.join(' && ')}] | order(publishedAt desc)[0...${limit}] ${LIST}`).then((r) => (r || []).map(fix)));
 }
 

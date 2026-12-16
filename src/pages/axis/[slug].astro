@@ -1,0 +1,15 @@
+---
+// صفحة المحور: تجمع أخبار محور من محاور المتابعة الأساسية من كلّ الأقسام (عدا الرياضة والمنوّعات).
+import Base from '../../layouts/Base.astro';
+import ListingPage from '../../components/ListingPage.astro';
+import { getList } from '../../lib/sanity.js';
+import { AXES } from '../../lib/config.js';
+
+const axis = AXES.find((x) => x.slug === Astro.params.slug && x.tags);
+if (!axis) return Astro.rewrite('/404');
+const items = await getList({ tags: axis.tags, notSections: ['sports', 'variety'], limit: 200 });
+const pills = AXES.map((x) => ({ label: x.title, href: x.href || `/axis/${x.slug}/` }));
+---
+<Base title={axis.title} description={axis.description} active={`/axis/${axis.slug}/`} noindex={items.length === 0}>
+  <ListingPage title={axis.title} crumb="محاور المتابعة" description={axis.description} items={items} pills={pills} activePill={`/axis/${axis.slug}/`} />
+</Base>

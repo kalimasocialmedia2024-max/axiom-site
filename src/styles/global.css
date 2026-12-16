@@ -85,6 +85,11 @@ button { font-family: inherit; }
 .subnav-bar { background: #1C1C20; }
 .subnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 34px; font-family: var(--f-head); font-weight: 700; font-size: 15px; padding-block: 4px; }
 .subnav a { padding: 10px 0; }
+.axes-bar { background: var(--card); border-bottom: 1px solid var(--line); }
+.axes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 26px; font-family: var(--f-head); font-weight: 700; font-size: 14px; padding-block: 2px; }
+.axes a { padding: 8px 0; }
+.axes a[aria-current="page"] { color: var(--accent); }
+.axes-label { background: var(--accent); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 3px; }
 [data-theme='dark'] .theme-moon, :root:not([data-theme='dark']) .theme-sun { display: none; }
 
 /* ===== عاجل والأسواق ===== */
@@ -320,10 +325,10 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
 
 /* القوائم على الهاتف: سطر واحد يُمرّر بالإصبع */
 @media (max-width: 700px) {
-  .mainnav, .subnav { display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .mainnav::-webkit-scrollbar, .subnav::-webkit-scrollbar { display: none; }
+  .mainnav, .subnav, .axes { display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .mainnav::-webkit-scrollbar, .subnav::-webkit-scrollbar, .axes::-webkit-scrollbar { display: none; }
   .mainnav { flex: 1 1 100%; }
-  .mainnav a, .subnav a { flex: 0 0 auto; }
+  .mainnav a, .subnav a, .axes a, .axes-label { flex: 0 0 auto; }
 }
 
 /* المسافة قبل التذييل أقلّ على الهاتف */

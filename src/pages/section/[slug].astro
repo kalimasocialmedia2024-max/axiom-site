@@ -2,9 +2,12 @@
 import Base from '../../layouts/Base.astro';
 import ListingPage from '../../components/ListingPage.astro';
 import { getList } from '../../lib/sanity.js';
-import { SECTIONS, sectionUrl } from '../../lib/config.js';
+import { SECTIONS, sectionUrl, sectionByPath } from '../../lib/config.js';
 
-const section = SECTIONS.find((s) => s.slug === Astro.params.slug);
+// الرابط القديم /section/local/ يُحوَّل نهائياً إلى /section/lebanon/ (16/12/2026: "محلّي" صار "لبنان").
+const old = SECTIONS.find((s) => s.path && s.slug === Astro.params.slug);
+if (old) return Astro.redirect(sectionUrl(old.slug), 301);
+const section = sectionByPath(Astro.params.slug);
 if (!section) return Astro.rewrite('/404');
 // القسم يجمع الأخبار والتحليلات والموادّ الأخرى الموسومة به.
 const items = await getList({ section: section.slug, limit: 200 });

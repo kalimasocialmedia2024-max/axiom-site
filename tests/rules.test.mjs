@@ -95,4 +95,14 @@ t('16/12: الخبر يبدأ بالواقعة لا بالسياق ولا باس
   assert.ok(!badOpening('أعلن مجلس الوزراء اللبنانيّ اليوم تكليف الجيش...'));
 });
 
+const cfg = await import('../src/lib/config.js');
+t('16/12: "محلّي" صار "لبنان" والرابط القديم يُحوَّل، ولا يظهر "محلّي" للقارئ', () => {
+  assert.equal(cfg.sectionUrl('local'), '/section/lebanon/');
+  assert.equal(cfg.sectionByPath('lebanon').slug, 'local');
+  assert.ok(!JSON.stringify([cfg.MAIN_NAV, cfg.SECTIONS]).includes('محلّي'));
+  assert.ok(cfg.MAIN_NAV.some((n) => n.label === 'عربي ودولي'));
+  assert.ok(cfg.MAIN_NAV.some((n) => n.label === 'النشرة الصوتية'), 'النشرة الصوتية تبقى في القائمة بقرار الناشر');
+  assert.deepEqual(cfg.AXES.map((x) => x.title), ['لبنان', 'اليمن والسعودية', 'الخليج وإيران', 'واشنطن', 'الصين']);
+});
+
 console.log(`\nنجحت ${n} قاعدة.`);

@@ -51,7 +51,7 @@ const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0,
 const episodes = data.episodes.filter((e) => e.mediaType !== 'audio' && e.mediaType !== 'listen').slice(0, 3);
 const digest = A.find((a) => a.kind === 'news' && (a.tags || []).includes('الصحافة الإسرائيلية'));
 // كلّ قسم: خبر رئيسي وخمسة أخبار، وفي أسفله زرّ واضح إلى بقيّة أخبار القسم.
-const MORE = { local: 'المزيد من الأخبار المحلّية', regional: 'المزيد من الأخبار الإقليمية والدولية', economy: 'المزيد من أخبار الاقتصاد', health: 'المزيد من أخبار الصحّة', sports: 'المزيد من أخبار الرياضة', variety: 'المزيد من المنوّعات', asrar: 'المزيد من أسرار AXIOM+' };
+const MORE = { local: 'المزيد من أخبار لبنان', regional: 'المزيد من الأخبار العربية والدولية', economy: 'المزيد من أخبار الاقتصاد', health: 'المزيد من أخبار الصحّة', sports: 'المزيد من أخبار الرياضة', variety: 'المزيد من المنوّعات', asrar: 'المزيد من أسرار AXIOM+' };
 const regions = SECTIONS.filter((s) => s.slug !== 'world-press').map((s) => {
   const all = bySection(byKind(A, 'news'), s.slug);
   return { ...s, items: imageFirst(all).slice(0, 6) };

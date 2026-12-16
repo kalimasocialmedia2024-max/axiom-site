@@ -12,8 +12,8 @@ export const SITE = {
 
 // الأقسام الإخبارية (تظهر في القائمة الأولى وفي صفحات /section/...)
 export const SECTIONS = [
-  { slug: 'local', title: 'محلّي', description: 'الشأن اللبنانيّ: السياسة والمجتمع والمؤسّسات' },
-  { slug: 'regional', title: 'إقليمي ودولي', description: 'المنطقة والعالم، وسوريا ساحةً أساسية' },
+  { slug: 'local', path: 'lebanon', title: 'لبنان', description: 'لبنان ساحةً تحدّد مستقبل المشرق والإقليم: السياسة والأمن والدولة' },
+  { slug: 'regional', title: 'عربي ودولي', description: 'العالم العربي والعالم: المشرق والخليج واليمن ومصر والمغرب العربي وإيران والقوى الكبرى' },
   { slug: 'economy', title: 'اقتصاد', description: 'الأسواق والمال والطاقة والاقتصاد السياسيّ' },
   { slug: 'health', title: 'صحّة', description: 'الصحّة العامّة والطبّ والعلوم' },
   { slug: 'sports', title: 'رياضة', description: 'الرياضة المحلّية والعربية والعالمية' },
@@ -24,7 +24,7 @@ export const SECTIONS = [
 
 // أنواع المواد: لكلّ نوع قالبه ورابطه.
 export const KINDS = {
-  news: { label: 'أخبار', badge: 'خبر', path: 'news', description: 'آخر الأخبار من لبنان والمنطقة والعالم' },
+  news: { label: 'أخبار', badge: 'خبر', path: 'news', description: 'آخر الأخبار من العالم العربي والعالم' },
   analysis: { label: 'الوحدة التحليلية', badge: 'الوحدة التحليلية', path: 'analysis', description: 'تحليلات معمّقة لما وراء الحدث' },
   opinion: { label: 'رأي', badge: 'رأي', path: 'opinion', description: 'مقالات الرأي لكتّاب AXIOM+' },
   investigation: { label: 'تحقيقات', badge: 'تحقيق', path: 'investigations', description: 'تحقيقات استقصائية موثّقة' },
@@ -34,7 +34,8 @@ export const KINDS = {
 
 export const kindByPath = (p) => Object.entries(KINDS).find(([, v]) => v.path === p)?.[0];
 export const articleUrl = (a) => `/${KINDS[a.kind]?.path || 'news'}/${a.slug}/`;
-export const sectionUrl = (slug) => `/section/${slug}/`;
+export const sectionUrl = (slug) => `/section/${SECTIONS.find((s) => s.slug === slug)?.path || slug}/`;
+export const sectionByPath = (p) => SECTIONS.find((s) => (s.path || s.slug) === p);
 export const sectionTitle = (slug) => SECTIONS.find((s) => s.slug === slug)?.title || '';
 
 export const MEDIA_TYPES = {
@@ -46,8 +47,8 @@ export const MEDIA_TYPES = {
 
 export const MAIN_NAV = [
   { label: 'أخبار', href: '/news/' },
-  { label: 'محلّي', href: '/section/local/' },
-  { label: 'إقليمي ودولي', href: '/section/regional/' },
+  { label: 'لبنان', href: '/section/lebanon/' },
+  { label: 'عربي ودولي', href: '/section/regional/' },
   { label: 'الصحافة العالمية', href: '/section/world-press/' },
   { label: 'أسرار AXIOM+', href: '/section/asrar/' },
   { label: 'اقتصاد', href: '/section/economy/' },
@@ -58,6 +59,16 @@ export const MAIN_NAV = [
   { label: 'النشرة الصوتية', href: '/media/?type=audio' },
   { label: 'استمع عبر AXIOM+', href: '/media/?type=listen' },
   { label: 'منوّعات', href: '/section/variety/' },
+];
+
+// محاور المتابعة الأساسية (قرار الناشر، 16/12/2026)، بترتيب الأولوية. كلّ محور صفحة تجمع وسومه.
+// الرياضة والمنوّعات لا تدخل المحاور (الدوري السعودي ليس محور اليمن والسعودية).
+export const AXES = [
+  { slug: 'lebanon', title: 'لبنان', href: '/section/lebanon/' },
+  { slug: 'yemen-saudi', title: 'اليمن والسعودية', description: 'الحرب في اليمن، والحوثيون، والبحر الأحمر وباب المندب، والعلاقة السعودية اليمنية.', tags: ['اليمن', 'الحوثيون', 'الحوثي', 'السعودية', 'البحر الأحمر', 'باب المندب', 'الرياض', 'صنعاء', 'عدن'] },
+  { slug: 'gulf-iran', title: 'الخليج وإيران', description: 'إيران ودول الخليج: الملفّ النووي، ومضيق هرمز، والعقوبات، والوساطات.', tags: ['إيران', 'الخليج', 'مضيق هرمز', 'هرمز', 'طهران', 'الملف النووي الإيراني', 'قطر', 'الإمارات', 'الكويت', 'البحرين', 'عمان', 'سلطنة عمان'] },
+  { slug: 'washington', title: 'واشنطن', description: 'القرار الأميركي في المنطقة والعالم: البيت الأبيض والكونغرس والمبعوثون.', tags: ['الولايات المتحدة', 'واشنطن', 'دونالد ترامب', 'ترامب', 'ماركو روبيو', 'السياسة الأميركية', 'الكونغرس الأميركي', 'البيت الأبيض'] },
+  { slug: 'china', title: 'الصين', description: 'الصين في السياسة والاقتصاد والدبلوماسية، وحضورها في المنطقة.', tags: ['الصين', 'الاقتصاد الصيني', 'الدبلوماسية الصينية', 'العلاقات الصينية الأميركية', 'الحزام والطريق', 'بكين', 'شي جين بينغ'] },
 ];
 
 export const SUB_NAV = [

@@ -15,8 +15,8 @@ const KINDS = [
 ];
 
 const SECTIONS = [
-  { title: 'محلّي', value: 'local' },
-  { title: 'إقليمي ودولي', value: 'regional' },
+  { title: 'لبنان', value: 'local' },
+  { title: 'عربي ودولي', value: 'regional' },
   { title: 'الصحافة العالمية', value: 'world-press' },
   { title: 'اقتصاد', value: 'economy' },
   { title: 'صحّة', value: 'health' },

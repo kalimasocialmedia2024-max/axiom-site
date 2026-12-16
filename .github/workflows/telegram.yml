@@ -42,6 +42,15 @@ jobs:
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN || secrets.META_PAGE_TMETA_PAGE_TOKENOKEN }}
+      - name: تحديث معاينات فيسبوك للروابط المعدّلة
+        if: always()
+        continue-on-error: true
+        run: node scripts/fb-refresh.mjs
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN || secrets.META_PAGE_TMETA_PAGE_TOKENOKEN }}
       - name: تنبيهات المتصفّح
         if: always()
         run: |

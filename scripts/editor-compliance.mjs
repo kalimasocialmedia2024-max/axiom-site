@@ -7,7 +7,7 @@ const since = new Date(Date.now() - 24 * 3600e3).toISOString();
 const data = await query(`{
   "desks": *[_type=="editorDesk"]{desk, "runs": runs[]{at, report}},
   "stories": *[_type=="article" && kind=="news" && defined(publishedAt) && publishedAt > $since && !(_id in path("drafts.**"))]{
-    title, section, "desk": publishedBy, featured, "credit": mainImage.credit, "url": "/news/" + slug.current,
+    title, section, "desk": publishedBy, featured, "credit": mainImage.credit, "lead": array::join(body[_type=="block"][0].children[].text, ""), "url": "/news/" + slug.current,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0 }
 }`, { since });
 const auto = (data.stories || []).filter((s) => !s.team);

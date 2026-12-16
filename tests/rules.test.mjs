@@ -87,4 +87,12 @@ t('16/12: محرّر الخليج ومصر لا ينشر خبراً لبناني
 t('تقرير بلا سطر QUALITY مخالفة', () => assert.ok(checkDesk('other', [{ at: run.at, report: 'الرتبة 3' }], [], now).violations.some((v) => v.kind === 'no-quality-line')));
 t('حدث واحد في خبرين مخالفة', () => assert.ok(checkSite([{ title: 'الذهب يتراجع مع قوة الدولار وتوقعات الفائدة', url: 'a' }, { title: 'تراجع الذهب مع قوة الدولار وتوقعات الفائدة الأميركية', url: 'b' }]).some((v) => v.kind === 'duplicate')));
 
+const { badOpening } = await import('../scripts/compliance-rules.mjs');
+t('16/12: الخبر يبدأ بالواقعة لا بالسياق ولا باسم الوكالة', () => {
+  assert.ok(badOpening('في ظلّ التوتّر المتصاعد، أعلن مجلس الوزراء...'));
+  assert.ok(badOpening('أفادت وكالة رويترز بأنّ...'));
+  assert.ok(badOpening('وفقاً لمصادر مطّلعة، ...'));
+  assert.ok(!badOpening('أعلن مجلس الوزراء اللبنانيّ اليوم تكليف الجيش...'));
+});
+
 console.log(`\nنجحت ${n} قاعدة.`);

@@ -24,10 +24,14 @@ export function checkDesk(desk, runs, stories, now = Date.now()) {
     if (desk !== 'photo' && !/\b[1-5]\b|الرتبة|تصنيف|درجة/.test(r.report || '')) v.push({ kind: 'no-scores', detail: `تقرير ${r.at} بلا درجات الأهمّية` });
   }
   if (d.sections) for (const s of stories) if (!d.sections.includes(s.section)) v.push({ kind: 'out-of-scope', url: s.url, detail: `نُشر في قسم ${s.section} وهو خارج نطاق ${d.name}` });
+  for (const s of stories) if (badOpening(s.lead)) v.push({ kind: 'bad-opening', url: s.url, detail: `الخبر يبدأ بـ«${String(s.lead).split(/\s+/).slice(0, 4).join(' ')}…» لا بالواقعة` });
   const stand = stories.filter((s) => STAND.includes(s.credit)).length;
   if (stories.length >= 4 && stand / stories.length > 0.5) v.push({ kind: 'stand-in-heavy', detail: `${stand} من ${stories.length} بصورة بديلة: صورة المصدر أوّلاً` });
   return { desk, name: d.name, lastRun: last?.at || null, runs24: runs.filter((r) => now - Date.parse(r.at) < 24 * 3600e3).length, published24: stories.length, standIns: stand, violations: v };
 }
+// 16/12: الخبر يبدأ بالواقعة، لا بالسياق ولا باسم الوكالة ولا بالحشو.
+export const BAD_OPEN = /^\s*(في ظل|في ظلّ|وسط|على وقع|في سياق|في إطار|بعد أن|أفاد|أفادت|ذكر|ذكرت|نقل|نقلت|قالت وكالة|قالت صحيفة|بحسب|حسب|وفقا|وفقاً|طبقا|في تطور|في تطوّر|في خطوة|في حدث|يذكر أن|يُذكر أن|تجدر الإشارة)/;
+export const badOpening = (lead) => BAD_OPEN.test(String(lead || '').replace(/[\u064B-\u0652]/g, (c) => c === '\u0651' ? '' : c).replace(/[\u064B-\u0650\u0652]/g, ''));
 // قواعد على مستوى الموقع: أكثر من خبر "في الواجهة"، وحدث واحد في أكثر من خبر.
 export function checkSite(stories) {
   const v = [];

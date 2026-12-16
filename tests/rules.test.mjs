@@ -1,0 +1,53 @@
+// اختبارات القواعد التي طلبها الناشر بعد أخطاء وقعت فعلاً، كي لا تعود. كلّ اختبار يذكر الخطأ الذي يمنعه.
+// تعمل تلقائياً مع كلّ تعديل على الشيفرة (workflow: rules-tests.yml)، وأيّ فشل يوقف النشر.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fix } from '../src/lib/sanity.js';
+import { renderBody } from '../src/lib/portableText.js';
+
+let n = 0;
+const t = (name, f) => { f(); n++; console.log('✓', name); };
+const sanityImg = { url: 'https://cdn.sanity.io/images/x/production/abc-1280x720.jpg', credit: 'صورة تعبيرية' };
+
+t('16/12: صورة وكالة فرانس برس عبر النهار تتقدّم على صورة المكتبة (قاعة الشعب على خبر الرقائق)', () => {
+  const a = fix({ kind: 'news', image: sanityImg, feedImg: { url: 'https://www.annahar.com/Assets/ContentPhotos/Photos/AFP__20261215__E2MB6RP__v1.webp', credit: 'النهار' } });
+  assert.match(a.image.url, /AFP__/);
+  assert.equal(a.image.fb, sanityImg.url);
+});
+t('صور النهار الخاصّة (بشعارها) تبقى مستبعدة', () => {
+  const a = fix({ kind: 'news', image: sanityImg, feedImg: { url: 'https://www.annahar.com/Assets/ContentPhotos/Photos/112345566714_225608.webp', credit: 'النهار' } });
+  assert.equal(a.image.url, sanityImg.url);
+});
+t('الأناضول (يمنع العرض خارج موقعه) لا يُعرض، فتبقى صورة المكتبة', () => {
+  const a = fix({ kind: 'news', image: sanityImg, feedImg: { url: 'https://web-cdnprod.aa.com.tr/uploads/Contents/x.jpg', credit: 'الأناضول' } });
+  assert.equal(a.image.url, sanityImg.url);
+});
+t('15/12: صورة نهارنت المصغّرة (140 بكسل) تُطلب بأصلها', () => {
+  const a = fix({ kind: 'news', image: { url: 'http://images3.naharnet.com/images/273429/w140.jpeg?1', credit: 'نهارنت' } });
+  assert.match(a.image.url, /^https:\/\/images3\.naharnet\.com\/images\/273429\/original\.jpeg/);
+});
+t('15/12: "ارشيف" تُعرض للقارئ "أرشيف" (الهمزة)', () => {
+  const a = fix({ kind: 'news', image: { url: sanityImg.url, credit: 'ارشيف - نواف سلام' } });
+  assert.equal(a.image.credit, 'أرشيف - نواف سلام');
+});
+t('15/12: ما يعدّله الفريق يدوياً لا يُستبدل (لا feedImg من الاستعلام)', () => {
+  const a = fix({ kind: 'news', image: { url: sanityImg.url, credit: 'ارشيف - نواف سلام' } });
+  assert.equal(a.image.url, sanityImg.url);
+});
+t('16/12: فقرة طويلة بنمط "عنوان صغير" تُعرض فقرة عادية مع لونها (مقال الميلاد السوري)', () => {
+  const { html } = renderBody([{ _type: 'block', _key: 'a', style: 'h4', markDefs: [], children: [{ _type: 'span', _key: 's1', text: 'أمّا الشجرة التي رُدّت على الحدود فتكشف الوجه الأهدأ والأخطر.', marks: ['c-red', 'strong'] }, { _type: 'span', _key: 's2', text: ' لا نصّ قانونياً يمنع إدخالها، بل موظّف يقدّر وحده، فتُفرض معايير اجتماعية مختلف عليها بالإجراء الإداري لا بالقانون وهكذا.', marks: [] }] }], { narrative: true });
+  assert.doesNotMatch(html, /<h[234]/);
+  assert.match(html, /<p class="prose-p">/);
+});
+
+// قواعد في الشيفرة نفسها (حارس الصور وغرفة التحرير):
+const guard = readFileSync(new URL('../scripts/image-guard.mjs', import.meta.url), 'utf8');
+t('16/12: الحارس يختار صور الفريق قبل صور ويكيميديا (برشلونة)', () => assert.match(guard, /const pool = lib\.team\?\.length \? lib\.team :/));
+t('15/12: الحارس لا يحذف الصورة التعبيرية (تبقى احتياطاً)', () => assert.match(guard, /const muts = \[\]\.map/));
+t('15/12: الحارس لا يقترب من أخبار عدّلها الفريق', () => assert.match(guard, /if \(a\.team \|\| !standin\) continue;/));
+const art = readFileSync(new URL('../studio/schemaTypes/article.js', import.meta.url), 'utf8');
+t('15/12: غرفة التحرير ترفض صورة رئيسية أقلّ من 500 بكسل', () => assert.match(art, /w >= 500 \? true : `الصورة صغيرة/));
+const lib = readFileSync(new URL('../studio/structure.js', import.meta.url), 'utf8');
+t('15/12: مدخل المكتبة يبقى "بانتظار صورة" حتى النشر', () => assert.match(lib, /!\(_id in path\("drafts\.\*\*"\)\)/));
+
+console.log(`\nنجحت ${n} قاعدة.`);

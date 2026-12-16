@@ -1,5 +1,7 @@
 name: معاينة بطاقة إنستغرام
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -15,7 +17,9 @@ jobs:
           SANITY_PROJECT_ID: 9rw3viyf
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cards
-          path: card-*.jpg
+      # تُحفظ المعاينات في فرع منفصل (previews) لا يُنشر، كي تُفحص من دون تنزيل ملفّات التشغيل.
+      - run: |
+          mkdir -p /tmp/p && mv card-*.jpg /tmp/p/
+          git config user.name "axiom-bot" && git config user.email "bot@axiomplusmedia.com"
+          git checkout --orphan previews && git rm -rfq . && cp /tmp/p/*.jpg . && git add card-*.jpg
+          git commit -qm "IG card previews" && git push -fq origin previews

@@ -80,7 +80,8 @@ export function getData() {
 }
 
 // غلاف موحّد لموجز الصحافة الإسرائيلية اليومي، فتظهر الصورة نفسها في كلّ مكان دون تعديل كلّ موجز.
-const DIGEST_COVER = { url: '/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
+// غلاف الموجز: صورة الموجز نفسها (digest-cover في غرفة التحرير)، والملفّ الثابت احتياط فقط.
+const DIGEST_COVER = { url: 'https://axiomplusmedia.com/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
 const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
 // صورة المصدر تتقدّم دائماً على الصورة التعبيرية، فور النشر ومن دون انتظار حارس الصور.
 const BAD_FEED = /(logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking|card|infographic|thumbnail-?default)/i;
@@ -107,7 +108,7 @@ const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(fileName(a
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 const tidyImg = (im) => (im ? { ...im, ...(im.url && !im.url.includes('cdn.sanity.io') ? { url: bigImage(im.url) } : {}), ...(im.credit ? { credit: String(im.credit).replace(/^ارشيف/, 'أرشيف') } : {}) } : im);
 const withFeed = (a) => ({ ...a, ...feedFirst(a) });
-export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(a.image), ...(isDigest(a) ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] }); };
+export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(a.image), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] }); };
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {

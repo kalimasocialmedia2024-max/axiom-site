@@ -35,7 +35,7 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
   <meta property="og:description" content={description}>
   <meta property="og:type" content={type}>
   <meta property="og:url" content={canonical}>
-  <meta property="og:image" content={image ? (image.includes('cdn.sanity.io') ? `${image}?w=1200&h=630&fit=crop&auto=format` : image) : new URL('/brand/og-default.png', SITE.url).href}>
+  <meta property="og:image" content={image ? (image.includes('cdn.sanity.io') ? `${image}?w=1200&h=630&fit=crop&auto=format` : new URL(image, SITE.url).href) : new URL('/brand/og-default.png', SITE.url).href}>
   <meta property="og:locale" content="ar_AR">
   <script type="application/ld+json" set:html={JSON.stringify([
     {

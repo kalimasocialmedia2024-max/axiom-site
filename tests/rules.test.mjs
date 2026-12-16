@@ -46,6 +46,14 @@ t('16/12: فقرة طويلة بنمط "عنوان صغير" تُعرض فقرة
   assert.match(html, /<p class="prose-p">/);
 });
 
+t('16/12: غلاف موجز الصحافة الإسرائيلية هو الغلاف الذي اختاره الفريق في غرفة التحرير لا الملفّ القديم', () => {
+  const cover = 'https://cdn.sanity.io/images/9rw3viyf/production/301cadc074c8eb84d436f36f14a43f93c4d5493c-2560x1570.jpg';
+  const a = fix({ kind: 'news', title: 'موجز الصحافة الإسرائيلية: الثلاثاء', tags: ['الصحافة الإسرائيلية'], image: { url: cover } });
+  assert.equal(a.image.url, cover);
+});
+const base = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
+t('16/12: صورة المشاركة (og:image) رابط كامل دائماً حتى يظهرها فيسبوك وواتساب', () => assert.match(base, /new URL\(image, SITE\.url\)\.href/));
+
 // قواعد في الشيفرة نفسها (حارس الصور وغرفة التحرير):
 const guard = readFileSync(new URL('../scripts/image-guard.mjs', import.meta.url), 'utf8');
 t('16/12: الحارس يختار صور الفريق قبل صور ويكيميديا (برشلونة)', () => assert.match(guard, /const pool = lib\.team\?\.length \? lib\.team :/));

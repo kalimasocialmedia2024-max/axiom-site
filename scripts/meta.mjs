@@ -37,7 +37,7 @@ try {
 const igId = page.instagram_business_account?.id;
 console.log(`الصفحة: ${page.name}${igId ? ' + إنستغرام' : ' (بلا إنستغرام مربوط)'}`);
 
-const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun }`);
+const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun, igDay, igN }`);
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, tags, "slug": slug.current,
@@ -85,8 +85,13 @@ const CAP = Math.min(16, Math.max(2, Math.round(sinceMin / 7.5)));
 const fresh = [...breaking, ...queue.filter((a) => !a.breaking).slice(0, CAP)];
 // إنستغرام له حدّ يوميّ في Meta: المهمّ كلّه، وخبر عاديّ واحد في الدورة.
 // Meta ردّت بـ"Application request limit reached" على النشر في إنستغرام، فيقتصر إنستغرام على العاجل والأصلي والمميّز.
-const igOrdinary = new Set();
-const toIg = (a) => worth(a) || igOrdinary.has(a._id);
+// 16/12/2026: أوقف الناشر الربط الآلي بين فيسبوك وإنستغرام في ميتا، فصار إنستغرام لا يتلقّى إلّا ما ينشره هذا البرنامج.
+// يُفتح إنستغرام لكلّ الأخبار ذات الصورة، الأهمّ أوّلاً، ضمن حدّين: 4 في الدورة، و45 في اليوم
+// (ميتا تحدّد نشر إنستغرام عبر الواجهة البرمجية بعدد يوميّ، وردّت سابقاً بتجاوز حدّ الطلبات).
+const today = new Date().toISOString().slice(0, 10);
+let igN = log.igDay === today ? log.igN || 0 : 0, igCycle = 0;
+const IG_CYCLE = 4, IG_DAY = 45;
+const toIg = (a) => a.breaking || (igCycle < IG_CYCLE && igN < IG_DAY);
 const done = stale.map((a) => a._id);
 const photoUrl = (img) => (img.includes('cdn.sanity.io') ? `${img}?w=1200&fm=jpg&q=85` : img);
 
@@ -146,6 +151,7 @@ for (const a of fresh) {
       await new Promise((res) => setTimeout(res, 8000));
       await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
       if (tmpPhoto) { try { await api(tmpPhoto, {}, 'DELETE'); } catch {} }
+      igN++; igCycle++;
     } catch (e) {
       console.error(`إنستغرام ${a._id}: ${e.message}`);
     }
@@ -155,5 +161,5 @@ for (const a of fresh) {
   await new Promise((res) => setTimeout(res, 12000));
 }
 
-await mutate([{ patch: { id: 'meta-log', set: { ids: [...done, ...(log.ids || [])].slice(0, 600), lastRun: new Date().toISOString() } } }]);
+await mutate([{ patch: { id: 'meta-log', set: { ids: [...done, ...(log.ids || [])].slice(0, 600), lastRun: new Date().toISOString(), igDay: today, igN } } }]);
 console.log(`نُشرت ${done.length} مادّة على فيسبوك/إنستغرام.`);

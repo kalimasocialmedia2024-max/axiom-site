@@ -100,7 +100,9 @@ const feedUrl = (u) => {
     return hostOk(u) ? u : null;
   } catch { return null; }
 };
-const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(a.feedImg.url) ? feedUrl(a.feedImg.url) : null; return u ? { image: { ...a.feedImg, url: u, fb: a.image?.url } } : {}; };
+// يُفحص اسم الملفّ وحده: مسار العربي الجديد فيه "sites/default/files" ولا يعني صورة افتراضية.
+const fileName = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch { return String(u); } };
+const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(fileName(a.feedImg.url)) ? feedUrl(a.feedImg.url) : null; return u ? { image: { ...a.feedImg, url: u, fb: a.image?.url } } : {}; };
 // صور الخلاصات المصغّرة تُطلب بأصلها، وكلمة "ارشيف" المختصرة داخلياً تُعرض للقارئ "أرشيف".
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 const tidyImg = (im) => (im ? { ...im, ...(im.url && !im.url.includes('cdn.sanity.io') ? { url: bigImage(im.url) } : {}), ...(im.credit ? { credit: String(im.credit).replace(/^ارشيف/, 'أرشيف') } : {}) } : im);

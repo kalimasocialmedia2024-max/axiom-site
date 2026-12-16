@@ -20,7 +20,8 @@ const since = new Date(Date.now() - DAYS * 86400e3).toISOString();
 const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains}`)) || {};
 const badDomains = (lib.excludedImageDomains || []).map((d) => String(d).toLowerCase());
 const okFeed = (u) => {
-  if (!u || BAD_URL.test(u)) return false;
+  // يُفحص اسم الملفّ وحده (مسار العربي الجديد فيه sites/default/files).
+  if (!u || BAD_URL.test(decodeURIComponent(String(u).split('?')[0].split('/').pop() || ''))) return false;
   // صور الوكالات في النهار نظيفة.
   if (/(^|\.)annahar\.com\//i.test(u.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0] + '/') && /\/(AFP|REUTERS|AP|EPA|XINHUA)__/i.test(u)) return true;
   try { const h = new URL(u).hostname.toLowerCase(); return !badDomains.some((d) => h === d || h.endsWith('.' + d)); } catch { return false; }

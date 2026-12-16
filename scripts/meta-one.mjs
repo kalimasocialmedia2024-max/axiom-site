@@ -41,12 +41,14 @@ for (let i = 0; i < 20; i++) {
 }
 console.log('حدّ النشر', JSON.stringify(await api(`${igId}/content_publishing_limit`, { fields: 'config,quota_usage' }).catch((e) => e.message)));
 console.log('رابط البطاقة', url.slice(0, 120));
-let pub, err;
-for (let i = 0; i < 1 && !pub; i++) {
-  try { pub = await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST'); }
-  catch (e) { err = e; console.log(`محاولة ${i + 1}: ${e.message}`); await new Promise((r) => setTimeout(r, 75000)); }
+// محاولة واحدة فقط: إنستغرام قد يردّ بخطأ وقد نُشر المنشور فعلاً، فتُسأل الحاوية عن حالتها ولا يُعاد النشر.
+let pub;
+try { pub = await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST'); }
+catch (e) {
+  const st = await api(c.id, { fields: 'status_code' }).catch(() => ({}));
+  if (st.status_code !== 'PUBLISHED') { try { await api(up.id, {}, 'DELETE'); } catch {} throw e; }
+  pub = { id: c.id }; console.log('ردّ إنستغرام بخطأ لكنّ المنشور نُشر فعلاً.');
 }
 try { await api(up.id, {}, 'DELETE'); } catch {}
-if (!pub) throw err;
 const pl = await api(pub.id, { fields: 'permalink' }).catch(() => ({}));
 console.log(`نُشر على إنستغرام: ${pl.permalink || pub.id}`);

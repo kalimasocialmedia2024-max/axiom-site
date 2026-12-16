@@ -160,7 +160,14 @@ for (const a of fresh) {
           if (st.status_code === 'ERROR') throw new Error('رفض إنستغرام الصورة');
           await new Promise((res) => setTimeout(res, 6000));
         }
-        await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
+        // 17/12/2026: إنستغرام ردّ بـ"action is blocked" مع أنّ المنشور نُشر فعلاً، فتكرّر خبر عند إعادة المحاولة.
+        // لا يُعاد نشر الحاوية نفسها أبداً، وعند الخطأ تُسأل الحاوية عن حالتها: PUBLISHED يعني أنّ النشر تمّ.
+        try { await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST'); }
+        catch (e) {
+          const st = await api(c.id, { fields: 'status_code' }).catch(() => ({}));
+          if (st.status_code !== 'PUBLISHED') throw e;
+          console.log(`إنستغرام ${a._id}: ردّ بخطأ لكنّ المنشور نُشر فعلاً.`);
+        }
         igN++; igCycle++;
       } finally {
         if (tmpPhoto) { try { await api(tmpPhoto, {}, 'DELETE'); } catch {} }

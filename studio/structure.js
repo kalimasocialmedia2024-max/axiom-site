@@ -120,6 +120,8 @@ export const structure = (S) =>
             ])
         ),
       S.divider(),
+      S.documentTypeListItem('editorDesk').title('المحرّرون وتقاريرهم'),
+      S.divider(),
       S.documentTypeListItem('episode').title('البودكاست والفيديو والنشرة الصوتية'),
       S.documentTypeListItem('program').title('البرامج'),
       S.documentTypeListItem('writer').title('الكتّاب وفريق التحرير'),

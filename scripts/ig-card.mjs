@@ -37,6 +37,8 @@ function fontsCss() {
 }
 
 export function cardHtml({ img, label, title, lead }) {
+  // تحت العنوان الطويل (ثلاثة أسطر) تبقى للفقرة ثلاثة أسطر، فتُقصَّر عند جملة كاملة أو كلمة كاملة.
+  lead = leadText(lead, leadLines(title) === 3 ? 160 : 230);
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fontsCss()}
 html,body{margin:0;width:560px;height:700px;overflow:hidden;background:#000}
 .post{width:560px;height:700px;position:relative;overflow:hidden;background:#000;direction:rtl;font-family:'Noto Kufi Arabic',sans-serif}

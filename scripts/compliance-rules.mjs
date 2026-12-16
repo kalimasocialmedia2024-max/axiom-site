@@ -1,0 +1,39 @@
+// قواعد التزام المحرّرين، منفصلة كي تُختبر. كلّ قاعدة تقابل خطأً وقع أو قراراً للناشر.
+export const DESKS = {
+  'lebanon-1': { name: 'محرّر المشرق', every: 2, sections: ['local', 'regional'] },
+  'lebanon-2': { name: 'محرّر الخليج ومصر', every: 2, sections: ['regional'] },      // 16/12: نشر خبراً لبنانياً (نفايات بيروت) وهو خارج نطاقه
+  regional: { name: 'محرّر العالم والمغرب العربي', every: 1, sections: ['regional', 'world-press'] },
+  other: { name: 'محرّر الأقسام', every: 1, sections: ['economy', 'health', 'sports', 'variety'] },
+  photo: { name: 'محرّر الصور', every: 1, sections: null },
+};
+const STAND = ['صورة تعبيرية', 'صورة توضيحية', 'صورة أرشيفية'];
+const norm = (t) => String(t || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/[^ء-يa-z0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 2);
+export function sameEvent(a, b) { const A = new Set(norm(a)), B = norm(b); if (!A.size || !B.length) return false; const inter = B.filter((w) => A.has(w)).length; return inter / Math.min(A.size, B.length) >= 0.7; }
+
+// runs: آخر تقارير المكتب؛ stories: ما نشره في 24 ساعة {title, section, credit, url, publishedAt, featured}
+export function checkDesk(desk, runs, stories, now = Date.now()) {
+  const d = DESKS[desk], v = [];
+  const last = runs.at(-1);
+  const hourBeirut = (new Date(now).getUTCHours() + 2) % 24;
+  if (hourBeirut >= 8 && hourBeirut <= 23) {
+    const age = last ? (now - Date.parse(last.at)) / 3600e3 : 99;
+    if (age > d.every * 2.5) v.push({ kind: 'missed-runs', detail: `آخر دورة قبل ${age.toFixed(1)} ساعة، والمفروض دورة كلّ ${d.every} ساعة` });
+  }
+  for (const r of runs.filter((r) => now - Date.parse(r.at) < 24 * 3600e3)) {
+    if (!/QUALITY:/.test(r.report || '')) v.push({ kind: 'no-quality-line', detail: `تقرير ${r.at} بلا سطر QUALITY` });
+    if (desk !== 'photo' && !/\b[1-5]\b|الرتبة|تصنيف|درجة/.test(r.report || '')) v.push({ kind: 'no-scores', detail: `تقرير ${r.at} بلا درجات الأهمّية` });
+  }
+  if (d.sections) for (const s of stories) if (!d.sections.includes(s.section)) v.push({ kind: 'out-of-scope', url: s.url, detail: `نُشر في قسم ${s.section} وهو خارج نطاق ${d.name}` });
+  const stand = stories.filter((s) => STAND.includes(s.credit)).length;
+  if (stories.length >= 4 && stand / stories.length > 0.5) v.push({ kind: 'stand-in-heavy', detail: `${stand} من ${stories.length} بصورة بديلة: صورة المصدر أوّلاً` });
+  return { desk, name: d.name, lastRun: last?.at || null, runs24: runs.filter((r) => now - Date.parse(r.at) < 24 * 3600e3).length, published24: stories.length, standIns: stand, violations: v };
+}
+// قواعد على مستوى الموقع: أكثر من خبر "في الواجهة"، وحدث واحد في أكثر من خبر.
+export function checkSite(stories) {
+  const v = [];
+  const feat = stories.filter((s) => s.featured);
+  if (feat.length > 1) v.push({ kind: 'featured-many', detail: `${feat.length} أخبار في الواجهة معاً، والمسموح واحد`, url: feat.map((s) => s.url).join(' ') });
+  for (let i = 0; i < stories.length; i++) for (let j = i + 1; j < stories.length; j++)
+    if (sameEvent(stories[i].title, stories[j].title)) v.push({ kind: 'duplicate', url: `${stories[i].url} ${stories[j].url}`, detail: `حدث واحد في خبرين: «${stories[i].title}» و«${stories[j].title}»` });
+  return v;
+}

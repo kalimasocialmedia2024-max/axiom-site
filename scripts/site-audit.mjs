@@ -1,10 +1,11 @@
 // مدقّق الموقع: يقرأ الصفحات الحيّة كما يراها القارئ، فيصلح ما يمكن إصلاحه آلياً ويسجّل الباقي.
 // يعمل كلّ ربع ساعة. الغاية ألّا يتكرّر الخطأ نفسه: كلّ نمط يُكتشف يتحوّل إلى إصلاح دائم.
-//  1) صورة لا تُحمَّل: يُعدّ نطاقها؛ النطاق الذي تفشل صوره 3 مرّات يُضاف إلى excludedImageDomains فلا يُعرض بعدها أبداً.
+//  1) صورة لا تُحمَّل: تُسجَّل لنطاقها؛ القاعدة في audit-rules.mjs (5 صور مختلفة فاشلة وأغلبية فاشلة، والنطاقات المسموحة بقرار الناشر محميّة).
 //  2) صورة صغيرة (عرضها أقلّ من 600): تُسجَّل، وإن كانت صورة مصدر في خبر لم يعدّله الفريق وله مدخل في المكتبة يتولّاه حارس الصور.
 //  3) صورة واحدة على أكثر من خبر في الصفحة نفسها.
 //  4) نصّ يراه القارئ بلا همزة ("ارشيف").
 import { query, mutate } from './lib.mjs';
+import { decideExclusions, mergeHosts } from './audit-rules.mjs';
 
 const SITE = 'https://axiomplusmedia.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
@@ -46,7 +47,8 @@ const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '').toL
 
 const problems = [];
 const seen = new Map(); // src -> {ok,w}
-const failByHost = new Map();
+const runHosts = {}; // host -> {bad:[], ok:[]}
+const note = (h, u, ok) => { if (!h || h.includes('sanity.io')) return; const o = (runHosts[h] ||= { bad: [], ok: [] }); (ok ? o.ok : o.bad).push(u); };
 const articleLinks = new Set();
 
 for (const path of PAGES) {
@@ -66,8 +68,9 @@ for (const path of PAGES) {
     if (!seen.has(key)) seen.set(key, await probe(src.includes('cdn.sanity.io') ? key : src));
     const p = seen.get(key);
     const hasFb = /data-fb=/.test(rest);
+    note(host(src), key, p.ok);
     if (!p.ok) {
-      const h = host(src); failByHost.set(h, (failByHost.get(h) || 0) + 1);
+      const h = host(src);
       if (!hasFb) problems.push({ kind: 'broken', url: href, detail: `${h} ${p.why || ''}` });
     } else if (p.w && p.w < 600) problems.push({ kind: 'small', url: href, detail: `${p.w}px ${host(src)}` });
   }
@@ -77,10 +80,9 @@ for (const path of PAGES) {
 // النطاقات التي تفشل صورها مراراً تُستثنى نهائياً.
 const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains}`)) || {};
 const ex = new Set((lib.excludedImageDomains || []).map((d) => String(d).toLowerCase()));
-const prev = (await query(`*[_id=="site-audit"][0]{failHosts}`)) || {};
-const hist = Object.fromEntries((prev.failHosts || []).map((x) => [x.h, x.n]));
-for (const [h, n] of failByHost) hist[h] = (hist[h] || 0) + n;
-const newEx = Object.entries(hist).filter(([h, n]) => n >= 3 && h && !h.includes('sanity.io') && !h.includes('axiomplusmedia') && ![...ex].some((d) => h === d || h.endsWith('.' + d))).map(([h]) => h);
+const prev = (await query(`*[_id=="site-audit"][0]{hosts}`)) || {};
+const hist = mergeHosts(Object.fromEntries((prev.hosts || []).map((x) => [x.h, x]).filter(([h]) => h)), runHosts);
+const newEx = decideExclusions(hist, [...ex]);
 if (newEx.length) {
   await mutate([{ patch: { id: 'image-library', setIfMissing: { excludedImageDomains: [] }, insert: { after: 'excludedImageDomains[-1]', items: newEx } } }]);
   problems.push(...newEx.map((h) => ({ kind: 'excluded', url: h, detail: 'صوره تفشل مراراً: استُثني نهائياً' })));
@@ -91,7 +93,8 @@ await mutate([{ createOrReplace: {
   _id: 'site-audit', _type: 'siteAudit', at: new Date().toISOString(),
   checked: { pages: PAGES.length, images: seen.size, articles: articleLinks.size },
   problems: problems.slice(0, 80).map((p) => ({ _key: key(), ...p })),
-  failHosts: Object.entries(hist).map(([h, n]) => ({ _key: key(), h, n })),
+  failHosts: Object.entries(hist).filter(([, o]) => o.bad.length).map(([h, o]) => ({ _key: key(), h, n: o.bad.length, ok: o.ok })),
+  hosts: Object.entries(hist).map(([h, o]) => ({ _key: key(), h, bad: o.bad, okList: o.okList })),
 } }]);
 console.log(`صفحات: ${PAGES.length}، صور: ${seen.size}، مشكلات: ${problems.length}`);
 for (const p of problems.slice(0, 60)) console.log(` ${p.kind}: ${p.url} | ${p.detail}`);

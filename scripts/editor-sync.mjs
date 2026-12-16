@@ -7,12 +7,12 @@ const DIR = new URL('../editors/', import.meta.url);
 const NAMES = { 'lebanon-1': 'محرّر المشرق (:43)', 'lebanon-2': 'محرّر الخليج ومصر (:13)', other: 'محرّر الأقسام: اقتصاد، صحّة، رياضة، منوّعات (:28)', regional: 'محرّر العالم والمغرب العربي (:03)', photo: 'محرّر الصور' };
 const quality = readFileSync(new URL('_quality.md', DIR), 'utf8').trim();
 const policy = readFileSync(new URL('_policy.md', DIR), 'utf8').trim();
-const footer = (id) => `\n\nEND OF RUN (mandatory): write your report into Sanity: patch_documents on "${id}" with operations [{"setIfMissing": {"runs": []}}, {"insert": {"after": "runs[-1]", "items": [{"_key": <random 12 chars>, "_type": "run", "at": <now ISO>, "published": <number of stories published or images fixed>, "report": <your full Arabic report>}]}}], then publish_documents ["${id}"]. Never change any other field of that document.`;
+const footer = (id, desk) => `\n\nEVERY STORY YOU CREATE OR PUBLISH must carry the field desk: "${desk}" (set it in the same patch as the section). A story without it counts as a violation.\n\nEND OF RUN (mandatory): write your report into Sanity: patch_documents on "${id}" with operations [{"setIfMissing": {"runs": []}}, {"insert": {"after": "runs[-1]", "items": [{"_key": <random 12 chars>, "_type": "run", "at": <now ISO>, "published": <number of stories published or images fixed>, "report": <your full Arabic report>}]}}], then publish_documents ["${id}"]. Never change any other field of that document.`;
 
 for (const f of readdirSync(DIR).filter((x) => x.endsWith('.md') && !x.startsWith('_'))) {
   const desk = f.replace(/\.md$/, '');
   const id = `editor-desk-${desk}`;
-  const instructions = `${quality}\n\n${desk === 'photo' ? '' : policy + '\n\n'}${readFileSync(new URL(f, DIR), 'utf8').trim()}${footer(id)}`;
+  const instructions = `${quality}\n\n${desk === 'photo' ? '' : policy + '\n\n'}${readFileSync(new URL(f, DIR), 'utf8').trim()}${footer(id, desk)}`;
   const cur = await query(`{"pub": *[_id == $id][0]{_id, "n": count(runs)}, "draft": *[_id == $d][0]._id}`, { id, d: `drafts.${id}` });
   const muts = [{ createIfNotExists: { _id: id, _type: 'editorDesk', name: NAMES[desk] || desk, desk, runs: [] } }, { patch: { id, set: { instructions, name: NAMES[desk] || desk, updatedRulesAt: new Date().toISOString() } } }];
   if (cur?.draft) muts.push({ patch: { id: cur.draft, set: { instructions } } });

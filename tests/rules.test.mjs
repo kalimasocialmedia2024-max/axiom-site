@@ -65,4 +65,26 @@ t('15/12: غرفة التحرير ترفض صورة رئيسية أقلّ من 5
 const lib = readFileSync(new URL('../studio/structure.js', import.meta.url), 'utf8');
 t('15/12: مدخل المكتبة يبقى "بانتظار صورة" حتى النشر', () => assert.match(lib, /!\(_id in path\("drafts\.\*\*"\)\)/));
 
+const { decideExclusions, mergeHosts } = await import('../scripts/audit-rules.mjs');
+t('16/12: صورة واحدة فاشلة تتكرّر في الدورات لا تستثني نطاقاً (استُثني النهار خطأً)', () => {
+  let h = {}; for (let i = 0; i < 10; i++) h = mergeHosts(h, { 'x.com': { bad: ['https://x.com/a.jpg'], ok: [] } });
+  assert.deepEqual(decideExclusions(h), []);
+});
+t('16/12: النهار والعربي الجديد لا يُستثنيان آلياً أبداً (قرار الناشر)', () => {
+  const bad = Array.from({ length: 9 }, (_, i) => `https://www.annahar.com/${i}.jpg`);
+  assert.deepEqual(decideExclusions({ 'annahar.com': { bad, ok: 0 }, 'alaraby.co.uk': { bad, ok: 0 } }), []);
+});
+t('نطاق تفشل أغلب صوره المختلفة يُستثنى', () => {
+  const bad = Array.from({ length: 6 }, (_, i) => `https://y.com/${i}.jpg`);
+  assert.deepEqual(decideExclusions({ 'y.com': { bad, ok: 1 } }), ['y.com']);
+});
+const { checkDesk, checkSite } = await import('../scripts/compliance-rules.mjs');
+const now = Date.parse('2026-12-16T17:40:00Z'), run = { at: '2026-12-16T17:25:00Z', report: 'الرتبة 4 ... QUALITY: 1' };
+t('16/12: محرّر الخليج ومصر لا ينشر خبراً لبنانياً (نفايات بيروت)', () => {
+  const r = checkDesk('lebanon-2', [run], [{ title: 'تكدّس النفايات في شوارع بيروت', section: 'local', url: '/news/x' }], now);
+  assert.ok(r.violations.some((v) => v.kind === 'out-of-scope'));
+});
+t('تقرير بلا سطر QUALITY مخالفة', () => assert.ok(checkDesk('other', [{ at: run.at, report: 'الرتبة 3' }], [], now).violations.some((v) => v.kind === 'no-quality-line')));
+t('حدث واحد في خبرين مخالفة', () => assert.ok(checkSite([{ title: 'الذهب يتراجع مع قوة الدولار وتوقعات الفائدة', url: 'a' }, { title: 'تراجع الذهب مع قوة الدولار وتوقعات الفائدة الأميركية', url: 'b' }]).some((v) => v.kind === 'duplicate')));
+
 console.log(`\nنجحت ${n} قاعدة.`);

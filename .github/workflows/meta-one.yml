@@ -1,0 +1,24 @@
+name: نشر خبر واحد على إنستغرام
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 'المعرّف في رابط الخبر'
+        required: true
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund @fontsource/noto-kufi-arabic@5 @fontsource/ibm-plex-sans-arabic@5
+      - run: node scripts/meta-one.mjs
+        env:
+          SLUG: ${{ inputs.slug }}
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN || secrets.META_PAGE_TMETA_PAGE_TOKENOKEN }}

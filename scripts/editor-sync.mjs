@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { query, mutate } from './lib.mjs';
 
 const DIR = new URL('../editors/', import.meta.url);
-const NAMES = { 'lebanon-1': 'محرّر لبنان وسوريا (:43)', 'lebanon-2': 'محرّر لبنان الثاني (:13)', other: 'محرّر الأقسام الأخرى (:28)', photo: 'محرّر الصور' };
+const NAMES = { 'lebanon-1': 'محرّر لبنان وسوريا (:43)', 'lebanon-2': 'محرّر لبنان الثاني (:13)', other: 'محرّر الأقسام الأخرى (:28)', regional: 'محرّر الإقليمي والدولي (:03)', photo: 'محرّر الصور' };
 const quality = readFileSync(new URL('_quality.md', DIR), 'utf8').trim();
 const footer = (id) => `\n\nEND OF RUN (mandatory): write your report into Sanity: patch_documents on "${id}" with operations [{"setIfMissing": {"runs": []}}, {"insert": {"after": "runs[-1]", "items": [{"_key": <random 12 chars>, "_type": "run", "at": <now ISO>, "published": <number of stories published or images fixed>, "report": <your full Arabic report>}]}}], then publish_documents ["${id}"]. Never change any other field of that document.`;
 

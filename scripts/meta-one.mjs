@@ -31,7 +31,16 @@ const tags = [...new Set([SECTION_LABEL[a.section], ...(a.tags || [])].filter(Bo
 const short = a.excerpt ? (a.excerpt.length > 220 ? a.excerpt.slice(0, 220).replace(/\s+\S*$/, '') + '…' : a.excerpt) : '';
 const caption = `${a.title}\n\n${short}\n\nالخبر كاملاً على axiomplusmedia.com (الرابط في الصفحة)\n\n${tags}`.slice(0, 2100);
 const c = await api(`${igId}/media`, { image_url: url, caption }, 'POST');
-await new Promise((r) => setTimeout(r, 10000));
+// ننتظر جاهزية الحاوية بدل انتظار ثابت: "Application request limit reached" تأتي غالباً من نشر حاوية لم تجهز.
+for (let i = 0; i < 20; i++) {
+  const st = await api(c.id, { fields: 'status_code,status' });
+  console.log('حالة الحاوية', st.status_code, st.status || '');
+  if (st.status_code === 'FINISHED') break;
+  if (st.status_code === 'ERROR') throw new Error(`رفض إنستغرام الصورة: ${st.status}`);
+  await new Promise((r) => setTimeout(r, 6000));
+}
+console.log('حدّ النشر', JSON.stringify(await api(`${igId}/content_publishing_limit`, { fields: 'config,quota_usage' }).catch((e) => e.message)));
+console.log('رابط البطاقة', url.slice(0, 120));
 let pub, err;
 for (let i = 0; i < 4 && !pub; i++) {
   try { pub = await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST'); }

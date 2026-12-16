@@ -42,6 +42,9 @@ jobs:
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT: '@Axiomplus'
+      - name: خطوط بطاقة إنستغرام
+        run: npm install --no-save --no-audit --no-fund @fontsource/noto-kufi-arabic@5 @fontsource/ibm-plex-sans-arabic@5
+        continue-on-error: true
       - run: node scripts/meta.mjs
         if: always()
         env:

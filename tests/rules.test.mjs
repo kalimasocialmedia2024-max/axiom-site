@@ -105,4 +105,18 @@ t('16/12: "محلّي" صار "لبنان" والرابط القديم يُحو�
   assert.deepEqual(cfg.AXES.map((x) => x.title), ['لبنان', 'اليمن والسعودية', 'الخليج وإيران', 'واشنطن', 'الصين']);
 });
 
+const { cardLabel } = await import('../scripts/social-label.mjs');
+const { leadText, titleSize } = await import('../scripts/ig-card.mjs');
+t('16/12: لسان بطاقة إنستغرام: لبنان ثمّ المحور ثمّ القسم، والرياضة لا تدخل المحاور', () => {
+  assert.equal(cardLabel({ kind: 'news', section: 'local', tags: ['لبنان'] }), 'أخبار لبنان');
+  assert.equal(cardLabel({ kind: 'news', section: 'regional', tags: ['اليمن'] }), 'اليمن والسعودية');
+  assert.equal(cardLabel({ kind: 'news', section: 'sports', tags: ['السعودية'] }), 'رياضة');
+  assert.equal(cardLabel({ kind: 'opinion', section: 'local' }), 'رأي');
+});
+t('16/12: فقرة البطاقة تُقطع عند آخر جملة كاملة، والعنوان الطويل يصغر', () => {
+  const t1 = 'جملة أولى قصيرة. ' + 'كلمة '.repeat(60) + 'نهاية.';
+  assert.equal(leadText(t1), 'جملة أولى قصيرة.');
+  assert.ok(titleSize('ع'.repeat(90)) < titleSize('عنوان قصير'));
+});
+
 console.log(`\nنجحت ${n} قاعدة.`);

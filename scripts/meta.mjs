@@ -3,13 +3,14 @@
 // يحفظ ما نُشر في مستند "meta-log"؛ في أوّل تشغيل يسجّل الموجود دون نشر.
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 import { query, mutate } from './lib.mjs';
+import { readFileSync } from 'node:fs';
+import { renderCard, leadText } from './ig-card.mjs';
+import { SECTION_LABEL, KIND_LABEL, cardLabel } from './social-label.mjs';
 
 // تنظيف الرمز: يزيل المسافات وأسطر النهاية وعلامات الاقتباس وبادئة "META_PAGE_TOKEN=" إن لُصقت خطأً.
 const TOKEN = (process.env.META_PAGE_TOKEN || '').replace(/^\s*META_PAGE_TOKEN\s*=/, '').replace(/[\s"']/g, '');
 const G = 'https://graph.facebook.com/v25.0';
 const SITE = 'https://axiomplusmedia.com';
-const SECTION_LABEL = { local: 'محلّي', regional: 'إقليمي ودولي', economy: 'اقتصاد', health: 'صحّة', sports: 'رياضة', variety: 'منوّعات', 'world-press': 'الصحافة العالمية', asrar: 'أسرار AXIOM+' };
-const KIND_LABEL = { analysis: 'الوحدة التحليلية', opinion: 'رأي', investigation: 'تحقيق', special: 'خاصّ', study: 'دراسة' };
 const PATHS = { news: 'news', analysis: 'analysis', opinion: 'opinion', investigation: 'investigations', special: 'special', study: 'studies' };
 
 if (!TOKEN) {
@@ -40,6 +41,7 @@ const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun }`);
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, tags, "slug": slug.current,
+    "lead": array::join(body[_type == "block"][0].children[].text, ""),
     "pub": coalesce(publishedAt, _createdAt), "credit": mainImage.credit, "hasImg": defined(mainImage.asset),
     "checked": count(history[status == "image-checked"]) > 0,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0,
@@ -102,7 +104,17 @@ for (const a of fresh) {
   const igTags = [...new Set([...secTag, ...tagHashes(a, 5)])].join(' ');
   try {
     if (a.img && !a.img.includes('cdn.sanity.io')) a.img = bigImage(a.img);
-  if (a.img) await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}${fbTags ? '\n\n' + fbTags : ''}` }, 'POST');
+    // 16/12/2026 (موافقة الناشر): فيسبوك يخفّض انتشار المنشور الذي يحمل رابطاً، فيُنشر الخبر صورةً مع نصّه،
+    // والرابط في أوّل تعليق. إن فشل التعليق يُعدَّل نصّ المنشور ليحمل الرابط، فلا يضيع الرابط أبداً.
+    if (a.img) {
+      const p = await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 الخبر كاملاً في أوّل تعليق${fbTags ? '\n\n' + fbTags : ''}` }, 'POST');
+      const postId = p.post_id || p.id;
+      try { await api(`${postId}/comments`, { message: `الخبر كاملاً على AXIOM+:\n${url}` }, 'POST'); }
+      catch (e) {
+        console.error(`فيسبوك (تعليق الرابط) ${a._id}: ${e.message}`);
+        try { await api(postId, { message: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}${fbTags ? '\n\n' + fbTags : ''}` }, 'POST'); } catch (e2) { console.error(`فيسبوك (تعديل النصّ) ${a._id}: ${e2.message}`); }
+      }
+    }
     else await api(`${page.id}/feed`, { message: fbTags ? `${text}\n\n${fbTags}` : text, link: url }, 'POST');
   } catch (e) {
     console.error(`فيسبوك ${a._id}: ${e.message}`);
@@ -113,10 +125,27 @@ for (const a of fresh) {
   }
   if (igId && a.img && toIg(a)) {
     try {
-      const caption = `${text}\n\nالخبر كاملاً على axiomplusmedia.com (الرابط في البايو)${igTags ? '\n\n' + igTags : ''}`.slice(0, 2100);
-      const c = await api(`${igId}/media`, { image_url: a.img.includes('cdn.sanity.io') ? `${a.img}?w=1080&h=1080&fit=crop&fm=jpg` : a.img, caption }, 'POST');
+      const caption = `${text}\n\nالخبر كاملاً على axiomplusmedia.com (الرابط في الصفحة)${igTags ? '\n\n' + igTags : ''}`.slice(0, 2100);
+      // 16/12/2026: بطاقة بقالب الناشر المعتمد (scripts/ig-card.mjs). إنستغرام يحتاج رابطاً عامّاً للصورة،
+      // فتُرفع البطاقة صورةً غير منشورة إلى صفحة فيسبوك، ويُؤخذ رابطها، ثمّ تُحذف بعد النشر.
+      // إن تعذّر رسم البطاقة يُنشر الخبر بصورته كما كان، حتى لا يتوقّف إنستغرام.
+      let imageUrl = a.img.includes('cdn.sanity.io') ? `${a.img}?w=1080&h=1350&fit=crop&fm=jpg` : a.img, tmpPhoto = null;
+      try {
+        const file = await renderCard({ img: photoUrl(a.img), label: cardLabel(a), title: a.title, lead: leadText(a.lead || a.excerpt) });
+        const fd = new FormData();
+        fd.append('source', new Blob([readFileSync(file)], { type: 'image/jpeg' }), 'card.jpg');
+        fd.append('published', 'false');
+        fd.append('access_token', TOKEN);
+        const up = await (await fetch(`${G}/${page.id}/photos`, { method: 'POST', body: fd })).json();
+        if (up.error) throw new Error(up.error.message);
+        tmpPhoto = up.id;
+        const info = await api(up.id, { fields: 'images' });
+        imageUrl = (info.images || []).sort((x, y) => y.width - x.width)[0]?.source || imageUrl;
+      } catch (e) { console.error(`بطاقة إنستغرام ${a._id}: ${e.message}`); }
+      const c = await api(`${igId}/media`, { image_url: imageUrl, caption }, 'POST');
       await new Promise((res) => setTimeout(res, 8000));
       await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
+      if (tmpPhoto) { try { await api(tmpPhoto, {}, 'DELETE'); } catch {} }
     } catch (e) {
       console.error(`إنستغرام ${a._id}: ${e.message}`);
     }

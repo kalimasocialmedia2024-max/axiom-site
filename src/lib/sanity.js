@@ -30,7 +30,7 @@ export const ARTICLE = `{
   methodology, keyFindings, recommendations, pages, citation, researchTeam,
   "pdf": pdf.asset->url, "pdfSize": pdf.asset->size, "englishUrl": englishUrl,
   "image": coalesce(mainImage{ "url": asset->url, alt, caption, credit }, select(defined(feedImage) => { "url": feedImage, "alt": "", "credit": source })),
-  "feedImg": select(kind == "news" && mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] && defined(feedImage) && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0 => { "url": feedImage, "alt": "", "credit": source }),
+  "feedImg": select(kind == "news" && (mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] || count(history[status == "image-guard"]) > 0) && defined(feedImage) && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0 => { "url": feedImage, "alt": "", "credit": source }),
   "authors": authors[]->${PERSON},
   tags,
   body[]{ ..., _type == "image" => { "url": asset->url }, _type == "evidence" => { "url": image.asset->url }, _type == "chart" => { "url": image.asset->url } }
@@ -42,7 +42,7 @@ const LIST = `{
   "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt,
   readingMinutes, "bodyWords": length(string::split(pt::text(body), " ")), breaking, featured, source, researchTeam,
   "image": coalesce(mainImage{ "url": asset->url, alt, caption, credit }, select(defined(feedImage) => { "url": feedImage, "alt": "", "credit": source })),
-  "feedImg": select(kind == "news" && mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] && defined(feedImage) && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0 => { "url": feedImage, "alt": "", "credit": source }),
+  "feedImg": select(kind == "news" && (mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] || count(history[status == "image-guard"]) > 0) && defined(feedImage) && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0 => { "url": feedImage, "alt": "", "credit": source }),
   "authors": authors[]->${PERSON},
   tags
 }`;
@@ -90,7 +90,16 @@ const BAD_HOST = /(^|\.)(annahar\.com|alaraby\.co\.uk|sana\.sy|aa\.com\.tr|cgtn\
 // القائمة الثابتة + ما يضيفه مدقّق الموقع تلقائياً إلى excludedImageDomains في مكتبة الصور.
 let exDom = [];
 const hostOk = (u) => { try { const h = new URL(u).hostname.toLowerCase(); return !BAD_HOST.test(h) && !exDom.some((d) => h === d || h.endsWith('.' + d)); } catch { return false; } };
-const feedFirst = (a) => (a.feedImg?.url && !BAD_FEED.test(a.feedImg.url) && hostOk(a.feedImg.url) ? { image: { ...a.feedImg, fb: a.image?.url } } : {});
+// استثناء: صور الوكالات (AFP/رويترز/AP) في النهار نظيفة بلا شعار.
+const AGENCY = /\/(AFP|REUTERS|AP|EPA|XINHUA)__/i;
+const feedUrl = (u) => {
+  try {
+    const h = new URL(u).hostname.toLowerCase();
+    if (/(^|\.)annahar\.com$/.test(h) && AGENCY.test(u)) return u;
+    return hostOk(u) ? u : null;
+  } catch { return null; }
+};
+const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(a.feedImg.url) ? feedUrl(a.feedImg.url) : null; return u ? { image: { ...a.feedImg, url: u, fb: a.image?.url } } : {}; };
 // صور الخلاصات المصغّرة تُطلب بأصلها، وكلمة "ارشيف" المختصرة داخلياً تُعرض للقارئ "أرشيف".
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 const tidyImg = (im) => (im ? { ...im, ...(im.url && !im.url.includes('cdn.sanity.io') ? { url: bigImage(im.url) } : {}), ...(im.credit ? { credit: String(im.credit).replace(/^ارشيف/, 'أرشيف') } : {}) } : im);

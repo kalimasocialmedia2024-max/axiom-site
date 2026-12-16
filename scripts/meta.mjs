@@ -23,7 +23,7 @@ async function api(path, params = {}, method = 'GET') {
   const body = new URLSearchParams({ ...params, access_token: TOKEN });
   const r = method === 'GET' ? await fetch(`${u}?${body}`) : await fetch(u, { method, body });
   const j = await r.json();
-  if (j.error) throw new Error(`${path}: ${j.error.message}`);
+  if (j.error) { const e = new Error(`${path}: ${j.error.message}`); e.sub = j.error.error_subcode; throw e; }
   return j;
 }
 
@@ -37,7 +37,7 @@ try {
 const igId = page.instagram_business_account?.id;
 console.log(`الصفحة: ${page.name}${igId ? ' + إنستغرام' : ' (بلا إنستغرام مربوط)'}`);
 
-const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun, igDay, igN }`);
+const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun, igDay, igN, igBlockedUntil }`);
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, tags, "slug": slug.current,
@@ -90,8 +90,12 @@ const fresh = [...breaking, ...queue.filter((a) => !a.breaking).slice(0, CAP)];
 // (ميتا تحدّد نشر إنستغرام عبر الواجهة البرمجية بعدد يوميّ، وردّت سابقاً بتجاوز حدّ الطلبات).
 const today = new Date().toISOString().slice(0, 10);
 let igN = log.igDay === today ? log.igN || 0 : 0, igCycle = 0;
-const IG_CYCLE = 4, IG_DAY = 45;
-const toIg = (a) => a.breaking || (igCycle < IG_CYCLE && igN < IG_DAY);
+// 16/12/2026: إنستغرام حجب النشر الآلي ("action is blocked"، الرمز 2207051) بعد أسبوع من 200 منشور منقول آلياً عن فيسبوك.
+// البداية بعدد صغير (12 في اليوم) يرتفع لاحقاً، وعند الحجب يتوقّف إنستغرام 24 ساعة بدل المحاولة كلّ دورة.
+const IG_CYCLE = 2, IG_DAY = 12;
+let igBlockedUntil = log.igBlockedUntil || null;
+const igBlocked = () => igBlockedUntil && Date.now() < Date.parse(igBlockedUntil);
+const toIg = (a) => !igBlocked() && (a.breaking || (igCycle < IG_CYCLE && igN < IG_DAY));
 const done = stale.map((a) => a._id);
 const photoUrl = (img) => (img.includes('cdn.sanity.io') ? `${img}?w=1200&fm=jpg&q=85` : img);
 
@@ -147,13 +151,23 @@ for (const a of fresh) {
         const info = await api(up.id, { fields: 'images' });
         imageUrl = (info.images || []).sort((x, y) => y.width - x.width)[0]?.source || imageUrl;
       } catch (e) { console.error(`بطاقة إنستغرام ${a._id}: ${e.message}`); }
-      const c = await api(`${igId}/media`, { image_url: imageUrl, caption }, 'POST');
-      await new Promise((res) => setTimeout(res, 8000));
-      await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
-      if (tmpPhoto) { try { await api(tmpPhoto, {}, 'DELETE'); } catch {} }
-      igN++; igCycle++;
+      try {
+        const c = await api(`${igId}/media`, { image_url: imageUrl, caption }, 'POST');
+        // ننتظر جاهزية الحاوية (حتى دقيقة) بدل انتظار ثابت.
+        for (let i = 0; i < 10; i++) {
+          const st = await api(c.id, { fields: 'status_code' });
+          if (st.status_code === 'FINISHED') break;
+          if (st.status_code === 'ERROR') throw new Error('رفض إنستغرام الصورة');
+          await new Promise((res) => setTimeout(res, 6000));
+        }
+        await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
+        igN++; igCycle++;
+      } finally {
+        if (tmpPhoto) { try { await api(tmpPhoto, {}, 'DELETE'); } catch {} }
+      }
     } catch (e) {
       console.error(`إنستغرام ${a._id}: ${e.message}`);
+      if (e.sub === 2207051) { igBlockedUntil = new Date(Date.now() + 24 * 3600e3).toISOString(); console.error('إنستغرام حجب النشر: يتوقّف 24 ساعة.'); }
     }
   }
   done.push(a._id);
@@ -161,5 +175,5 @@ for (const a of fresh) {
   await new Promise((res) => setTimeout(res, 12000));
 }
 
-await mutate([{ patch: { id: 'meta-log', set: { ids: [...done, ...(log.ids || [])].slice(0, 600), lastRun: new Date().toISOString(), igDay: today, igN } } }]);
+await mutate([{ patch: { id: 'meta-log', set: { ids: [...done, ...(log.ids || [])].slice(0, 600), lastRun: new Date().toISOString(), igDay: today, igN, igBlockedUntil } } }]);
 console.log(`نُشرت ${done.length} مادّة على فيسبوك/إنستغرام.`);

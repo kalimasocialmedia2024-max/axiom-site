@@ -17,7 +17,7 @@ export const archivePhoto = defineType({
       name: 'images', title: 'الصور', type: 'array',
       of: [{
         type: 'image', options: { hotspot: true, accept: 'image/*' },
-        validation: (Rule) => Rule.custom((v) => { const w = +((v?.asset?._ref || '').match(/-(\d+)x\d+-/) || [])[1]; return !w || w >= 600 ? true : `الصورة صغيرة (${w} بكسل): ارفع نسخة بعرض 800 بكسل على الأقلّ.`; }),
+        validation: (Rule) => Rule.custom((v) => { const w = +((v?.asset?._ref || '').match(/-(\d+)x\d+-/) || [])[1]; return !w || w >= 500 ? true : `الصورة صغيرة (${w} بكسل): ارفع نسخة بعرض 800 بكسل على الأقلّ.`; }),
         fields: [
           { name: 'credit', title: 'حقوق الصورة', type: 'string', description: 'اتركه فارغاً لصور الفريق (يظهر للقارئ: أرشيف - الاسم)' },
           { name: 'sourceFile', title: 'الملفّ الأصلي', type: 'string', readOnly: true, hidden: ({ value }) => !value },

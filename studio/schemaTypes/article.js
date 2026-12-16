@@ -74,8 +74,8 @@ export const article = defineType({
       options: { hotspot: true, accept: 'image/*' },
       // يمنع نشر صورة رديئة: عرض الصورة مكتوب في معرّف ملفّها (image-…-WxH-jpg).
       validation: (Rule) => [
-        Rule.custom((v) => { const w = +((v?.asset?._ref || '').match(/-(\d+)x\d+-/) || [])[1]; return !w || w >= 600 ? true : `الصورة صغيرة (${w} بكسل) وتظهر مشوّشة: المطلوب 800 بكسل عرضاً على الأقلّ.`; }),
-        Rule.custom((v) => { const w = +((v?.asset?._ref || '').match(/-(\d+)x\d+-/) || [])[1]; return !w || w >= 800 || w < 600 ? true : `عرض الصورة ${w} بكسل: الأفضل 800 على الأقلّ.`; }).warning(),
+        Rule.custom((v) => { const w = +((v?.asset?._ref || '').match(/-(\d+)x\d+-/) || [])[1]; return !w || w >= 500 ? true : `الصورة صغيرة (${w} بكسل) وتظهر مشوّشة: المطلوب 800 بكسل عرضاً على الأقلّ.`; }),
+        Rule.custom((v) => { const w = +((v?.asset?._ref || '').match(/-(\d+)x\d+-/) || [])[1]; return !w || w >= 800 || w < 500 ? true : `عرض الصورة ${w} بكسل: الأفضل 800 على الأقلّ.`; }).warning(),
       ],
       fields: [
         defineField({ name: 'alt', type: 'string', title: 'وصف الصورة للقرّاء بالصوت' }),

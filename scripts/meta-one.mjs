@@ -10,7 +10,7 @@ async function api(path, params = {}, method = 'GET') {
   const body = new URLSearchParams({ ...params, access_token: TOKEN });
   const r = method === 'GET' ? await fetch(`${G}/${path}?${body}`) : await fetch(`${G}/${path}`, { method, body });
   const u = r.headers.get('x-app-usage') || r.headers.get('x-business-use-case-usage'); if (u) console.log('usage', path.split('/').pop(), u);
-  const j = await r.json(); if (j.error) throw new Error(`${path}: ${j.error.message}`); return j;
+  const j = await r.json(); if (j.error) throw new Error(`${path}: ${j.error.message} ${JSON.stringify(j.error)}`); return j;
 }
 const slug = process.env.SLUG;
 const a = await query(`*[_type=="article" && slug.current==$slug && !(_id in path("drafts.**"))][0]{title, excerpt, kind, section, tags, "img": coalesce(mainImage.asset->url, feedImage), "lead": array::join(body[_type == "block"][0].children[].text, "")}`, { slug });
@@ -42,7 +42,7 @@ for (let i = 0; i < 20; i++) {
 console.log('حدّ النشر', JSON.stringify(await api(`${igId}/content_publishing_limit`, { fields: 'config,quota_usage' }).catch((e) => e.message)));
 console.log('رابط البطاقة', url.slice(0, 120));
 let pub, err;
-for (let i = 0; i < 4 && !pub; i++) {
+for (let i = 0; i < 1 && !pub; i++) {
   try { pub = await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST'); }
   catch (e) { err = e; console.log(`محاولة ${i + 1}: ${e.message}`); await new Promise((r) => setTimeout(r, 75000)); }
 }

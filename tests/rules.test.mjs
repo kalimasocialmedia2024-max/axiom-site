@@ -14,8 +14,14 @@ t('16/12: صورة وكالة فرانس برس عبر النهار تتقدّم
   assert.match(a.image.url, /AFP__/);
   assert.equal(a.image.fb, sanityImg.url);
 });
-t('صور النهار الخاصّة (بشعارها) تبقى مستبعدة', () => {
-  const a = fix({ kind: 'news', image: sanityImg, feedImg: { url: 'https://www.annahar.com/Assets/ContentPhotos/Photos/112345566714_225608.webp', credit: 'النهار' } });
+t('16/12: صور مقالات النهار والعربي الجديد تتقدّم على الصورة البديلة (بنك المغرب، البرازيل وكندا والمكسيك)', () => {
+  const a = fix({ kind: 'news', image: sanityImg, feedImg: { url: 'https://www.annahar.com/Assets/ContentPhotos/Photos/morocco_102933.webp', credit: 'النهار' } });
+  assert.match(a.image.url, /morocco_102933/);
+  const b = fix({ kind: 'news', image: sanityImg, feedImg: { url: 'https://www.alaraby.co.uk/sites/default/files/styles/meduim_16_9/public/2026-12/LULA_fullhd.jpg', credit: 'العربي الجديد' } });
+  assert.match(b.image.url, /LULA/);
+});
+t('صور الشعارات والبطاقات المصمّمة تبقى مرفوضة', () => {
+  const a = fix({ kind: 'news', image: sanityImg, feedImg: { url: 'https://www.annahar.com/Assets/annahar-logo-share.png', credit: 'النهار' } });
   assert.equal(a.image.url, sanityImg.url);
 });
 t('الأناضول (يمنع العرض خارج موقعه) لا يُعرض، فتبقى صورة المكتبة', () => {

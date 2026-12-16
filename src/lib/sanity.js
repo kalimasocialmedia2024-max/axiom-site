@@ -83,10 +83,11 @@ export function getData() {
 const DIGEST_COVER = { url: '/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
 const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
 // صورة المصدر تتقدّم دائماً على الصورة التعبيرية، فور النشر ومن دون انتظار حارس الصور.
-const BAD_FEED = /(logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking)/i;
+const BAD_FEED = /(logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking|card|infographic|thumbnail-?default)/i;
 // إن تعذّر تحميل صورة المصدر في المتصفّح (مواقع تمنع العرض من خارجها) تعود الصورة المرفوعة تلقائياً (fb).
 // المواقع المستثناة في مكتبة الصور (excludedImageDomains): صورها عليها شعار أو تمنع العرض.
-const BAD_HOST = /(^|\.)(annahar\.com|alaraby\.co\.uk|sana\.sy|aa\.com\.tr|cgtn\.com|lbcgroup\.tv|lbci\.com)$/i;
+// 16/12: رُفع الحظر الشامل عن النهار والعربي الجديد (قرار الناشر)؛ تبقى صور الشعارات والبطاقات مرفوضة بـ BAD_FEED.
+const BAD_HOST = /(^|\.)(sana\.sy|aa\.com\.tr|cgtn\.com|lbcgroup\.tv|lbci\.com)$/i;
 // القائمة الثابتة + ما يضيفه مدقّق الموقع تلقائياً إلى excludedImageDomains في مكتبة الصور.
 let exDom = [];
 const hostOk = (u) => { try { const h = new URL(u).hostname.toLowerCase(); return !BAD_HOST.test(h) && !exDom.some((d) => h === d || h.endsWith('.' + d)); } catch { return false; } };

@@ -1,7 +1,7 @@
 // ينشر على ثريدز (حساب axiom_plus_media) ما نشره scripts/meta.mjs على فيسبوك للتوّ.
 // 17/12/2026: الأخبار نفسها، بالتسلسل نفسه، فيمرّ ثريدز بقواعد الجاهزية والصور ذاتها.
 // المنشور نصّ (العنوان + سطران) مع بطاقة رابط الخبر، فثريدز لا يخفّض الروابط كما يفعل فيسبوك.
-// يحتاج سرّاً واحداً: THREADS_TOKEN (رمز طويل الأمد، 60 يوماً). يُجدَّد يومياً، ويُسجَّل تاريخ انتهائه في "threads-log".
+// يحتاج سرّاً واحداً: THREADS_TOKEN (رمز طويل الأمد، 60 يوماً، ينتهي نحو 15/2/2027 ويُولَّد غيره يدوياً).
 import { query, mutate } from './lib.mjs';
 import { KIND_LABEL, SECTION_LABEL } from './social-label.mjs';
 
@@ -31,18 +31,8 @@ const log = (await query(`*[_id == "threads-log"][0]{ ids, day, n, refreshedAt, 
 const meta = await query(`*[_id == "meta-log"][0]{ ids }`);
 const set = {};
 
-// تجديد الرمز مرّة في اليوم (ثريدز يسمح به بعد 24 ساعة من إصداره). الرمز نفسه لا يُكتب في أيّ مكان؛
-// يُسجَّل فقط تاريخ انتهائه، وهل بقي الرمز هو نفسه بعد التجديد.
-if (!log?.refreshedAt || Date.now() - Date.parse(log.refreshedAt) > 24 * 3600e3) {
-  try {
-    const r = await api('../refresh_access_token', { grant_type: 'th_refresh_token' });
-    set.refreshedAt = new Date().toISOString();
-    set.expiresAt = new Date(Date.now() + (r.expires_in || 0) * 1000).toISOString();
-    set.sameToken = r.access_token === TOKEN;
-    console.log(`جُدّد رمز ثريدز حتى ${set.expiresAt.slice(0, 10)}${set.sameToken ? '' : ' (رمز جديد: يجب تحديث السرّ THREADS_TOKEN)'}.`);
-  } catch (e) { console.log(`تجديد رمز ثريدز لم يتمّ الآن: ${e.message}`); }
-}
-
+// 17/12/2026: التجديد عبر refresh_access_token يعيد رمزاً جديداً لا يمكن حفظه آلياً في أسرار GitHub،
+// فلا يُجدَّد الرمز هنا. تاريخ انتهاء الرمز الحالي مسجّل في threads-log (expiresAt)، ويُولَّد رمز جديد يدوياً قبله.
 const items = await query(
   `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...60]{
     _id, title, excerpt, kind, section, breaking, "slug": slug.current, "pub": coalesce(publishedAt, _createdAt)

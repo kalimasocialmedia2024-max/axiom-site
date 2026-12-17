@@ -139,3 +139,4 @@ t('17/12: صيّاد الصور يطابق الحدث نفسه من منفذ آ�
   assert.ok(!hunt.photoOk('https://x.com/logo.png'));
   assert.ok(hunt.photoOk('https://www.alaraby.co.uk/sites/default/files/2026-12/GettyImages-1.jpg'));
 });
+t('17/12: صورة الصيّاد تُنسب إلى المنفذ لا إلى خلاصة التجميع', () => { assert.equal(hunt.creditFor('الصين في الصحافة العربية', 'https://media.elbalad.news/2026/x.jpg'), 'صدى البلد'); assert.equal(hunt.creditFor('النهار', 'https://www.annahar.com/x.webp'), 'النهار'); });

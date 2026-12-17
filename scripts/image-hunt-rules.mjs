@@ -28,3 +28,10 @@ export function bestMatch(title, pool, badHosts = []) {
   }
   return best;
 }
+
+// اعتماد الصورة باسم المنفذ الذي نشرها؛ خلاصات التجميع (مثل "الصين في الصحافة العربية") ليست منفذاً.
+const HOSTS = { 'elbalad.news': 'صدى البلد', 'arageek.com': 'أراجيك', 'youm7.com': 'اليوم السابع', 'shorouknews.com': 'الشروق', 'masrawy.com': 'مصراوي', 'almasryalyoum.com': 'المصري اليوم', 'ahram.org.eg': 'الأهرام', 'yaffaps.com': 'وكالة يافا', 'shams.tv': 'شمس', 'alaraby.co.uk': 'العربي الجديد', 'aawsat.com': 'الشرق الأوسط', 'srpcdigital.com': 'الشرق الأوسط', 'skynewsarabia.com': 'سكاي نيوز عربية', 'aljazeera.net': 'الجزيرة', 'annahar.com': 'النهار' };
+export function creditFor(source, url) {
+  if (source && !/الصحافة|Google|أخبار جوجل/i.test(source)) return source;
+  try { const h = new URL(url).hostname.replace(/^(www|media|cdn|static|i\d?)\./, ''); const k = Object.keys(HOSTS).find((d) => h === d || h.endsWith('.' + d)); return k ? HOSTS[k] : h; } catch { return source || ''; }
+}

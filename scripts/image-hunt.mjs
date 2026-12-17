@@ -2,7 +2,7 @@
 // (بلا صورة، أو صورة مصدره من نطاق مستبعد) يأخذ صورة الحدث نفسه من منفذ آخر نقله، من الأخبار الواردة في آخر 36 ساعة.
 // لا يمسّ ما عدّله فريق التحرير. DRY_RUN=1 يطبع فقط.
 import { query, mutate, key } from './lib.mjs';
-import { bestMatch, photoOk } from './image-hunt-rules.mjs';
+import { bestMatch, photoOk, creditFor } from './image-hunt-rules.mjs';
 
 const DRY = process.env.DRY_RUN === '1';
 const { SANITY_PROJECT_ID: P, SANITY_DATASET: D, SANITY_WRITE_TOKEN: TOK } = process.env;
@@ -33,9 +33,9 @@ for (const a of need) {
     if (!doc?._id) throw new Error('رفع الصورة فشل');
     if ((doc.metadata?.dimensions?.width || 0) < 500) throw new Error(`عرض ${doc.metadata?.dimensions?.width}`);
     await mutate([
-      { patch: { id: a._id, set: { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: doc._id }, credit: m.source } } } },
+      { patch: { id: a._id, set: { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: doc._id }, credit: creditFor(m.source, m.feedImage) } } } },
       { patch: { id: a._id, setIfMissing: { history: [] } } },
-      { patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key() + key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: new Date().toISOString(), note: `صورة الحدث نفسه من ${m.source}` }] } } },
+      { patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key() + key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: new Date().toISOString(), note: `صورة الحدث نفسه من ${creditFor(m.source, m.feedImage)}: ${m.title.slice(0, 80)}` }] } } },
     ]);
     done++;
   } catch (e) { console.error(`  ${a._id}: ${e.message}`); }

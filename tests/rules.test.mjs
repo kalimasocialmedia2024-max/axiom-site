@@ -120,3 +120,8 @@ t('16/12: فقرة البطاقة تُقطع عند آخر جملة كاملة،
 });
 
 console.log(`\nنجحت ${n} قاعدة.`);
+
+t('17/12: مدقّق الالتزام يسجّل الشعار وصورة ويكيميديا العامّة على خبر المحرّر', () => {
+  const r = checkDesk('regional', [run], [{ title: 'الصين تحتجّ', section: 'regional', credit: 'ويكيميديا كومنز / X', url: '/news/x/' }, { title: 'وكالة الطاقة', section: 'economy', credit: 'شعار وكالة الطاقة الدولية', url: '/news/y/' }]);
+  assert.equal(r.violations.filter((v) => v.kind === 'generic-image').length, 2);
+});

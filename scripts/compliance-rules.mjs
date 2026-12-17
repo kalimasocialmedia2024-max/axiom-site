@@ -26,6 +26,9 @@ export function checkDesk(desk, runs, stories, now = Date.now()) {
   if (d.sections) for (const s of stories) if (!d.sections.includes(s.section)) v.push({ kind: 'out-of-scope', url: s.url, detail: `نُشر في قسم ${s.section} وهو خارج نطاق ${d.name}` });
   for (const s of stories) if (badOpening(s.lead)) v.push({ kind: 'bad-opening', url: s.url, detail: `الخبر يبدأ بـ«${String(s.lead).split(/\s+/).slice(0, 4).join(' ')}…» لا بالواقعة` });
   const stand = stories.filter((s) => STAND.includes(s.credit)).length;
+  // 17/12/2026 (الناشر: لا صور لا تنتمي إلى الخبر): شعار أو صورة معلم/مدينة من ويكيميديا أو صورة القسم الاحتياطية.
+  const generic = stories.filter((s) => /^(شعار|ويكيميديا)/.test((s.credit || '').trim()) || /^fallback-/i.test(s.file || ''));
+  for (const s of generic.slice(0, 5)) v.push({ kind: 'generic-image', detail: `${s.title}: صورة عامّة (${s.credit || s.file}) لا تنتمي إلى الخبر؛ ممنوعة المعالم والشعارات والمباني العامّة`, url: s.url });
   if (stories.length >= 4 && stand / stories.length > 0.5) v.push({ kind: 'stand-in-heavy', detail: `${stand} من ${stories.length} بصورة بديلة: صورة المصدر أوّلاً` });
   return { desk, name: d.name, lastRun: last?.at || null, runs24: runs.filter((r) => now - Date.parse(r.at) < 24 * 3600e3).length, published24: stories.length, standIns: stand, violations: v };
 }

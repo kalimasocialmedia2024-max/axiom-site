@@ -206,3 +206,7 @@ t('17/12: لا خبر دون صورة تطابق مضمونه: لا "نشر بل
   assert.ok(!/publish WITHOUT image/i.test(m) && m.includes('NO story is published without an image that matches it'));
   for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) assert.ok(readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8').includes('never published without one'), d);
 });
+t('17/12: الخبر المنشور يُصلَح في مكانه ولا يُسحب بسبب الصورة', () => {
+  const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  assert.ok(!m.includes('if it finds none, unpublish_documents') && m.includes('NEVER unpublish it'));
+});

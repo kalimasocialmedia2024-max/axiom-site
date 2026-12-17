@@ -189,5 +189,5 @@ t('17/12: فحص السلامة يترك review وheld ويعيد الإرسال
   const n = readFileSync(new URL('../editors/night.md', import.meta.url), 'utf8'); assert.ok(n.includes('SEND, never publish')); assert.ok(n.includes('workflow:"review"'));
 });
 t('17/12: سجلّ الخبر عند الإرسال يقول "review" لا "published"', () => {
-  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('status:"published"'), d); assert.ok(s.includes('status:"review",by:"هيئة التحرير"'), d); }
+  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other', 'night']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('status:"published"') && !s.includes('sent-for-review'), d); assert.ok(s.includes('status:"review",by:"هيئة التحرير"'), d); }
 });

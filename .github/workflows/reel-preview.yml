@@ -17,7 +17,16 @@ jobs:
         with:
           node-version: 22
       - run: sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: node scripts/reel-roundup.mjs
+        if: ${{ inputs.slug == '' }}
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - run: node scripts/reel.mjs
+        if: ${{ inputs.slug != '' }}
         env:
           SLUG: ${{ inputs.slug }}
           SANITY_PROJECT_ID: 9rw3viyf
@@ -27,7 +36,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # المعاينة في فرع previews لا يُنشر شيء منها
       - run: |
-          mkdir -p /tmp/p && mv reel-*.mp4 /tmp/p/
+          mkdir -p /tmp/p && mv *.mp4 /tmp/p/
           git config user.name "axiom-bot" && git config user.email "bot@axiomplusmedia.com"
-          git checkout --orphan previews && git rm -rfq . && cp /tmp/p/*.mp4 . && git add reel-*.mp4
+          git checkout --orphan previews && git rm -rfq . && cp /tmp/p/*.mp4 . && git add *.mp4
           git commit -qm "Reel previews" && git push -fq origin previews

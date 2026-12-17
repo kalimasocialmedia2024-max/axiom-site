@@ -148,3 +148,19 @@ t('17/12: راصد العواجل يحتاج 3 مصادر موثوقة للحد�
   assert.equal(brk.clusters(it.slice(0, 2)).length, 0);
   assert.equal(brk.clusters([{ _id: 1, title: 'سهم إنفيديا يقفز 10%', source: 'أ' }, { _id: 2, title: 'سهم إنفيديا يقفز 10% اليوم', source: 'ب' }, { _id: 3, title: 'سهم إنفيديا يقفز 10% في التداول', source: 'ج' }]).length, 0);
 });
+const tri = await import('../scripts/triage-rules.mjs');
+const gate = await import('../scripts/gate-rules.mjs');
+t('17/12: الطابور المفروز يجمع الحدث الواحد في بطاقة، ويحذف المنشور، ويوزّع على المكاتب', () => {
+  const now = Date.now(), at = new Date(now - 20 * 60e3).toISOString();
+  const inc = [{ _id: 'a', title: 'غارة إسرائيلية على جنوب لبنان تقتل شخصين', source: 'النهار', _createdAt: at, hasText: true }, { _id: 'b', title: 'مقتل شخصين في غارة إسرائيلية على جنوب لبنان', source: 'الأناضول', _createdAt: at }, { _id: 'c', title: 'الحوثيون يطلقون مسيّرتين باتجاه الرياض', source: 'عكاظ', _createdAt: at }, { _id: 'd', title: 'سهم إنفيديا يقفز', source: 'CNBC عربية', section: 'economy', _createdAt: at }];
+  const q = tri.buildQueues(inc, [], now);
+  assert.equal(q['lebanon-1'].length, 1); assert.deepEqual(q['lebanon-1'][0].ids, ['a', 'b']); assert.equal(q['lebanon-2'].length, 1); assert.equal(q.other.length, 1);
+  assert.equal(tri.buildQueues(inc, [{ title: 'غارة إسرائيلية تقتل شخصين في جنوب لبنان' }], now)['lebanon-1'].length, 0);
+});
+t('17/12: البوّابة تلتقط صورة القسم والافتتاحية الممنوعة والتكرار، وتمرّر الخبر السليم', () => {
+  const ok = { _id: 'x', title: 'الجيش اللبناني ينتشر في بلدة حدودية بعد انسحاب إسرائيلي', desk: 'lebanon-1', section: 'local', ref: 'image-1', file: 'army.jpg', w: 1200, credit: 'النهار', lead: 'انتشر الجيش اللبناني صباح اليوم في بلدة حدودية بعد انسحاب القوّات الإسرائيلية منها، وفق بيان للجيش.', excerpt: 'م', tagsN: 2 };
+  assert.deepEqual(gate.gateReasons(ok), []);
+  assert.ok(gate.gateReasons({ ...ok, file: 'fallback-regional.jpg' }).includes('صورة القسم العامّة'));
+  assert.ok(gate.gateReasons({ ...ok, lead: 'في ظلّ التوتّر المتصاعد على الحدود الجنوبية، انتشر الجيش اللبناني في بلدة حدودية.' }).includes('افتتاحية ممنوعة'));
+  assert.ok(gate.gateReasons(ok, [{ _id: 'y', title: 'الجيش اللبناني ينتشر في بلدة حدودية بعد انسحاب إسرائيلي منها' }]).some((r) => r.startsWith('مكرّر')));
+});

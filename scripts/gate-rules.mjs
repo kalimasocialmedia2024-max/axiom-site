@@ -1,0 +1,27 @@
+// بوّابة ما قبل النشر (17/12/2026، الناشر: "الأخطاء ومعالجتها تكون في غرفة التحرير لا تظهر على الموقع"، و"ليس على حساب سرعة النشر").
+// تبدأ في وضع المراقبة: تسجّل ما كانت ستوقفه دون أن توقف شيئاً.
+import { badOpening, sameEvent } from './compliance-rules.mjs';
+import { photoOk } from './image-hunt-rules.mjs';
+import { deskOf } from './triage-rules.mjs';
+
+export function gateReasons(a, recent = [], badHosts = []) {
+  const r = [];
+  const file = a.file || '', credit = (a.credit || '').trim();
+  if (!a.ref && !photoOk(a.feedImage, badHosts)) r.push('بلا صورة');
+  if (/^fallback-/i.test(file)) r.push('صورة القسم العامّة');
+  if (/^(ويكيميديا|wikimedia)/i.test(credit) && !a.curated) r.push('صورة ويكيميديا عامّة');
+  if (/\.svg$/i.test(file) || /(^|[-_ ])logo([-_. ]|$)/i.test(file)) r.push('شعار مسطّح');
+  if (a.ref && a.w && a.w < 500) r.push(`صورة صغيرة (${a.w}px)`);
+  if (!a.ref && a.feedImage && !photoOk(a.feedImage, badHosts)) r.push('صورة مصدر من موقع مستبعد');
+  if (badOpening(a.lead)) r.push('افتتاحية ممنوعة');
+  if (!a.lead || a.lead.length < 60) r.push('جملة أولى ناقصة');
+  if (!a.excerpt) r.push('بلا موجز');
+  if (!a.tagsN) r.push('بلا وسوم');
+  const dup = recent.find((p) => p._id !== a._id && sameEvent(a.title, p.title));
+  if (dup) r.push(`مكرّر: «${dup.title.slice(0, 60)}»`);
+  if (a.desk && a.desk !== 'other' && ['lebanon-1', 'lebanon-2', 'regional'].includes(a.desk) && a.section !== 'economy') {
+    const d = deskOf({ title: a.title, section: a.section });
+    if (d !== a.desk && d !== 'regional') r.push(`خارج نطاق المكتب (${d})`);
+  }
+  return r;
+}

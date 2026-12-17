@@ -1,0 +1,37 @@
+// فرز الطابور (17/12/2026، الناشر: "المحرّر تصله كمية أخبار في الطابور فيضيع بينها").
+// قبل أن يفتح المحرّر الطابور: نجمع الأخبار التي تروي الحدث نفسه في بطاقة واحدة، ونحذف ما نشرناه،
+// ونوزّع على المكاتب، ونرتّب بالأهمّية. فيرى المحرّر 15 حدثاً مرتّباً بدل 120 خبراً متكرّراً.
+import { sameStory } from './image-hunt-rules.mjs';
+import { isBig, NOT_NEWS } from './breaking-rules.mjs';
+
+const R = (s) => new RegExp(s);
+export const SCOPE = [
+  ['lebanon-1', R('لبنان|اللبناني|بيروت|حزب الله|الجنوب اللبناني|اليونيفيل|سوري|دمشق|حلب|حمص|إدلب|السويداء|الأردن|الأردني|عمّان|العراق|العراقي|بغداد|البصرة|أربيل|كردستان|فلسطين|الفلسطيني|غزة|غزّة|الضفة|القدس|حماس|رام الله|جنين|الأونروا')],
+  ['lebanon-2', R('السعودي|الرياض|جدة|الإمارات|الإماراتي|أبوظبي|دبي|قطر|القطري|الدوحة|الكويت|البحرين|سلطنة عمان|العُماني|العماني|مسقط|اليمن|اليمني|الحوثي|صنعاء|عدن|تعز|مأرب|حضرموت|البحر الأحمر|مصر|المصري|القاهرة|السيسي|السودان|السوداني|الخرطوم|الدعم السريع|الخليج')],
+  ['regional', R('.')],
+];
+const AXIS = [
+  [5, R('لبنان|اللبناني|بيروت|حزب الله|اليونيفيل')],
+  [4, R('اليمن|الحوثي|صنعاء|السعودي|الرياض|إيران|الإيراني|طهران|هرمز|الخليج|الإمارات|قطر|الكويت|البحرين|عمان')],
+  [3, R('واشنطن|ترامب|الأميركي|الأمريكي|الولايات المتحدة|البنتاغون|الصين|الصيني|بكين|شي جين|مصر|المصري|القاهرة')],
+];
+export const deskOf = (a) => (['economy', 'health', 'sports', 'variety'].includes(a.section) ? 'other' : SCOPE.find(([, re]) => re.test(a.title || ''))[0]);
+export const axisWeight = (t) => (AXIS.find(([, re]) => re.test(t || '')) || [2])[0];
+
+export function buildQueues(incoming, published, now = Date.now(), size = 15) {
+  const pool = incoming.filter((a) => a.title && !NOT_NEWS.test(a.source || '') && !published.some((p) => sameStory(a.title, p.title)));
+  const used = new Set(), cards = [];
+  for (const a of pool) {
+    if (used.has(a._id)) continue;
+    const group = pool.filter((b) => b._id === a._id || (!used.has(b._id) && sameStory(a.title, b.title)));
+    group.forEach((g) => used.add(g._id));
+    const best = [...group].sort((x, y) => (y.hasText ? 1 : 0) - (x.hasText ? 1 : 0) || (y.hasImage ? 1 : 0) - (x.hasImage ? 1 : 0))[0];
+    const sources = [...new Set(group.map((g) => g.source))];
+    const ageMin = (now - Math.max(...group.map((g) => Date.parse(g._createdAt)))) / 60e3;
+    const score = axisWeight(best.title) + Math.min(sources.length, 5) + (isBig(best.title) ? 2 : 0) + (best.hasText ? 1 : 0) + (ageMin < 60 ? 1 : 0);
+    cards.push({ desk: deskOf(best), title: best.title, ids: [best._id, ...group.filter((g) => g._id !== best._id).map((g) => g._id)].slice(0, 6), sources: sources.slice(0, 6), n: sources.length, score, hasText: !!best.hasText, hasImage: !!best.hasImage });
+  }
+  const out = {};
+  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) out[d] = cards.filter((c) => c.desk === d).sort((x, y) => y.score - x.score).slice(0, size);
+  return out;
+}

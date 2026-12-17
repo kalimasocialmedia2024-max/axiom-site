@@ -28,13 +28,6 @@ jobs:
           SANITY_PROJECT_ID: 9rw3viyf
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
-      - name: البوّابة قبل النشر (وضع المراقبة)
-        run: node scripts/gate-shadow.mjs
-        continue-on-error: true
-        env:
-          SANITY_PROJECT_ID: 9rw3viyf
-          SANITY_DATASET: production
-          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
       - name: راصد العواجل (3 مصادر خلال ساعة)
         run: node scripts/breaking-watch.mjs
         continue-on-error: true

@@ -4,7 +4,6 @@ export const DESKS = {
   'lebanon-2': { name: 'محرّر الخليج ومصر', every: 2, sections: ['regional', 'economy'] }, // 17/12: القرارات الاقتصادية للدولة في مصر والخليج من نطاقه      // 16/12: نشر خبراً لبنانياً (نفايات بيروت) وهو خارج نطاقه
   regional: { name: 'محرّر العالم والمغرب العربي', every: 1, sections: ['regional', 'world-press'] },
   other: { name: 'محرّر الأقسام', every: 1, sections: ['economy', 'health', 'sports', 'variety'] },
-  photo: { name: 'محرّر الصور', every: 1, sections: null },
 };
 const STAND = ['صورة تعبيرية', 'صورة توضيحية', 'صورة أرشيفية'];
 const norm = (t) => String(t || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/[^ء-يa-z0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 2);

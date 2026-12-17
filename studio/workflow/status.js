@@ -14,6 +14,8 @@ export const STATUS_LIST = [
   { title: 'بانتظار المحرّر', value: 'submitted' },
   { title: 'أُعيدت إلى الكاتب', value: 'returned' },
   { title: 'بانتظار رئيس التحرير', value: 'edited' },
+  { title: 'خبر بانتظار البوّابة (لا يظهر)', value: 'review' },
+  { title: 'خبر محجوز لمدير التحرير (لا يظهر)', value: 'held' },
   { title: 'منشورة', value: 'published' },
 ];
 

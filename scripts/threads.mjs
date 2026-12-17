@@ -34,7 +34,7 @@ const set = {};
 // 17/12/2026: التجديد عبر refresh_access_token يعيد رمزاً جديداً لا يمكن حفظه آلياً في أسرار GitHub،
 // فلا يُجدَّد الرمز هنا. تاريخ انتهاء الرمز الحالي مسجّل في threads-log (expiresAt)، ويُولَّد رمز جديد يدوياً قبله.
 const items = await query(
-  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...60]{
+  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current) && !(workflow in ["review", "held"])] | order(coalesce(publishedAt, _createdAt) desc)[0...60]{
     _id, title, excerpt, kind, section, breaking, "slug": slug.current, "pub": coalesce(publishedAt, _createdAt)
   }`
 );

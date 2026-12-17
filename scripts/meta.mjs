@@ -39,7 +39,7 @@ console.log(`الصفحة: ${page.name}${igId ? ' + إنستغرام' : ' (بل�
 
 const log = await query(`*[_id == "meta-log"][0]{ ids, lastRun, igDay, igN, igBlockedUntil }`);
 const items = await query(
-  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
+  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current) && !(workflow in ["review", "held"])] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, tags, "slug": slug.current,
     "lead": array::join(body[_type == "block"][0].children[].text, ""),
     "pub": coalesce(publishedAt, _createdAt), "credit": mainImage.credit, "hasImg": defined(mainImage.asset),

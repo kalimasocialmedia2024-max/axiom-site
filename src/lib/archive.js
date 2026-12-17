@@ -14,7 +14,7 @@ const imgName = (u) => u.split('/').pop().split('?')[0].replace(/\.[a-z0-9]+$/i,
 
 // شرط الخبر القابل للأرشفة: خبر منقول (kind news) غير بارز، أقدم من 60 يوماً.
 export const candidateFilter = (cut) =>
-  `_type == "article" && kind == "news" && section != "asrar" && featured != true && defined(slug.current) && !(_id in path("drafts.**")) && coalesce(publishedAt, _createdAt) < "${cut}"`;
+  `_type == "article" && kind == "news" && section != "asrar" && featured != true && defined(slug.current) && !(workflow in ["review", "held"]) && !(_id in path("drafts.**")) && coalesce(publishedAt, _createdAt) < "${cut}"`;
 
 export async function getArchived(env, slug) {
   const o = env?.ARCHIVE ? await env.ARCHIVE.get(newsKey(slug)) : null;

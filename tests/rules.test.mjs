@@ -176,3 +176,8 @@ t('17/12: لقطات الفيديو المكتوب عليها (فرانس 24: AR
   for (const u of ['https://s.france24.com/media/display/x/w:1280/p:16x9/miniature-Tebboune.jpg', 'https://s.france24.com/media/display/x/w:1024/p:16x9/AR-20261217-115830-121340-CS-01.jpg', 'https://s.france24.com/media/display/x/w:1280/p:16x9/capture-1da8532f.jpg']) assert.ok(!hunt.photoOk(u), u);
   assert.ok(hunt.photoOk('https://s.france24.com/media/display/x/w:1280/p:16x9/7ebec5634f325b288892cd05cf0100f49b68911e.jpg'));
 });
+t('17/12: أخبار المراجعة والمحجوزة لا تظهر للقرّاء ولا على المنصّات، والمحرّرون يرسلون للمراجعة', () => {
+  for (const f of ['../src/lib/sanity.js', '../scripts/meta.mjs', '../scripts/telegram.mjs', '../scripts/threads.mjs']) assert.match(readFileSync(new URL(f, import.meta.url), 'utf8'), /!\(workflow in \["review", "held"\]\)/, f);
+  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('workflow:"published"'), d); assert.ok(s.includes('workflow:"review"'), d); }
+  const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'); assert.match(g, /kind=="news" && defined\(publishedBy\) && workflow=="review"/);
+});

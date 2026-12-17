@@ -105,6 +105,7 @@ export const article = defineType({
     defineField({ name: 'tags', title: 'الوسوم', type: 'array', of: [{ type: 'string' }], components: { input: TagsInput }, group: ['content', 'publish'] }),
     defineField({ name: 'breaking', title: 'عاجل', type: 'boolean', group: 'publish', initialValue: false, hidden: only('news') }),
     defineField({ name: 'featured', title: 'في واجهة الصفحة الرئيسية', type: 'boolean', group: 'publish', initialValue: false }),
+    defineField({ name: 'gate', title: 'قرار البوّابة', type: 'object', group: 'publish', readOnly: true, hidden: ({ document }) => !document?.gate, fields: [{ name: 'at', type: 'string', title: 'الوقت' }, { name: 'reasons', type: 'array', of: [{ type: 'string' }], title: 'أسباب الحجز' }] }),
     defineField({ name: 'publishedBy', title: 'المحرّر المناوب الذي نشره', type: 'string', group: 'publish', readOnly: true, hidden: ({ document }) => !document?.publishedBy }),
     defineField({ name: 'readingMinutes', title: 'مدّة القراءة بالدقائق (اختياريّ، تُحسب تلقائياً)', type: 'number', group: 'publish' }),
 

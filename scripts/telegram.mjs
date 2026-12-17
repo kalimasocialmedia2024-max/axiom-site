@@ -19,7 +19,7 @@ const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 
 const log = await query(`*[_id == "telegram-log"][0]{ ids, lastRun }`);
 const items = await query(
-  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
+  `*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current) && !(workflow in ["review", "held"])] | order(coalesce(publishedAt, _createdAt) desc)[0...80]{
     _id, title, excerpt, kind, section, breaking, featured, tags, "slug": slug.current,
     "pub": coalesce(publishedAt, _createdAt), "credit": mainImage.credit, "hasImg": defined(mainImage.asset),
     "checked": count(history[status == "image-checked"]) > 0,

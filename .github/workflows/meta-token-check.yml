@@ -1,0 +1,13 @@
+name: فحص رمز ميتا
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/meta-token-check.mjs
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}

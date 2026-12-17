@@ -191,3 +191,11 @@ t('17/12: فحص السلامة يترك review وheld ويعيد الإرسال
 t('17/12: سجلّ الخبر عند الإرسال يقول "review" لا "published"', () => {
   for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other', 'night']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('status:"published"') && !s.includes('sent-for-review'), d); assert.ok(s.includes('status:"review",by:"هيئة التحرير"'), d); }
 });
+t('17/12: لا بقايا قوالب تظهر نصّاً في شريط العاجل (الأقواس فوق الصورة الرئيسية)', () => {
+  const b = readFileSync(new URL('../src/components/Breaking.astro', import.meta.url), 'utf8');
+  const markup = b.split('---')[2].split('<script>')[0];
+  assert.ok(!/\n\)\)\}\s*$/.test(markup) && !/<\/div>\s*\n\)\}\s*\n\s+<\/span>/.test(markup));
+  const opens = (markup.match(/\{/g) || []).length, closes = (markup.match(/\}/g) || []).length;
+  assert.equal(opens, closes);
+});
+

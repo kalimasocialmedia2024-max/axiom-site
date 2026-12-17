@@ -278,3 +278,9 @@ t('17/12: الخبر المنشور يُصلَح في مكانه ولا يُسح
     assert.ok(sa.includes("insert: { after: 'noHotlinkDomains[-1]'") && !sa.includes("insert: { after: 'excludedImageDomains[-1]'"));
   });
 }
+t('17/12: مدير التحرير يتابع الآلية: البوّابة حيّة، لا نشر دون البوّابة، وصور المنشور غير المصلَحة', () => {
+  const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  assert.ok(m.includes('STEP 2b. THE MACHINE UNDER THE NEWSROOM') && m.includes('*[_id=="live-image-fix"][0]{at,unresolved}') && m.includes('GATE ALIVE') && m.includes('NO BYPASS'));
+  const b = m.split('STEP 2b.')[1].split('STEP 3.')[0];
+  assert.ok(!/unpublish_documents/.test(b) && b.includes('NEVER unpublish'));
+});

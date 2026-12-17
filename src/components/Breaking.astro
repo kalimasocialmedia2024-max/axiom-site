@@ -1,31 +1,38 @@
 ---
-// الشريط: الأخبار المعلَّمة "عاجل" خلال ساعتين فقط، وإلّا آخر العناوين المنشورة.
+// 17/12/2026 (الناشر): خانتان. "عاجل" فوق، تظهر فقط حين يوجد عاجل (أخبارنا المعلَّمة عاجلاً خلال ساعتين،
+// أو ما رصده راصد العواجل من 3 مصادر خلال ساعة ويبقى ساعتين، أو نصّ يدويّ)؛ و"آخر الأخبار" تحتها دائماً.
 import { getData } from '../lib/sanity.js';
 import { articleUrl } from '../lib/config.js';
 const data = await getData();
-const dayAgo = Date.now() - 2 * 3600 * 1000;
-const urgent = data.articles.filter((a) => a.breaking && (data.sample || Date.parse(a.publishedAt) > dayAgo)).slice(0, 6);
+const twoH = Date.now() - 2 * 3600 * 1000;
+const ours = data.articles.filter((a) => a.breaking && (data.sample || Date.parse(a.publishedAt) > twoH)).slice(0, 4);
+const watch = (data.watch || []).filter((w) => Date.parse(w.at) > twoH && !ours.some((a) => a.slug === w.slug));
 const manual = data.settings.breakingText;
-const isUrgent = urgent.length > 0 || Boolean(manual);
-const items = isUrgent ? urgent : data.articles.filter((a) => a.kind === 'news').slice(0, 10);
+const urgent = [
+  ...(manual ? [{ text: manual }] : []),
+  ...ours.map((a) => ({ text: a.title, href: articleUrl(a) })),
+  ...watch.map((w) => ({ text: w.slug ? w.title : `${w.title} (${w.source})`, href: w.slug ? articleUrl({ kind: w.kind || 'news', slug: w.slug }) : null })),
+].slice(0, 5);
+const latest = data.articles.filter((a) => a.kind === 'news').slice(0, 10).map((a) => ({ text: a.title, href: articleUrl(a) }));
 const s = data.settings;
 const showMarkets = (s.markets || []).length || (s.matches || []).length;
-// سرعة ثابتة مهما تغيّر عدد العناوين أو طولها: المدّة تُحسب من طول النصّ كلّه
-// (نحو 0.09 ثانية لكلّ حرف، أي قرابة 80 بكسلاً في الثانية)، لا من عدد العناوين.
-const chars = [manual || '', ...items.map((a) => a.title || '')].join('').length + (items.length + (manual ? 1 : 0)) * 6;
-const tickDur = Math.max(5, Math.round(chars * 0.09));
+const strips = [
+  ...(urgent.length ? [{ label: 'عاجل', cls: '', items: urgent }] : []),
+  ...(latest.length ? [{ label: 'آخر الأخبار', cls: ' latest', items: latest }] : []),
+];
+const dur = (items) => Math.max(5, Math.round((items.map((i) => i.text).join('').length + items.length * 6) * 0.09));
 ---
-{(items.length > 0 || manual) && (
-  <div class={`strip breaking${isUrgent ? '' : ' latest'}`} role="region" aria-label={isUrgent ? 'عاجل' : 'آخر الأخبار'}>
+{strips.map((st) => (
+  <div class={`strip breaking${st.cls}`} role="region" aria-label={st.label}>
     <div class="wrap">
-      <span class="badge">{isUrgent ? 'عاجل' : 'آخر الأخبار'}</span>
+      <span class="badge">{st.label}</span>
       <div class="ticker">
-        <div class="ticker-track" style={`--tick-dur:${tickDur}s`}>
+        <div class="ticker-track" style={`--tick-dur:${dur(st.items)}s`}>
           {[0, 1].map((k) => (
             <span class="tick-group" aria-hidden={k === 1 ? 'true' : undefined}>
-              {[...(manual ? [{ manual }] : []), ...items].map((a) => (
+              {st.items.map((it) => (
                 <>
-                  {a.manual ? <span>{a.manual}</span> : <a href={articleUrl(a)} tabindex={k === 1 ? '-1' : undefined}>{a.title}</a>}
+                  {it.href ? <a href={it.href} tabindex={k === 1 ? '-1' : undefined}>{it.text}</a> : <span>{it.text}</span>}
                   <img class="tick-sep" src="/brand/icon-red.png" alt="" aria-hidden="true">
                 </>
               ))}
@@ -35,7 +42,8 @@ const tickDur = Math.max(5, Math.round(chars * 0.09));
       </div>
     </div>
   </div>
-  <script>
+))}
+<script>
     // 17/12/2026: حين يكون العنوان واحداً أو قصيراً كانت نسختان لا تملآن عرض الشريط، فيظهر فراغ ويقفز النصّ.
     // نكرّر المجموعة حتى تملأ ضعف العرض، ونحرّك المسار بعرض مجموعة واحدة بالضبط، بسرعة ثابتة (نحو 70 بكسلاً في الثانية).
     const fit = () => {
@@ -60,8 +68,7 @@ const tickDur = Math.max(5, Math.round(chars * 0.09));
     };
     if (document.fonts?.ready) document.fonts.ready.then(fit); else fit();
     let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 200); });
-  </script>
-)}
+</script>
 {showMarkets ? (
   <div class="strip markets">
     <div class="wrap">

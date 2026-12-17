@@ -61,6 +61,7 @@ const ALL = `{
   "programs": *[_type == "program" && defined(slug.current)] | order(order asc) { title, "slug": slug.current, description, schedule, "cover": cover.asset->url },
   "pages": *[_type == "page" && defined(slug.current)] { title, "slug": slug.current, body },
   "exDom": *[_id == "image-library"][0].excludedImageDomains,
+  "watch": *[_id == "breaking-watch"][0].items[]{ title, source, at, slug, kind },
   "settings": *[_type == "siteSettings"][0] { breakingText, markets, matches, mostReadManual[]->{ title, "slug": slug.current, kind } }
 }`;
 
@@ -122,6 +123,7 @@ function normalize(d) {
     programs: d.programs || [],
     pages: d.pages || [],
     settings: d.settings || {},
+    watch: d.watch || [],
     sections: SECTIONS,
     sample: !sanityEnabled,
   };

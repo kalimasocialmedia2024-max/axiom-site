@@ -181,3 +181,6 @@ t('17/12: أخبار المراجعة والمحجوزة لا تظهر للقر�
   for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('workflow:"published"'), d); assert.ok(s.includes('workflow:"review"'), d); }
   const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'); assert.match(g, /kind=="news" && defined\(publishedBy\) && workflow=="review"/);
 });
+t('17/12: لا تعارض في تعليمات المحرّرين: لا "انشر" ولا workflow published', () => {
+  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('no review queue'), d); assert.ok(!s.includes('is not set to "published"'), d); }
+});

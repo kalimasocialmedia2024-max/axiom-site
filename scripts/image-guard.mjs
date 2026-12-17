@@ -67,9 +67,10 @@ for (const a of items) {
   // صورة صغيرة (أقلّ من 500) على خبر لم يعدّله الفريق: تُستبدل بصورة من المكتبة إن وُجد مدخل مطابق.
   const w = +((a.ref || '').match(/-(\d+)x\d+-/) || [])[1] || 0;
   if (!a.team && !standin && w && w < 500) { const l = findLib(a.title, a.section); if (l?.team?.length) fromLib.push({ a, lib: l }); continue; }
-  // 17/12/2026 (الناشر: "صور لا تنتمي إلى الخبر"): شعار، أو صورة ويكيميديا من المكتبة (معلم أو مبنى عامّ أو مدينة)،
+  // 17/12/2026 (الناشر: "صور لا تنتمي إلى الخبر"): صورة ويكيميديا. (الشعار مسموح بقرار الناشر: "وكالة الطاقة الدولية: شعارها").
+  // صورة ويكيميديا من المكتبة (معلم أو مبنى عامّ أو مدينة)،
   // على خبر لم يعدّله الفريق: تُزال، فيظهر الخبر بصورة مصدره إن كانت مقبولة، وإلّا ببطاقة AXIOM+.
-  if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && (/^(شعار|ويكيميديا|wikimedia)/i.test((a.credit || '').trim()) || /-svg$/.test(a.ref || '') || FALLBACK_REFS.includes(a.ref))) { generic.push(a); continue; }
+  if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && (/^(ويكيميديا|wikimedia)/i.test((a.credit || '').trim()) || FALLBACK_REFS.includes(a.ref))) { generic.push(a); continue; }
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }

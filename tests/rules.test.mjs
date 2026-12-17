@@ -56,7 +56,7 @@ t('16/12: صورة المشاركة (og:image) رابط كامل دائماً ح
 
 // قواعد في الشيفرة نفسها (حارس الصور وغرفة التحرير):
 const guard = readFileSync(new URL('../scripts/image-guard.mjs', import.meta.url), 'utf8');
-t('17/12: الحارس لا يضع من المكتبة إلّا صور الفريق، ويزيل الشعارات وصور ويكيميديا', () => { assert.match(guard, /const pool = lib\.team;/); assert.match(guard, /شعار\|ويكيميديا\|wikimedia/); assert.doesNotMatch(guard, /lib\.wide\?\.length \?/); });
+t('17/12: الحارس لا يضع من المكتبة إلّا صور الفريق، ويزيل الشعارات وصور ويكيميديا', () => { assert.match(guard, /const pool = lib\.team;/); assert.match(guard, /ويكيميديا\|wikimedia/); assert.doesNotMatch(guard, /\(شعار\|/); assert.doesNotMatch(guard, /lib\.wide\?\.length \?/); });
 t('16/12: الحارس يفحص اسم ملفّ صورة المصدر لا مسارها (العربي الجديد)', () => assert.match(guard, /BAD_URL\.test\(decodeURIComponent\(String\(u\)\.split/));
 t('15/12: الحارس لا يحذف الصورة التعبيرية (تبقى احتياطاً)؛ 17/12: يحذف الشعار وصور ويكيميديا وحدها', () => { assert.match(guard, /const muts = generic\.flatMap/); assert.doesNotMatch(guard, /restore\.(map|flatMap)/); });
 t('15/12: الحارس لا يقترب من أخبار عدّلها الفريق', () => assert.match(guard, /if \(a\.team \|\| !standin\) continue;/));
@@ -122,7 +122,7 @@ t('16/12: فقرة البطاقة تُقطع عند آخر جملة كاملة،
 console.log(`\nنجحت ${n} قاعدة.`);
 
 t('17/12: مدقّق الالتزام يسجّل الشعار وصورة ويكيميديا العامّة على خبر المحرّر', () => {
-  const r = checkDesk('regional', [run], [{ title: 'الصين تحتجّ', section: 'regional', credit: 'ويكيميديا كومنز / X', url: '/news/x/' }, { title: 'وكالة الطاقة', section: 'economy', credit: 'شعار وكالة الطاقة الدولية', url: '/news/y/' }]);
+  const r = checkDesk('regional', [run], [{ title: 'الصين تحتجّ', section: 'regional', credit: 'ويكيميديا كومنز / X', url: '/news/x/' }, { title: 'وكالة الطاقة', section: 'economy', file: 'fallback-economy.jpg', credit: 'صورة توضيحية', url: '/news/y/' }]);
   assert.equal(r.violations.filter((v) => v.kind === 'generic-image').length, 2);
 });
 t('17/12: لا شيء يضع صورة القسم العامّة على خبر بلا صورة', () => { const c = readFileSync(new URL('../scripts/cleanup-incoming.mjs', import.meta.url), 'utf8'); assert.doesNotMatch(c, /FALLBACK\[a\.section\]/); assert.match(guard, /FALLBACK_REFS\.includes\(a\.ref\)/); });

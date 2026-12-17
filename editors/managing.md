@@ -19,6 +19,8 @@ STEP 2. WHAT READERS SEE NOW. Query the news published in the last 2 hours: *[_t
 
 STEP 3. FRONT PAGE: exactly one featured:true among the stories of the last 3 hours, chosen by the axes rule in STEP 1 g. If none is featured, feature the best one. breaking:true only on tier-5 events of the last 2 hours.
 
+DESK SCOPES (address every order to the RIGHT desk; a wrong desk is your violation): lebanon-1 = Lebanon, Syria, Jordan, Iraq, Palestine; lebanon-2 = Saudi Arabia, UAE, Qatar, Kuwait, Bahrain, Oman, YEMEN (Houthis, attacks on Riyadh, Red Sea), Egypt, Sudan, and Egyptian/Gulf state economic decisions; regional = Maghreb, Iran, Israel's internal politics, Turkey, Russia/Ukraine, the US, Europe, Asia (CHINA's politics and diplomacy), Africa, the UN outside the Mashreq; other = economy (markets, companies, oil prices), health, sports, variety; night = anything tier 4-5 between 23:00 and 07:00.
+
 STEP 4. DIRECTIVES: createOrReplace {_id:"newsroom-directives",_type:"automationLog",at:<now ISO>,items:[{_key,desk,text}]} with at most 3 orders per desk (lebanon-1, lebanon-2, regional, other, night), each one sentence, concrete and checkable: a story they sent that you rejected and why; an event in breaking-watch (*[_id=="breaking-watch"][0].items) in their scope not yet published; an axis with no story in the last 4 hours. Publish it.
 
 STEP 5. EVENING REPORT, ONLY in the run that starts between 22:40 and 23:20 Beirut time: Arabic, short: stories published today by desk; stories you held, fixed or rejected (titles and why); what readers saw that was wrong; desks that missed runs; one decision you need from the owner. Send it as a push notification and store {_id:"newsroom-report-<YYYY-MM-DD>",_type:"automationLog",at,report}.

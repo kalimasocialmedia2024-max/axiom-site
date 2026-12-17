@@ -8,7 +8,7 @@ async function tashkeelOne(key, p) {
   let last = '';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let round = 0; round < 3; round++) {
-    for (const model of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest']) {
+    for (const model of ['gemini-2.5-pro', 'gemini-flash-latest', 'gemini-2.5-flash']) {
       let r;
       try {
         r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {

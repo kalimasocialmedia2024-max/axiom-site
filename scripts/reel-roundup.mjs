@@ -12,14 +12,18 @@ const run = promisify(execFile);
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const EL = process.env.ELEVENLABS_API_KEY, GK = process.env.GEMINI_API_KEY;
-const N = Number(process.env.ITEMS || 5);
+const N = Number(process.env.ITEMS || 4);
+import { AXES } from '../src/lib/config.js';
 
-// الأهمّ أوّلاً: العاجل والمميّز ثمّ الأحدث، من آخر 24 ساعة، خبر واحد لكلّ قسم أو محور قدر الإمكان، عنوان قصير.
-const pool = await query(`*[_type=="article" && kind=="news" && defined(mainImage.asset) && !(_id in path("drafts.**")) && publishedAt > $since] | order(breaking desc, featured desc, publishedAt desc)[0...40]{title, section, tags, kind, breaking, featured, "img": mainImage.asset->url}`, { since: new Date(Date.now() - 24 * 3600e3).toISOString() });
+// الاختيار بالسياسة التحريرية: لا موجز صحافة ولا رياضة ولا منوّعات؛ العاجل ثمّ المميّز ثمّ أخبار المحاور ثمّ لبنان والعربي.
+// خبر واحد لكلّ لسان (محور أو قسم)، من آخر 18 ساعة، وعنوان قصير. 4 أخبار ليبقى الريل نحو 30 ثانية.
+const pool = await query(`*[_type=="article" && kind=="news" && defined(mainImage.asset) && !(_id in path("drafts.**")) && publishedAt > $since && !(section in ["world-press","sports","variety","health"])] | order(publishedAt desc)[0...80]{title, section, tags, kind, breaking, featured, "img": mainImage.asset->url}`, { since: new Date(Date.now() - 18 * 3600e3).toISOString() });
+const axisOf = (a) => AXES.findIndex((x) => x.tags && (a.tags || []).some((t) => x.tags.includes(t)));
+const score = (a) => (a.breaking ? 100 : 0) + (a.featured ? 50 : 0) + (a.section === 'local' ? 30 : 0) + (axisOf(a) >= 0 ? 25 - axisOf(a) * 2 : 0) + (a.section === 'regional' ? 5 : 0);
 const seen = new Set(), items = [];
-for (const a of pool) {
+for (const a of pool.sort((x, y) => score(y) - score(x))) {
   const lab = cardLabel(a);
-  if (a.title.length > 90 || seen.has(lab)) continue;
+  if (a.title.length > 80 || /موجز|الصحافة/.test(a.title) || seen.has(lab)) continue;
   seen.add(lab); items.push({ ...a, lab });
   if (items.length >= N) break;
 }

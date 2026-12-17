@@ -29,7 +29,7 @@ const okFeed = (u) => {
 
 const items = await query(
   `*[_type=="article" && kind=="news" && !(_id in path("drafts.**")) && defined(mainImage.asset) && coalesce(publishedAt,_createdAt) > $since && !(slug.current match "israeli-press-*")] | order(coalesce(publishedAt,_createdAt) asc){
-    _id, title, section, feedImage, "pub": coalesce(publishedAt,_createdAt), "credit": mainImage.credit, "ref": mainImage.asset._ref,
+    _id, title, section, source, feedImage, "pub": coalesce(publishedAt,_createdAt), "credit": mainImage.credit, "ref": mainImage.asset._ref,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0 }`,
   { since }
 );
@@ -75,7 +75,7 @@ for (const a of items) {
   if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && ((/^(ويكيميديا|wikimedia)/i.test((a.credit || '').trim()) && !curated.has(a.ref)) || FALLBACK_REFS.includes(a.ref))) { generic.push(a); continue; }
   // 17/12/2026 (الناشر: "صورة بعلامة"): نسخة مرفوعة من صورة مصدرٍ موقعُه مستبعد (علامة مائية، مثل هسبريس) على خبر
   // لم يعدّله الفريق خلال 24 ساعة: تُزال، فيجد لها صيّاد الصور صورة الحدث من منفذ آخر.
-  if (!a.team && !standin && a.feedImage && !okFeed(a.feedImage) && !/^(صورة|ارشيف|أرشيف|شعار)/.test((a.credit || '').trim()) && Date.now() - Date.parse(a.pub) < 24 * 3600e3) { generic.push(a); continue; }
+  if (!a.team && !standin && a.feedImage && !okFeed(a.feedImage) && a.source && (a.credit || '').trim() === a.source.trim() && Date.now() - Date.parse(a.pub) < 24 * 3600e3) { generic.push(a); continue; }
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }

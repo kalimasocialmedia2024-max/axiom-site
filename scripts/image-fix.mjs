@@ -5,9 +5,11 @@
 import { bestMatch, photoOk, creditFor } from './image-hunt-rules.mjs';
 import { libraryMatcher } from './library-match.mjs';
 
-const LIB_Q = `*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[(!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`;
+const LIB_Q = `*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, category, "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[!defined(logoOf) && (!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`;
 
-export async function imageFixer({ query, env, badHosts }) {
+// rejected: صور رفضها الناشر أو مدير التحرير (مرجع الأصل أو رابط الصورة) في *[_id=="live-image-fix"][0].rejected: لا تُستعمل أبداً.
+// dry: يعيد الصورة المقترحة (dryUrl) دون رفع شيء، للمراجعة.
+export async function imageFixer({ query, env, badHosts, rejected = [], dry = false }) {
   const since36 = new Date(Date.now() - 36 * 3600e3).toISOString();
   const since72 = new Date(Date.now() - 72 * 3600e3).toISOString();
   const [library, pool, used] = await Promise.all([
@@ -15,8 +17,10 @@ export async function imageFixer({ query, env, badHosts }) {
     query(`*[_type=="article" && _createdAt > $since36 && defined(feedImage)]{_id, title, source, feedImage}`, { since36 }),
     query(`*[_type=="article" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since72 && defined(mainImage.asset)].mainImage.asset._ref`, { since72 }),
   ]);
-  const findLib = libraryMatcher(library || []);
+  // صورة الفريق للشخص فقط (قاعدة الناشر): صور الأماكن والمؤسّسات والمواضيع لا تعبّر عن الحدث، وصورة الحدث نفسه أولى منها.
+  const findLib = libraryMatcher((library || []).filter((e) => e.category === 'person'));
   const usedSet = new Set(used || []);
+  const no = new Set(rejected || []);
 
   async function upload(url, id) {
     const img = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
@@ -35,15 +39,17 @@ export async function imageFixer({ query, env, badHosts }) {
   return async function fix(a) {
     // (1) صورة الفريق للاسم: تُفضَّل صورة لم تُستعمل في 72 ساعة.
     const e = findLib(a.title, a.section);
-    if (e?.team?.length) {
-      const r = e.team.find((x) => !usedSet.has(x)) || e.team[0];
+    const team = (e?.team || []).filter((x) => !no.has(x));
+    if (team.length) {
+      const r = team.find((x) => !usedSet.has(x)) || team[0];
       const credit = (e.credits || []).find((x) => x.r === r)?.c || `ارشيف - ${e.name}`;
       usedSet.add(r);
       return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: r }, credit }, ref: r, w: 500, credit, note: `صورة الفريق: ${e.name}` };
     }
     // (2) صورة الحدث نفسه من منفذ آخر نقله.
-    const m = bestMatch(a.title, (pool || []).filter((c) => c._id !== a._id), badHosts);
+    const m = bestMatch(a.title, (pool || []).filter((c) => c._id !== a._id && !no.has(c.feedImage)), badHosts);
     if (m && photoOk(m.feedImage, badHosts)) {
+      if (dry) { const credit = creditFor(m.source, m.feedImage); return { dryUrl: m.feedImage, credit, note: `صورة الحدث نفسه من ${credit}` }; }
       try {
         const { ref, w } = await upload(m.feedImage, a._id);
         const credit = creditFor(m.source, m.feedImage);

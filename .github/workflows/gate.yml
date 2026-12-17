@@ -9,7 +9,7 @@ concurrency:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +17,13 @@ jobs:
           node-version: 22
       - name: البوّابة
         run: node scripts/gate.mjs
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+      - name: صور الأخبار المنشورة (تُصلَح في مكانها)
+        if: always()
+        run: node scripts/live-image-fix.mjs
         env:
           SANITY_PROJECT_ID: 9rw3viyf
           SANITY_DATASET: production

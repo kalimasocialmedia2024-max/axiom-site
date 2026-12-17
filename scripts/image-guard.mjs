@@ -38,7 +38,7 @@ const items = await query(
 // المكتبة: تُنشأ مداخلها الأولى إن لم توجد (لا تُستبدل ما عدّله الفريق).
 const seed = JSON.parse(readFileSync(new URL('./library-seed.json', import.meta.url), 'utf8'));
 for (let i = 0; i < seed.length; i += 50) await mutate(seed.slice(i, i + 50).map((d) => ({ createIfNotExists: d })));
-const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, note, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref), "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[(!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`)) || [];
+const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, note, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref), "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[!defined(logoOf) && (!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`)) || [];
 const findLib = libraryMatcher(library);
 
 // صور الأقسام الاحتياطية القديمة (خريطة العالم وغيرها): لا تنتمي إلى أيّ خبر.

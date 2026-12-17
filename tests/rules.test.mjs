@@ -214,7 +214,7 @@ t('17/12: الخبر المنشور يُصلَح في مكانه ولا يُسح
   // البوّابة تُصلح الصورة قبل القرار: صورة الفريق من المكتبة أوّلاً، ولا شيء عامّ.
   const { libraryMatcher } = await import('../scripts/library-match.mjs');
   const { imageFixer } = await import('../scripts/image-fix.mjs');
-  const library = [{ _id: 'a1', name: 'نواف سلام', aliases: ['@سلام'], team: ['image-salam-800x600-jpg'], credits: [] }];
+  const library = [{ _id: 'a1', name: 'نواف سلام', category: 'person', aliases: ['@سلام'], team: ['image-salam-800x600-jpg'], credits: [] }];
   const responses = [library, [], ['image-other']];
   const q = async () => responses.shift();
   const fixer = await imageFixer({ query: q, env: {}, badHosts: [] });
@@ -226,5 +226,31 @@ t('17/12: الخبر المنشور يُصلَح في مكانه ولا يُسح
     assert.equal(typeof libraryMatcher(library), 'function');
     const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
     assert.match(g, /imageFixer/); assert.match(g, /if \(fixed\) muts\.push/);
+  });
+}
+{
+  // إصلاح صور المنشور في مكانه (17/12/2026، شرط الناشر: صورة تعبّر عن الخبر، بلا علامات مائية ولا شعارات).
+  const { imageFixer } = await import('../scripts/image-fix.mjs');
+  const { needsFix, START } = await import('../scripts/live-image-fix.mjs');
+  const pool = [{ _id: 'p1', title: 'بطريرك القدس للاتين يزور غزة قبيل عيد الميلاد', source: 'العربي الجديد', feedImage: 'https://www.alaraby.co.uk/files/GettyImages-2309652101.jpg' }];
+  // صورة مكان من المكتبة (غزة) لا تُستعمل: صورة الحدث نفسه أولى.
+  const library = [{ _id: 'g', name: 'غزة', category: 'place', aliases: [], team: ['image-gaza-800x600-jpg'], credits: [] }];
+  const mk = async (rejected = []) => { const r = [library, pool, []]; return imageFixer({ query: async () => r.shift(), env: {}, badHosts: ['aa.com.tr'], rejected, dry: true }); };
+  const story = { _id: 'x', title: 'بطريرك القدس للاتين يزور مخيماً للنازحين في غزة: الاحتياجات هائلة', section: 'regional' };
+  const got = await (await mk())(story);
+  const none = await (await mk([pool[0].feedImage]))(story);
+  t('17/12: المنشور بلا صورة يأخذ صورة الحدث نفسه لا صورة مكان، والمرفوض لا يُستعمل', () => {
+    assert.equal(got?.dryUrl, pool[0].feedImage);
+    assert.equal(none, null);
+  });
+  t('17/12: إصلاح المنشور: صورة المصدر الممنوعة تُلتقط، وخبر الفريق البشري لا يُمسّ، ولا شيء قبل 17/12', () => {
+    const aa = 'https://web-cdnprod.aa.com.tr/uploads/thumbs_b_c_cbb0.jpg';
+    assert.ok(needsFix({ feedImage: aa }, ['aa.com.tr']).length > 0);
+    assert.equal(needsFix({ feedImage: aa, team: true }, ['aa.com.tr']).length, 0);
+    assert.equal(needsFix({ feedImage: 'https://www.alquds.co.uk/wp-content/uploads/2026/12/10-12.jpg' }, []).length, 0);
+    assert.ok(Date.parse(START) <= Date.parse('2026-12-17T00:00:00+02:00'));
+    const lib = readFileSync(new URL('../scripts/image-fix.mjs', import.meta.url), 'utf8');
+    assert.match(lib, /!defined\(logoOf\)/); assert.match(lib, /category === 'person'/);
+    assert.match(readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8'), /live-image-fix\.mjs/);
   });
 }

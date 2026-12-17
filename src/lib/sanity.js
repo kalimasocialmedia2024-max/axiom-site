@@ -85,7 +85,7 @@ export function getData() {
 const DIGEST_COVER = { url: 'https://axiomplusmedia.com/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
 const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
 // صورة المصدر تتقدّم دائماً على الصورة التعبيرية، فور النشر ومن دون انتظار حارس الصور.
-const BAD_FEED = /(logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking|card|infographic|thumbnail-?default)/i;
+const BAD_FEED = /(screen-?shot|capture|miniature|^AR-\d{8}-|-CS(-\d+)?\.|logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking|card|infographic|thumbnail-?default)/i;
 // إن تعذّر تحميل صورة المصدر في المتصفّح (مواقع تمنع العرض من خارجها) تعود الصورة المرفوعة تلقائياً (fb).
 // المواقع المستثناة في مكتبة الصور (excludedImageDomains): صورها عليها شعار أو تمنع العرض.
 // 16/12: رُفع الحظر الشامل عن النهار والعربي الجديد (قرار الناشر)؛ تبقى صور الشعارات والبطاقات مرفوضة بـ BAD_FEED.
@@ -104,7 +104,7 @@ const feedUrl = (u) => {
 };
 // يُفحص اسم الملفّ وحده: مسار العربي الجديد فيه "sites/default/files" ولا يعني صورة افتراضية.
 const fileName = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch { return String(u); } };
-const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(fileName(a.feedImg.url)) ? feedUrl(a.feedImg.url) : null; return u ? { image: { ...a.feedImg, url: u, fb: a.image?.url } } : {}; };
+const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(fileName(a.feedImg.url)) && !/\/overlay\//i.test(a.feedImg.url) ? feedUrl(a.feedImg.url) : null; return u ? { image: { ...a.feedImg, url: u, fb: a.image?.url } } : {}; };
 // صور الخلاصات المصغّرة تُطلب بأصلها، وكلمة "ارشيف" المختصرة داخلياً تُعرض للقارئ "أرشيف".
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 const tidyImg = (im) => (im ? { ...im, ...(im.url && !im.url.includes('cdn.sanity.io') ? { url: bigImage(im.url) } : {}), ...(im.credit ? { credit: String(im.credit).replace(/^ارشيف/, 'أرشيف') } : {}) } : im);

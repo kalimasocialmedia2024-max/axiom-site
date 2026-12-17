@@ -14,7 +14,7 @@ const DRY = process.env.DRY_RUN === '1';
 const DAYS = Number(process.env.GUARD_DAYS || 14);
 const GAP_H = 72;
 const STANDIN = ['صورة تعبيرية', 'صورة توضيحية', 'صورة أرشيفية'];
-const BAD_URL = /(logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking)/i;
+const BAD_URL = /(screen-?shot|capture|miniature|^AR-\d{8}-|-CS(-\d+)?\.|logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking)/i;
 
 const since = new Date(Date.now() - DAYS * 86400e3).toISOString();
 const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains}`)) || {};

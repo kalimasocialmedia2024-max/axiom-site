@@ -10,7 +10,7 @@ export function overlap(a, b) { const A = words(a), B = new Set(words(b)); const
 const GENERIC = new Set(words('لبنان سوريا العراق ايران إيران اسرائيل إسرائيل الصين اليابان روسيا اوكرانيا أوكرانيا تركيا مصر السعودية الامارات قطر الكويت اليمن الجزائر المغرب تونس ليبيا السودان الاردن فلسطين غزة امريكا أميركا الأميركي الأمريكي الولايات المتحدة واشنطن بكين موسكو طهران بيروت دمشق الاتحاد الأوروبي اوروبا أوروبا الامم المتحدة وزير وزارة رئيس الرئيس الحكومة حكومة الجيش العسكرية الدولية دولي العالمي العالم عام اعلى أعلى ادنى أدنى مستوى أشهر اشهر شهر سنويا يرتفع ارتفاع تراجع يعلن اعلان'));
 // حدث واحد: ثلاث كلمات مشتركة على الأقلّ، منها كلمتان خاصّتان بالحدث، وثلث كلمات العنوان الأقصر.
 export const sameStory = (a, b) => { const o = overlap(a, b); if (o.n < 3 || o.r < 0.34) return false; const B = new Set(words(b)); return words(a).filter((w) => B.has(w) && !GENERIC.has(w)).length >= 2; };
-const BAD = /(overlay|logo|default|placeholder|no-?image|share-?image|social|banner|watermark|breaking|screenshot|thumbs_b_c|card|infograph|fallback)/i;
+const BAD = /(screen-?shot|capture|miniature|^AR-\d{8}-|-CS(-\d+)?\.|overlay|logo|default|placeholder|no-?image|share-?image|social|banner|watermark|breaking|screenshot|thumbs_b_c|card|infograph|fallback)/i;
 export function photoOk(u, badHosts = []) {
   if (!u) return false;
   try {

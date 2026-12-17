@@ -172,3 +172,7 @@ t('17/12: صور هسبريس ذات العلامة (مسار overlay) مرفو�
   const g = gate.gateReasons({ title: 'وزير الصحة المغربي يصدر دورية', ref: 'image-1', w: 1200, file: 'x.jpg', credit: 'هسبريس', feedImage: 'https://i1.hespress.com/wp-content/overlay/2026/12/a.jpg', lead: 'أصدر وزير الصحة المغربي دورية تتضمّن 47 إجراءً لإصلاح المنظومة الصحّية في المملكة اليوم.', excerpt: 'م', tagsN: 1 }, [], ['i1.hespress.com']);
   assert.ok(g.some((r) => r.includes('علامة')));
 });
+t('17/12: لقطات الفيديو المكتوب عليها (فرانس 24: AR-...-CS، capture، miniature) مرفوضة', () => {
+  for (const u of ['https://s.france24.com/media/display/x/w:1280/p:16x9/miniature-Tebboune.jpg', 'https://s.france24.com/media/display/x/w:1024/p:16x9/AR-20261217-115830-121340-CS-01.jpg', 'https://s.france24.com/media/display/x/w:1280/p:16x9/capture-1da8532f.jpg']) assert.ok(!hunt.photoOk(u), u);
+  assert.ok(hunt.photoOk('https://s.france24.com/media/display/x/w:1280/p:16x9/7ebec5634f325b288892cd05cf0100f49b68911e.jpg'));
+});

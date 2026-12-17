@@ -126,3 +126,13 @@ t('17/12: مدقّق الالتزام يسجّل الشعار وصورة ويك�
   assert.equal(r.violations.filter((v) => v.kind === 'generic-image').length, 2);
 });
 t('17/12: لا شيء يضع صورة القسم العامّة على خبر بلا صورة', () => { const c = readFileSync(new URL('../scripts/cleanup-incoming.mjs', import.meta.url), 'utf8'); assert.doesNotMatch(c, /FALLBACK\[a\.section\]/); assert.match(guard, /FALLBACK_REFS\.includes\(a\.ref\)/); });
+
+const hunt = await import('../scripts/image-hunt-rules.mjs');
+t('17/12: صيّاد الصور يطابق الحدث نفسه من منفذ آخر، ولا يطابق خبراً آخر عن البلد نفسه', () => {
+  const t1 = 'الصين تقدّم احتجاجاً رسمياً إلى اليابان بشأن اتفاقها الاقتصادي مع تايوان';
+  assert.ok(hunt.sameStory(t1, 'الصين تحتج بشدة على اتفاق اقتصادي بين اليابان وتايوان'));
+  assert.ok(!hunt.sameStory(t1, 'اليابان تدرس إصدار سندات جديدة بـ40 تريليون ين'));
+  assert.ok(!hunt.photoOk('https://web-cdnprod.aa.com.tr/uploads/x/thumbs_b_c_1.jpg', ['aa.com.tr']));
+  assert.ok(!hunt.photoOk('https://x.com/logo.png'));
+  assert.ok(hunt.photoOk('https://www.alaraby.co.uk/sites/default/files/2026-12/GettyImages-1.jpg'));
+});

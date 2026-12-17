@@ -21,6 +21,13 @@ jobs:
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           GUARD_DAYS: '2'
+      - name: صيّاد الصور (صورة الحدث نفسه من منفذ آخر)
+        run: node scripts/image-hunt.mjs
+        continue-on-error: true
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
       - name: مدقّق الموقع (ما يراه القارئ)
         run: node scripts/site-audit.mjs
         continue-on-error: true

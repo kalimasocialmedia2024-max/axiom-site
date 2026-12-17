@@ -91,7 +91,7 @@ const fresh = [...breaking, ...queue.filter((a) => !a.breaking).slice(0, CAP)];
 const today = new Date().toISOString().slice(0, 10);
 let igN = log.igDay === today ? log.igN || 0 : 0, igCycle = 0;
 // 16/12/2026: إنستغرام حجب النشر الآلي ("action is blocked"، الرمز 2207051) بعد أسبوع من 200 منشور منقول آلياً عن فيسبوك.
-// البداية بعدد صغير (12 في اليوم) يرتفع لاحقاً، وعند الحجب يتوقّف إنستغرام 24 ساعة بدل المحاولة كلّ دورة.
+// البداية بعدد صغير (12 في اليوم) يرتفع لاحقاً. 17/12: الحجب كان غالباً ردّاً كاذباً (المنشور يُنشر)، فالتوقّف ساعتان فقط وبعد التحقّق.
 const IG_CYCLE = 2, IG_DAY = 12;
 let igBlockedUntil = log.igBlockedUntil || null;
 const igBlocked = () => igBlockedUntil && Date.now() < Date.parse(igBlockedUntil);
@@ -164,8 +164,18 @@ for (const a of fresh) {
         // لا يُعاد نشر الحاوية نفسها أبداً، وعند الخطأ تُسأل الحاوية عن حالتها: PUBLISHED يعني أنّ النشر تمّ.
         try { await api(`${igId}/media_publish`, { creation_id: c.id }, 'POST'); }
         catch (e) {
-          const st = await api(c.id, { fields: 'status_code' }).catch(() => ({}));
-          if (st.status_code !== 'PUBLISHED') throw e;
+          // 17/12: حالة الحاوية تتأخّر في التحوّل إلى PUBLISHED، فنسأل حتى 40 ثانية، ثمّ نتحقّق من آخر منشورات الحساب نفسها.
+          let ok = false;
+          for (let i = 0; i < 5 && !ok; i++) {
+            await new Promise((res) => setTimeout(res, 8000));
+            const st = await api(c.id, { fields: 'status_code' }).catch(() => ({}));
+            if (st.status_code === 'PUBLISHED') ok = true;
+          }
+          if (!ok) {
+            const recent = await api(`${igId}/media`, { fields: 'caption,timestamp', limit: '5' }).catch(() => ({ data: [] }));
+            ok = (recent.data || []).some((m) => (m.caption || '').includes(a.title.slice(0, 40)) && Date.now() - Date.parse(m.timestamp) < 15 * 60000);
+          }
+          if (!ok) throw e;
           console.log(`إنستغرام ${a._id}: ردّ بخطأ لكنّ المنشور نُشر فعلاً.`);
         }
         igN++; igCycle++;
@@ -174,7 +184,7 @@ for (const a of fresh) {
       }
     } catch (e) {
       console.error(`إنستغرام ${a._id}: ${e.message}`);
-      if (e.sub === 2207051) { igBlockedUntil = new Date(Date.now() + 24 * 3600e3).toISOString(); console.error('إنستغرام حجب النشر: يتوقّف 24 ساعة.'); }
+      if (e.sub === 2207051) { igBlockedUntil = new Date(Date.now() + 2 * 3600e3).toISOString(); console.error('إنستغرام ردّ بالحجب ولم يُنشر المنشور: يتوقّف ساعتين.'); }
     }
   }
   done.push(a._id);

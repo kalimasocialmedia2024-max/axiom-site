@@ -199,3 +199,10 @@ t('17/12: لا بقايا قوالب تظهر نصّاً في شريط العا�
   assert.equal(opens, closes);
 });
 
+t('17/12: لا خبر دون صورة تطابق مضمونه: لا "نشر بلا صورة" في أيّ تعليمات', () => {
+  const q = readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8');
+  assert.ok(!q.includes('leave mainImage empty and publish') && q.includes('NEVER published without an image'));
+  const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  assert.ok(!/publish WITHOUT image/i.test(m) && m.includes('NO story is published without an image that matches it'));
+  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) assert.ok(readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8').includes('never published without one'), d);
+});

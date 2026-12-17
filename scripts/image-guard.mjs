@@ -58,18 +58,22 @@ const findLib = (title, section) => {
   return best?.e || null;
 };
 
-const restore = [], dupNoAlt = [], fromLib = [];
+const restore = [], dupNoAlt = [], fromLib = [], generic = [];
 const lastUse = new Map(); // asset -> time of the last kept use
 for (const a of items) {
   const standin = STANDIN.includes((a.credit || '').trim());
   // صورة صغيرة (أقلّ من 500) على خبر لم يعدّله الفريق: تُستبدل بصورة من المكتبة إن وُجد مدخل مطابق.
   const w = +((a.ref || '').match(/-(\d+)x\d+-/) || [])[1] || 0;
-  if (!a.team && !standin && w && w < 500) { const l = findLib(a.title, a.section); if (l?.wide?.length || l?.team?.length) fromLib.push({ a, lib: l }); continue; }
+  if (!a.team && !standin && w && w < 500) { const l = findLib(a.title, a.section); if (l?.team?.length) fromLib.push({ a, lib: l }); continue; }
+  // 17/12/2026 (الناشر: "صور لا تنتمي إلى الخبر"): شعار، أو صورة ويكيميديا من المكتبة (معلم أو مبنى عامّ أو مدينة)،
+  // على خبر لم يعدّله الفريق: تُزال، فيظهر الخبر بصورة مصدره إن كانت مقبولة، وإلّا ببطاقة AXIOM+.
+  if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && (/^شعار/.test((a.credit || '').trim()) || /^ويكيميديا/.test((a.credit || '').trim()) || /-svg$/.test(a.ref || ''))) { generic.push(a); continue; }
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }
   const lib = findLib(a.title, a.section);
-  if (lib?.refs?.length) { fromLib.push({ a, lib }); continue; }
+  // صور الفريق وحدها (لشخص أو حدث بعينه)؛ صور ويكيميديا للدول والمؤسّسات لا تنتمي إلى الخبر.
+  if (lib?.team?.length) { fromLib.push({ a, lib }); continue; }
   const prev = lastUse.get(a.ref);
   if (prev && t - prev < GAP_H * 3600e3) dupNoAlt.push(a);
   else lastUse.set(a.ref, t);
@@ -79,14 +83,11 @@ const now = new Date().toISOString();
 const key = () => Math.random().toString(36).slice(2, 14);
 // الموقع ومواقع التواصل يقدّمون صورة المصدر على الصورة التعبيرية تلقائياً، وتبقى التعبيرية احتياطاً
 // إن منع موقع المصدر عرض صوره، فلا يُحذف شيء هنا بعد الآن.
-const muts = [].map((a) => ({
-  patch: {
-    id: a._id,
-    unset: ['mainImage'],
-    setIfMissing: { history: [] },
-    insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: now, note: 'أُعيدت صورة المصدر بدل الصورة البديلة' }] },
-  },
-}));
+const muts = generic.flatMap((a) => [
+  { patch: { id: a._id, unset: ['mainImage'] } },
+  { patch: { id: a._id, setIfMissing: { history: [] } } },
+  { patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-guard', by: 'هيئة التحرير', at: now, note: `أُزيلت صورة عامّة لا تنتمي إلى الخبر (${a.credit})` }] } } },
+]);
 // التناوب بين صور الاسم: تُختار الصورة الأقلّ استعمالاً في آخر 7 أيام، فلا تتكرّر واحدة ما دامت غيرها متاحة.
 const libRefs = [...new Set(library.flatMap((e) => e.refs || []))];
 const since7 = new Date(Date.now() - 7 * 86400e3).toISOString();
@@ -95,7 +96,7 @@ const used = new Map();
 for (const r of usedRows) used.set(r, (used.get(r) || 0) + 1);
 const pick = (lib) => {
   // صور الفريق أوّلاً (ما رفعه فريق التحرير)، ثمّ صور ويكيميديا العريضة، ثمّ أيّ صورة.
-  const pool = lib.team?.length ? lib.team : lib.wide?.length ? lib.wide : lib.refs;
+  const pool = lib.team;
   const r = [...pool].sort((x, y) => (used.get(x) || 0) - (used.get(y) || 0))[0];
   used.set(r, (used.get(r) || 0) + 1);
   return r;
@@ -118,7 +119,8 @@ for (const t of needy) { const e = findLib(t.title, t.section); if (e) counts.se
 const usesMuts = library.filter((e) => (counts.get(e._id) || 0) !== (e.uses || 0)).map((e) => ({ patch: { id: e._id, set: { uses: counts.get(e._id) || 0 } } }));
 if (!DRY) for (let i = 0; i < usesMuts.length; i += 50) await mutate(usesMuts.slice(i, i + 50));
 
-console.log(`${DRY ? '(تجربة) ' : ''}أخبار مفحوصة: ${items.length}، أُعيدت صورة المصدر: ${restore.length}، من مكتبة الفريق: ${fromLib.length}، تكرار بلا بديل: ${dupNoAlt.length}، مداخل المكتبة: ${library.length}`);
+for (const a of generic) console.log('  صورة عامّة أُزيلت:', a.credit, '<-', a.title);
+console.log(`${DRY ? '(تجربة) ' : ''}صور عامّة أُزيلت: ${generic.length}، أخبار مفحوصة: ${items.length}، أُعيدت صورة المصدر: ${restore.length}، من مكتبة الفريق: ${fromLib.length}، تكرار بلا بديل: ${dupNoAlt.length}، مداخل المكتبة: ${library.length}`);
 for (const { a, lib } of fromLib.slice(0, 60)) console.log('  مكتبة:', lib.name, '<-', a.title);
 for (const [id, n] of [...counts].sort((x, y) => y[1] - x[1]).slice(0, 40)) { const e = library.find((x) => x._id === id); console.log('  حاجة:', n, e?.name, e?.refs?.length ? `(${e.refs.length} صورة)` : '(بانتظار صورة)'); }
 for (const a of restore.slice(0, 40)) console.log('  صورة المصدر:', a.title);

@@ -55,6 +55,11 @@ if (!log) {
   process.exit(0);
 }
 
+// 17/12/2026: صورة المصدر من نطاق مستبعد (علامة مائية أو شعار) لا تُنشر على المنصّات؛ يُنشر الخبر بلا صورة.
+const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains}`)) || {};
+const badHosts = (lib.excludedImageDomains || []).map((d) => String(d).toLowerCase());
+const hostBad = (u) => { try { const h = new URL(u).hostname.toLowerCase(); return badHosts.some((d) => h === d || h.endsWith('.' + d)); } catch { return true; } };
+for (const a of items) if (a.img && !a.img.includes('cdn.sanity.io') && hostBad(a.img)) a.img = null;
 const seen = new Set(log.ids || []);
 // قرار المالك (13 ديسمبر 2026): السرعة أوّلاً. يُنشر فوراً كلّ خبر صورته من المصدر نفسه (صورة الخبر الحقيقية).
 // وحده الخبر الذي يحمل صورة بديلة (تعبيرية أو توضيحية أو أرشيفية) أو بلا صورة ينتظر مراجعة محرّر الصور،

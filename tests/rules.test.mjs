@@ -56,9 +56,9 @@ t('16/12: صورة المشاركة (og:image) رابط كامل دائماً ح
 
 // قواعد في الشيفرة نفسها (حارس الصور وغرفة التحرير):
 const guard = readFileSync(new URL('../scripts/image-guard.mjs', import.meta.url), 'utf8');
-t('16/12: الحارس يختار صور الفريق قبل صور ويكيميديا (برشلونة)', () => assert.match(guard, /const pool = lib\.team\?\.length \? lib\.team :/));
+t('17/12: الحارس لا يضع من المكتبة إلّا صور الفريق، ويزيل الشعارات وصور ويكيميديا', () => { assert.match(guard, /const pool = lib\.team;/); assert.match(guard, /\^شعار/); assert.match(guard, /\^ويكيميديا/); assert.doesNotMatch(guard, /lib\.wide\?\.length \?/); });
 t('16/12: الحارس يفحص اسم ملفّ صورة المصدر لا مسارها (العربي الجديد)', () => assert.match(guard, /BAD_URL\.test\(decodeURIComponent\(String\(u\)\.split/));
-t('15/12: الحارس لا يحذف الصورة التعبيرية (تبقى احتياطاً)', () => assert.match(guard, /const muts = \[\]\.map/));
+t('15/12: الحارس لا يحذف الصورة التعبيرية (تبقى احتياطاً)؛ 17/12: يحذف الشعار وصور ويكيميديا وحدها', () => { assert.match(guard, /const muts = generic\.flatMap/); assert.doesNotMatch(guard, /restore\.(map|flatMap)/); });
 t('15/12: الحارس لا يقترب من أخبار عدّلها الفريق', () => assert.match(guard, /if \(a\.team \|\| !standin\) continue;/));
 const art = readFileSync(new URL('../studio/schemaTypes/article.js', import.meta.url), 'utf8');
 t('15/12: غرفة التحرير ترفض صورة رئيسية أقلّ من 500 بكسل', () => assert.match(art, /w >= 500 \? true : `الصورة صغيرة/));

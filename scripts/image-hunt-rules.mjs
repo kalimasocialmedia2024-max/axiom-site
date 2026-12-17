@@ -5,8 +5,11 @@ const STOP = new Set(['على', 'الى', 'إلى', 'الذي', 'التي', 'ب�
 const stem = (w) => w.replace(/^(وال|بال|فال|لل|ال|و(?=..[^ ]))/, '').replace(/(ها|هم|ية|ي|ات|ة)$/, '');
 export const words = (t) => [...new Set(String(t || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^ء-يa-z0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map(stem).filter((w) => w.length > 2))];
 export function overlap(a, b) { const A = words(a), B = new Set(words(b)); const n = A.filter((w) => B.has(w)).length; return { n, r: n / Math.max(1, Math.min(A.length, B.size)) }; }
-// حدث واحد: ثلاث كلمات مشتركة على الأقلّ، وثلث كلمات العنوان الأقصر.
-export const sameStory = (a, b) => { const o = overlap(a, b); return o.n >= 3 && o.r >= 0.34; };
+// كلمات عامّة لا تدلّ وحدها على حدث بعينه (دول، جهات، مقاييس): 17/12 طابقت "أدنى مستوى منذ أشهر" خبر النفط بخبر الأسهم،
+// و"لبنان + الاتحاد الأوروبي" خبر البعثة بخبر الحوار الجمركي.
+const GENERIC = new Set(words('لبنان سوريا العراق ايران إيران اسرائيل إسرائيل الصين اليابان روسيا اوكرانيا أوكرانيا تركيا مصر السعودية الامارات قطر الكويت اليمن الجزائر المغرب تونس ليبيا السودان الاردن فلسطين غزة امريكا أميركا الأميركي الأمريكي الولايات المتحدة واشنطن بكين موسكو طهران بيروت دمشق الاتحاد الأوروبي اوروبا أوروبا الامم المتحدة وزير وزارة رئيس الرئيس الحكومة حكومة الجيش العسكرية الدولية دولي العالمي العالم عام اعلى أعلى ادنى أدنى مستوى أشهر اشهر شهر سنويا يرتفع ارتفاع تراجع يعلن اعلان'));
+// حدث واحد: ثلاث كلمات مشتركة على الأقلّ، منها كلمتان خاصّتان بالحدث، وثلث كلمات العنوان الأقصر.
+export const sameStory = (a, b) => { const o = overlap(a, b); if (o.n < 3 || o.r < 0.34) return false; const B = new Set(words(b)); return words(a).filter((w) => B.has(w) && !GENERIC.has(w)).length >= 2; };
 const BAD = /(logo|default|placeholder|no-?image|share-?image|social|banner|watermark|breaking|screenshot|thumbs_b_c|card|infograph|fallback)/i;
 export function photoOk(u, badHosts = []) {
   if (!u) return false;

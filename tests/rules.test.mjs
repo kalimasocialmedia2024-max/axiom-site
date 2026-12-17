@@ -166,3 +166,8 @@ t('17/12: البوّابة تلتقط صورة القسم والافتتاحية
   assert.ok(gate.gateReasons({ ...ok, lead: 'في ظلّ التوتّر المتصاعد على الحدود الجنوبية، انتشر الجيش اللبناني في بلدة حدودية.' }).includes('افتتاحية ممنوعة'));
   assert.ok(gate.gateReasons(ok, [{ _id: 'y', title: 'الجيش اللبناني ينتشر في بلدة حدودية بعد انسحاب إسرائيلي منها' }]).some((r) => r.startsWith('مكرّر')));
 });
+t('17/12: صور هسبريس ذات العلامة (مسار overlay) مرفوضة في الصيّاد والبوّابة', () => {
+  assert.ok(!hunt.photoOk('https://i1.hespress.com/wp-content/overlay/2026/12/Mansouri-Sante-2-1.jpg'));
+  const g = gate.gateReasons({ title: 'وزير الصحة المغربي يصدر دورية', ref: 'image-1', w: 1200, file: 'x.jpg', credit: 'هسبريس', feedImage: 'https://i1.hespress.com/wp-content/overlay/2026/12/a.jpg', lead: 'أصدر وزير الصحة المغربي دورية تتضمّن 47 إجراءً لإصلاح المنظومة الصحّية في المملكة اليوم.', excerpt: 'م', tagsN: 1 }, [], ['i1.hespress.com']);
+  assert.ok(g.some((r) => r.includes('علامة')));
+});

@@ -73,6 +73,9 @@ for (const a of items) {
   // صورة ويكيميديا من المكتبة (معلم أو مبنى عامّ أو مدينة)،
   // على خبر لم يعدّله الفريق: تُزال، فيظهر الخبر بصورة مصدره إن كانت مقبولة، وإلّا ببطاقة AXIOM+.
   if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && ((/^(ويكيميديا|wikimedia)/i.test((a.credit || '').trim()) && !curated.has(a.ref)) || FALLBACK_REFS.includes(a.ref))) { generic.push(a); continue; }
+  // 17/12/2026 (الناشر: "صورة بعلامة"): نسخة مرفوعة من صورة مصدرٍ موقعُه مستبعد (علامة مائية، مثل هسبريس) على خبر
+  // لم يعدّله الفريق خلال 24 ساعة: تُزال، فيجد لها صيّاد الصور صورة الحدث من منفذ آخر.
+  if (!a.team && !standin && a.feedImage && !okFeed(a.feedImage) && !/^(صورة|ارشيف|أرشيف|شعار)/.test((a.credit || '').trim()) && Date.now() - Date.parse(a.pub) < 24 * 3600e3) { generic.push(a); continue; }
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }

@@ -13,6 +13,7 @@ export function gateReasons(a, recent = [], badHosts = []) {
   if (/\.svg$/i.test(file) || /(^|[-_ ])logo([-_. ]|$)/i.test(file)) r.push('شعار مسطّح');
   if (a.ref && a.w && a.w < 500) r.push(`صورة صغيرة (${a.w}px)`);
   if (!a.ref && a.feedImage && !photoOk(a.feedImage, badHosts)) r.push('صورة مصدر من موقع مستبعد');
+  if (a.ref && a.feedImage && !photoOk(a.feedImage, badHosts) && !/^(صورة|ارشيف|أرشيف|شعار)/.test(credit)) r.push('صورة بعلامة مائية (نسخة من مصدر مستبعد)');
   if (badOpening(a.lead)) r.push('افتتاحية ممنوعة');
   if (!a.lead || a.lead.length < 60) r.push('جملة أولى ناقصة');
   if (!a.excerpt) r.push('بلا موجز');

@@ -37,7 +37,7 @@ const items = await query(
 // المكتبة: تُنشأ مداخلها الأولى إن لم توجد (لا تُستبدل ما عدّله الفريق).
 const seed = JSON.parse(readFileSync(new URL('./library-seed.json', import.meta.url), 'utf8'));
 for (let i = 0; i < seed.length; i += 50) await mutate(seed.slice(i, i + 50).map((d) => ({ createIfNotExists: d })));
-const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref), "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[(!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`)) || [];
+const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, note, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref), "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[(!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`)) || [];
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // الاسم الذي يبدأ بـ@ في "أسماء أخرى" يُطابَق في أخبار القسم المحلّي فقط (مثل @سلام، @بري، @عون: كلمات عامّة خارج لبنان).
 // "@*" في "أسماء أخرى" تجعل المدخل كلّه للأخبار المحلّية فقط (مثل قوى الأمن الداخلي، المنخفضات الجوية في لبنان).
@@ -60,6 +60,8 @@ const findLib = (title, section) => {
 
 // صور الأقسام الاحتياطية القديمة (خريطة العالم وغيرها): لا تنتمي إلى أيّ خبر.
 const FALLBACK_REFS = ['image-2c702349da69b01b111a61dedf977fdd900e5666-768x1024-jpg', 'image-c2ad0a5eeedaf8c8776a551f44fe9cef2640b120-13622x6663-jpg', 'image-e33b119ecf12cead3378cd2a231557177b98b82d-5187x3444-jpg', 'image-d9465569b1872643a0c941850ce3f127a08c2af9-600x519-png', 'image-897911309bb64814dad1bf5246ae8be7bfb8928a-3656x2039-jpg', 'image-30dcf91029d8c25f9b4bc0635decf3dc541fa2bc-2116x2580-jpg'];
+// صور اختارها محرّر الصور بذوق (17/12، ملاحظة المدخل فيها "بذوق") تبقى ولو كان اعتمادها ويكيميديا.
+const curated = new Set(library.filter((e) => /بذوق/.test(e.note || '')).flatMap((e) => e.refs || []));
 const restore = [], dupNoAlt = [], fromLib = [], generic = [];
 const lastUse = new Map(); // asset -> time of the last kept use
 for (const a of items) {
@@ -70,7 +72,7 @@ for (const a of items) {
   // 17/12/2026 (الناشر: "صور لا تنتمي إلى الخبر"): صورة ويكيميديا. (الشعار مسموح بقرار الناشر: "وكالة الطاقة الدولية: شعارها").
   // صورة ويكيميديا من المكتبة (معلم أو مبنى عامّ أو مدينة)،
   // على خبر لم يعدّله الفريق: تُزال، فيظهر الخبر بصورة مصدره إن كانت مقبولة، وإلّا ببطاقة AXIOM+.
-  if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && (/^(ويكيميديا|wikimedia)/i.test((a.credit || '').trim()) || FALLBACK_REFS.includes(a.ref))) { generic.push(a); continue; }
+  if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && ((/^(ويكيميديا|wikimedia)/i.test((a.credit || '').trim()) && !curated.has(a.ref)) || FALLBACK_REFS.includes(a.ref))) { generic.push(a); continue; }
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }

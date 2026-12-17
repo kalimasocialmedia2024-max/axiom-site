@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { leadText } from './ig-card.mjs';
 import { cardLabel } from './social-label.mjs';
+import { tashkeel } from './tashkeel.mjs';
 const run = promisify(execFile);
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -53,9 +54,23 @@ for (const s of [0, 1, 2]) {
 }
 
 const dur = async (f) => Number((await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', f])).stdout.trim());
-for (const name of (process.env.VOICES || 'nada,adam').split(',')) {
-  const v = pick(name); if (!v) { console.log('لا صوت', name); continue; }
-  const say = async (text, file) => {
+for (const name of (process.env.VOICES || (process.env.GEMINI_API_KEY ? 'nada,adam,kore' : 'nada,adam')).split(',')) {
+  const gem = name === 'kore';
+  const v = gem ? { voice_id: 'Kore' } : pick(name); if (!v) { console.log('لا صوت', name); continue; }
+  const say = async (text0, file) => {
+    const text = await tashkeel(text0);
+    if (gem) {
+      // صوت Kore من Gemini (المستوى المجّاني): يعيد PCM 24kHz يُحوَّل إلى mp3.
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent', {
+        method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'اقرأ بصوت مذيعة أخبار هادئة وواضحة بالفصحى: ' + text }] }],
+          generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } } }) });
+      if (!r.ok) throw new Error(`Gemini TTS ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      const b64 = (await r.json()).candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      writeFileSync(file + '.pcm', Buffer.from(b64, 'base64'));
+      await run('ffmpeg', ['-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', file + '.pcm', file]);
+      return;
+    }
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v.voice_id}?output_format=mp3_44100_128`, {
       method: 'POST', headers: { 'xi-api-key': EL, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, model_id: process.env.ELEVEN_MODEL || 'eleven_multilingual_v2', language_code: 'ar', voice_settings: { stability: 0.5, similarity_boost: 0.75 } }) });

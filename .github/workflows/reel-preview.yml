@@ -24,6 +24,7 @@ jobs:
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # المعاينة في فرع previews لا يُنشر شيء منها
       - run: |
           mkdir -p /tmp/p && mv reel-*.mp4 /tmp/p/

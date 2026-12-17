@@ -146,6 +146,8 @@ t('17/12: راصد العواجل يحتاج 3 مصادر موثوقة للحد�
   const it = [{ _id: 1, title: 'عاجل: مقتل قائد عسكري في غارة إسرائيلية على جنوب لبنان', source: 'الأناضول' }, { _id: 2, title: 'مقتل قائد عسكري بغارة إسرائيلية في جنوب لبنان', source: 'النهار' }, { _id: 3, title: 'غارة إسرائيلية تؤدي إلى مقتل قائد عسكري جنوب لبنان', source: 'سكاي نيوز عربية' }, { _id: 4, title: 'مقتل قائد عسكري في جنوب لبنان بغارة إسرائيلية', source: 'الصين في الصحافة العربية' }];
   const c = brk.clusters(it); assert.equal(c.length, 1); assert.equal(c[0].sources.length, 3); assert.ok(!c[0].title.startsWith('عاجل'));
   assert.equal(brk.clusters(it.slice(0, 2)).length, 0);
+  assert.ok(!brk.isBig('علبي: الاعتداءات الإسرائيلية على سوريا سياسة ممنهجة تهدد قوات حفظ السلام'));
+  assert.ok(!brk.isBig('العراق.. اكتمال انسحاب مقاتلي ألوية ملغاة من ثلاث مناطق'));
   assert.equal(brk.clusters([{ _id: 1, title: 'سهم إنفيديا يقفز 10%', source: 'أ' }, { _id: 2, title: 'سهم إنفيديا يقفز 10% اليوم', source: 'ب' }, { _id: 3, title: 'سهم إنفيديا يقفز 10% في التداول', source: 'ج' }]).length, 0);
 });
 const tri = await import('../scripts/triage-rules.mjs');

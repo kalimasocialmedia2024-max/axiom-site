@@ -35,6 +35,32 @@ const tickDur = Math.max(5, Math.round(chars * 0.09));
       </div>
     </div>
   </div>
+  <script>
+    // 17/12/2026: حين يكون العنوان واحداً أو قصيراً كانت نسختان لا تملآن عرض الشريط، فيظهر فراغ ويقفز النصّ.
+    // نكرّر المجموعة حتى تملأ ضعف العرض، ونحرّك المسار بعرض مجموعة واحدة بالضبط، بسرعة ثابتة (نحو 70 بكسلاً في الثانية).
+    const fit = () => {
+      document.querySelectorAll('.ticker-track').forEach((track) => {
+        const box = track.parentElement;
+        const groups = track.querySelectorAll('.tick-group');
+        groups.forEach((g, i) => { if (i > 1 && g.dataset.clone) g.remove(); });
+        const first = track.querySelector('.tick-group');
+        if (!first || !box) return;
+        const w = first.getBoundingClientRect().width;
+        if (!w) return;
+        let total = w * track.querySelectorAll('.tick-group').length;
+        while (total < box.getBoundingClientRect().width * 2 + w) {
+          const c = first.cloneNode(true); c.dataset.clone = '1'; c.setAttribute('aria-hidden', 'true');
+          c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
+          track.appendChild(c); total += w;
+        }
+        track.style.setProperty('--shift', `${w}px`);
+        track.style.setProperty('--tick-dur', `${Math.max(6, Math.round(w / 70))}s`);
+        track.classList.add('fitted');
+      });
+    };
+    if (document.fonts?.ready) document.fonts.ready.then(fit); else fit();
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 200); });
+  </script>
 )}
 {showMarkets ? (
   <div class="strip markets">

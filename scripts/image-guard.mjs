@@ -58,6 +58,8 @@ const findLib = (title, section) => {
   return best?.e || null;
 };
 
+// صور الأقسام الاحتياطية القديمة (خريطة العالم وغيرها): لا تنتمي إلى أيّ خبر.
+const FALLBACK_REFS = ['image-2c702349da69b01b111a61dedf977fdd900e5666-768x1024-jpg', 'image-c2ad0a5eeedaf8c8776a551f44fe9cef2640b120-13622x6663-jpg', 'image-e33b119ecf12cead3378cd2a231557177b98b82d-5187x3444-jpg', 'image-d9465569b1872643a0c941850ce3f127a08c2af9-600x519-png', 'image-897911309bb64814dad1bf5246ae8be7bfb8928a-3656x2039-jpg', 'image-30dcf91029d8c25f9b4bc0635decf3dc541fa2bc-2116x2580-jpg'];
 const restore = [], dupNoAlt = [], fromLib = [], generic = [];
 const lastUse = new Map(); // asset -> time of the last kept use
 for (const a of items) {
@@ -67,7 +69,7 @@ for (const a of items) {
   if (!a.team && !standin && w && w < 500) { const l = findLib(a.title, a.section); if (l?.team?.length) fromLib.push({ a, lib: l }); continue; }
   // 17/12/2026 (الناشر: "صور لا تنتمي إلى الخبر"): شعار، أو صورة ويكيميديا من المكتبة (معلم أو مبنى عامّ أو مدينة)،
   // على خبر لم يعدّله الفريق: تُزال، فيظهر الخبر بصورة مصدره إن كانت مقبولة، وإلّا ببطاقة AXIOM+.
-  if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && (/^شعار/.test((a.credit || '').trim()) || /^ويكيميديا/.test((a.credit || '').trim()) || /-svg$/.test(a.ref || ''))) { generic.push(a); continue; }
+  if (!a.team && Date.now() - Date.parse(a.pub) < 24 * 3600e3 && (/^(شعار|ويكيميديا|wikimedia)/i.test((a.credit || '').trim()) || /-svg$/.test(a.ref || '') || FALLBACK_REFS.includes(a.ref))) { generic.push(a); continue; }
   if (a.team || !standin) continue;
   const t = Date.parse(a.pub);
   if (okFeed(a.feedImage)) { restore.push(a); continue; }

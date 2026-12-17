@@ -184,3 +184,7 @@ t('17/12: أخبار المراجعة والمحجوزة لا تظهر للقر�
 t('17/12: لا تعارض في تعليمات المحرّرين: لا "انشر" ولا workflow published', () => {
   for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('no review queue'), d); assert.ok(!s.includes('is not set to "published"'), d); }
 });
+t('17/12: فحص السلامة يترك review وheld ويعيد الإرسال للبوّابة، والليلي يرسل ولا ينشر', () => {
+  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(s.includes('!(workflow in ["published","review","held"])'), d); assert.ok(!s.includes('workflow != "published" ||'), d); }
+  const n = readFileSync(new URL('../editors/night.md', import.meta.url), 'utf8'); assert.ok(n.includes('SEND, never publish')); assert.ok(n.includes('workflow:"review"'));
+});

@@ -1,4 +1,4 @@
-// ريل تجريبيّ (9:16) من خبر: بطاقة القالب المعتمد، الصورة تتحرّك ببطء، يظهر العنوان ثمّ الفقرة،
+// ريل تجريبيّ (9:16) من خبر: بطاقة القالب المعتمد، يظهر العنوان ثمّ الفقرة (بلا تكبير للإطار كي لا يُقصّ النصّ)،
 // وصوت يقرأ العنوان والفقرة. لا ينشر شيئاً: يكتب reel-<voice>.mp4 لفحصه.
 // المدخلات: SLUG (اختياري، وإلّا أحدث خبر مميّز أو أحدث خبر بصورة)، VOICES (nada,adam).
 import { query } from './lib.mjs';
@@ -40,10 +40,10 @@ html,body{margin:0;width:540px;height:960px;overflow:hidden;background:#000}
 .txt{position:absolute;top:548px;right:44px;left:40px;display:flex;flex-direction:column;gap:18px}
 h1{margin:0;color:#fff;font-weight:900;font-size:${title.length > 60 ? 27 : 31}px;line-height:1.45;visibility:${step >= 1 ? 'visible' : 'hidden'}}
 .lead{color:#fff;font-weight:700;font-size:17px;line-height:1.85;border-right:5px solid #CC0000;padding-right:14px;visibility:${step >= 2 ? 'visible' : 'hidden'}}
-.more{position:absolute;bottom:200px;left:40px;color:#9a9aa2;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:13px;visibility:${step >= 2 ? 'visible' : 'hidden'}}
+.more{color:#9a9aa2;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:13px;visibility:${step >= 2 ? 'visible' : 'hidden'}}
 </style></head><body><div class="p"><div class="band"></div><div class="ph"></div><div class="tabw"><div class="sh"></div><div class="tab">${esc(label)}</div></div>
 <div class="rail"></div><div class="panel"></div><div class="logo"><img src="file://${join(ROOT, 'public/brand/logo-stack.png')}"></div>
-<div class="txt"><h1>${esc(title)}</h1><div class="lead">${esc(lead)}</div></div><div class="more">الخبر كاملاً في رابط الصفحة</div></div></body></html>`;
+<div class="txt"><h1>${esc(title)}</h1><div class="lead">${esc(lead)}</div><div class="more">الخبر كاملاً في رابط الصفحة</div></div></div></body></html>`;
 
 const dir = mkdtempSync(join(tmpdir(), 'reel-'));
 for (const s of [0, 1, 2]) {
@@ -75,7 +75,7 @@ for (const name of (process.env.VOICES || 'nada,adam').split(',')) {
     '-filter_complex',
     `[1]format=rgba,fade=t=in:st=${s1}:d=0.4:alpha=1[b];[2]format=rgba,fade=t=in:st=${s2 - 0.3}:d=0.4:alpha=1[c];` +
     `[0][b]overlay[ab];[ab][c]overlay,scale=1080:1920,setsar=1,` +
-    `zoompan=z='min(1+0.00025*on,1.05)':x='iw/2-(iw/zoom/2)':y='0':d=1:s=1080x1920:fps=30,format=yuv420p[v];` +
+    `fps=30,format=yuv420p[v];` +
     `[3]adelay=${Math.round(s1 * 1000)}|${Math.round(s1 * 1000)}[a1];[4]adelay=${Math.round(s2 * 1000)}|${Math.round(s2 * 1000)}[a2];[a1][a2]amix=inputs=2:duration=longest:normalize=0,apad[a]`,
     '-map', '[v]', '-map', '[a]', '-t', String(D), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], { timeout: 300000, maxBuffer: 1e8 });
   console.log(`ريل ${name}: ${D.toFixed(1)} ثانية`);

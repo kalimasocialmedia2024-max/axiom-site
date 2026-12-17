@@ -9,6 +9,7 @@
 // DRY_RUN=1 يطبع ما كان سيفعله فقط.
 import { query, mutate } from './lib.mjs';
 import { readFileSync } from 'node:fs';
+import { libraryMatcher } from './library-match.mjs';
 
 const DRY = process.env.DRY_RUN === '1';
 const DAYS = Number(process.env.GUARD_DAYS || 14);
@@ -38,25 +39,7 @@ const items = await query(
 const seed = JSON.parse(readFileSync(new URL('./library-seed.json', import.meta.url), 'utf8'));
 for (let i = 0; i < seed.length; i += 50) await mutate(seed.slice(i, i + 50).map((d) => ({ createIfNotExists: d })));
 const library = (await query(`*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, uses, note, "refs": array::compact([image.asset._ref] + images[].asset._ref), "wide": array::compact([select(image.asset->metadata.dimensions.width >= 800 => image.asset._ref)] + images[asset->metadata.dimensions.width >= 800].asset._ref), "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[(!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`)) || [];
-const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// الاسم الذي يبدأ بـ@ في "أسماء أخرى" يُطابَق في أخبار القسم المحلّي فقط (مثل @سلام، @بري، @عون: كلمات عامّة خارج لبنان).
-// "@*" في "أسماء أخرى" تجعل المدخل كلّه للأخبار المحلّية فقط (مثل قوى الأمن الداخلي، المنخفضات الجوية في لبنان).
-// "!local" أو "!sports" (وأيّ قسم) في "أسماء أخرى": لا يُستعمل المدخل في أخبار ذلك القسم (صور الدول لا تصلح لخبر لبناني أو رياضي).
-const terms = library.flatMap((e) => { const allLocal = (e.aliases || []).some((x) => x.trim() === '@*'); const notIn = (e.aliases || []).filter((x) => x.trim().startsWith('!')).map((x) => x.trim().slice(1)); return [e.name, ...(e.aliases || [])].filter((x) => x && x.trim() !== '@*' && !x.trim().startsWith('!')).map((raw) => {
-  const localOnly = allLocal || raw.trim().startsWith('@');
-  const t = raw.trim().replace(/^@/, '');
-  return { e, localOnly, notIn, len: t.length, re: new RegExp(`(^|[\\s"«(:،-])${t.length > 2 ? '[وفبل]?' : ''}${esc(t)}(?=$|[\\s:"»)،.؛!?-])`) };
-}); });
-const findLib = (title, section) => {
-  let best = null;
-  for (const t of terms) {
-    if (t.localOnly && section !== 'local') continue;
-    if (t.notIn.includes(section)) continue;
-    const m = t.re.exec(title || '');
-    if (m && (!best || m.index < best.i || (m.index === best.i && t.len > best.len))) best = { e: t.e, i: m.index, len: t.len };
-  }
-  return best?.e || null;
-};
+const findLib = libraryMatcher(library);
 
 // صور الأقسام الاحتياطية القديمة (خريطة العالم وغيرها): لا تنتمي إلى أيّ خبر.
 const FALLBACK_REFS = ['image-2c702349da69b01b111a61dedf977fdd900e5666-768x1024-jpg', 'image-c2ad0a5eeedaf8c8776a551f44fe9cef2640b120-13622x6663-jpg', 'image-e33b119ecf12cead3378cd2a231557177b98b82d-5187x3444-jpg', 'image-d9465569b1872643a0c941850ce3f127a08c2af9-600x519-png', 'image-897911309bb64814dad1bf5246ae8be7bfb8928a-3656x2039-jpg', 'image-30dcf91029d8c25f9b4bc0635decf3dc541fa2bc-2116x2580-jpg'];

@@ -1,0 +1,55 @@
+// إصلاح الصورة داخل غرفة التحرير قبل النشر (الناشر، 17/12/2026: "الخطأ يُعالج داخل غرفة التحرير بآلية لا تؤخّر النشر").
+// تستعمله البوّابة للخبر الذي بلا صورة تنتمي إليه، قبل أن تقرّر: نشر أو حجز.
+// الترتيب وفق قواعد الصورة: (1) صورة الفريق للاسم من "مكتبة الصور"، (2) صورة الحدث نفسه من منفذ آخر نقله (الصيّاد).
+// لا شيء آخر: لا صورة عامّة، ولا معلم، ولا شعار مسطّح. إن لم يُوجد شيء يُحجز الخبر لمدير التحرير كما كان.
+import { bestMatch, photoOk, creditFor } from './image-hunt-rules.mjs';
+import { libraryMatcher } from './library-match.mjs';
+
+const LIB_Q = `*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name, aliases, "credits": images[defined(credit)]{"r": asset._ref, "c": credit}, "team": array::compact([select(image.asset->metadata.dimensions.width >= 500 => image.asset._ref)] + images[(!defined(credit) || credit match "ارشيف*" || credit match "أرشيف*") && asset->metadata.dimensions.width >= 500].asset._ref)}`;
+
+export async function imageFixer({ query, env, badHosts }) {
+  const since36 = new Date(Date.now() - 36 * 3600e3).toISOString();
+  const since72 = new Date(Date.now() - 72 * 3600e3).toISOString();
+  const [library, pool, used] = await Promise.all([
+    query(LIB_Q),
+    query(`*[_type=="article" && _createdAt > $since36 && defined(feedImage)]{_id, title, source, feedImage}`, { since36 }),
+    query(`*[_type=="article" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since72 && defined(mainImage.asset)].mainImage.asset._ref`, { since72 }),
+  ]);
+  const findLib = libraryMatcher(library || []);
+  const usedSet = new Set(used || []);
+
+  async function upload(url, id) {
+    const img = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    const type = img.headers.get('content-type') || '';
+    if (!img.ok || !type.startsWith('image/')) throw new Error(`تنزيل ${img.status}`);
+    const buf = Buffer.from(await img.arrayBuffer());
+    if (buf.length < 15000) throw new Error('صورة صغيرة جداً');
+    const up = await fetch(`https://${env.P}.api.sanity.io/v2023-10-01/assets/images/${env.D}?filename=gate-${id}.jpg`, { method: 'POST', headers: { Authorization: `Bearer ${env.TOK}`, 'Content-Type': type }, body: buf });
+    const doc = (await up.json()).document;
+    const w = doc?.metadata?.dimensions?.width || 0;
+    if (!doc?._id || w < 500) throw new Error(`رفع أو عرض غير كافٍ (${w})`);
+    return { ref: doc._id, w };
+  }
+
+  // يعيد {mainImage, ref, w, credit, note} أو null.
+  return async function fix(a) {
+    // (1) صورة الفريق للاسم: تُفضَّل صورة لم تُستعمل في 72 ساعة.
+    const e = findLib(a.title, a.section);
+    if (e?.team?.length) {
+      const r = e.team.find((x) => !usedSet.has(x)) || e.team[0];
+      const credit = (e.credits || []).find((x) => x.r === r)?.c || `ارشيف - ${e.name}`;
+      usedSet.add(r);
+      return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: r }, credit }, ref: r, w: 500, credit, note: `صورة الفريق: ${e.name}` };
+    }
+    // (2) صورة الحدث نفسه من منفذ آخر نقله.
+    const m = bestMatch(a.title, (pool || []).filter((c) => c._id !== a._id), badHosts);
+    if (m && photoOk(m.feedImage, badHosts)) {
+      try {
+        const { ref, w } = await upload(m.feedImage, a._id);
+        const credit = creditFor(m.source, m.feedImage);
+        return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: ref }, credit }, ref, w, credit, note: `صورة الحدث نفسه من ${credit}` };
+      } catch (err) { console.error(`  صورة ${a._id}: ${err.message}`); }
+    }
+    return null;
+  };
+}

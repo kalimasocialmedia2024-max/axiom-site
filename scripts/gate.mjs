@@ -3,6 +3,9 @@
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
 import { gateReasons } from './gate-rules.mjs';
+import { imageFixer } from './image-fix.mjs';
+
+const IMG = /^(بلا صورة|صورة|شعار مسطّح)/;
 
 const now = new Date().toISOString();
 const d = await query(`{
@@ -17,16 +20,26 @@ const d = await query(`{
 const curated = new Set(d.curated || []);
 const key = () => Math.random().toString(36).slice(2, 14);
 const muts = [], pubIds = [], log = [];
+let fix = null; // يُجهَّز عند أوّل خبر يحتاج صورة
+const badHosts = (d.lib || []).map(String);
 for (const a of d.review || []) {
   if (a.draft) continue; // المحرّر ما زال يعمل عليه
-  const reasons = a.kind === 'news' ? gateReasons({ ...a, curated: curated.has(a.ref) }, d.recent || [], (d.lib || []).map(String)) : [];
+  let reasons = a.kind === 'news' ? gateReasons({ ...a, curated: curated.has(a.ref) }, d.recent || [], badHosts) : [];
+  // مشكلة الصورة تُعالَج هنا قبل القرار، فلا ينتظر الخبر مدير التحرير ولا يراه القارئ بلا صورة (الناشر، 17/12/2026).
+  let fixed = null;
+  if (reasons.some((r) => IMG.test(r))) {
+    fix ||= await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts });
+    fixed = await fix(a);
+    if (fixed) reasons = gateReasons({ ...a, ref: fixed.ref, w: fixed.w, credit: fixed.credit, file: '', feedImage: null, curated: true }, d.recent || [], badHosts);
+  }
   if (a.breaking) reasons.push('عاجل: يقرّره مدير التحرير');
   if (a.featured) reasons.push('واجهة: يقرّرها مدير التحرير');
   const ok = reasons.length === 0;
+  if (fixed) muts.push({ patch: { id: a._id, set: { mainImage: fixed.mainImage } } });
   muts.push({ patch: { id: a._id, set: ok ? { workflow: 'published', publishedAt: now } : { workflow: 'held', gate: { _type: 'object', at: now, reasons } } } });
   muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });
-  muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: ok ? 'gate-approved' : 'gate-held', by: 'هيئة التحرير', at: now, ...(ok ? {} : { note: reasons.join('، ') }) }] } } });
-  log.push(`${ok ? 'نُشر' : 'حُجز'} | ${a.desk || '-'} | ${a.title}${ok ? '' : ' | ' + reasons.join('، ')}`);
+  muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: ok ? 'gate-approved' : 'gate-held', by: 'هيئة التحرير', at: now, ...(ok ? (fixed ? { note: fixed.note } : {}) : { note: reasons.join('، ') }) }] } } });
+  log.push(`${ok ? 'نُشر' : 'حُجز'} | ${a.desk || '-'} | ${a.title}${fixed ? ' | ' + fixed.note : ''}${ok ? '' : ' | ' + reasons.join('، ')}`);
 }
 if (muts.length) await mutate(muts);
 console.log(`البوّابة: ${(d.review || []).length} للمراجعة -> ${log.filter((l) => l.startsWith('نُشر')).length} نُشر، ${log.filter((l) => l.startsWith('حُجز')).length} حُجز.`);

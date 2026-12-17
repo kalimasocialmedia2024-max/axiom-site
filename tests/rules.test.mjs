@@ -210,3 +210,21 @@ t('17/12: الخبر المنشور يُصلَح في مكانه ولا يُسح
   const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
   assert.ok(!m.includes('if it finds none, unpublish_documents') && m.includes('NEVER unpublish it'));
 });
+{
+  // البوّابة تُصلح الصورة قبل القرار: صورة الفريق من المكتبة أوّلاً، ولا شيء عامّ.
+  const { libraryMatcher } = await import('../scripts/library-match.mjs');
+  const { imageFixer } = await import('../scripts/image-fix.mjs');
+  const library = [{ _id: 'a1', name: 'نواف سلام', aliases: ['@سلام'], team: ['image-salam-800x600-jpg'], credits: [] }];
+  const responses = [library, [], ['image-other']];
+  const q = async () => responses.shift();
+  const fixer = await imageFixer({ query: q, env: {}, badHosts: [] });
+  const local = await fixer({ _id: 'x', title: 'سلام: لن نضحّي بأهالي بيروت', section: 'local' });
+  const notLocal = await fixer({ _id: 'y', title: 'سلام في الشرق الأوسط بعيد', section: 'regional' });
+  t('17/12: البوّابة تأخذ صورة الفريق للاسم قبل الحجز، وتحترم قيد @ للأخبار المحلّية', () => {
+    assert.equal(local?.ref, 'image-salam-800x600-jpg');
+    assert.equal(notLocal, null);
+    assert.equal(typeof libraryMatcher(library), 'function');
+    const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+    assert.match(g, /imageFixer/); assert.match(g, /if \(fixed\) muts\.push/);
+  });
+}

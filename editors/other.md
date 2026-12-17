@@ -24,7 +24,7 @@ CRITICAL RULE: the live site shows every non-draft article. Call publish_documen
    - section: economy, health, sports or variety. tags: per the common rules (controlled tag list). slug: {_type:"slug",current:<short English kebab-case, unique>}. breaking: true only for major, confirmed, fast-moving events.
    - Never mention Claude, AI or automation; never mention مركز كلمة / Kalima.
 
-4. IMAGE (mandatory, before publishing): once per run read *[_id=="image-library"][0]{imageRules,excludedImageSources,excludedImageDomains} and follow imageRules and common rules 10, 11 and 12 exactly, in their order.
+4. IMAGE (mandatory, before publishing): once per run read *[_id=="image-library"][0]{imageRules,excludedImageDomains,noHotlinkDomains} and follow imageRules and common rules 10, 11 and 12 exactly, in their order.
 
 5. SAVE / PUBLISH
    a) Patch title, excerpt, body, section, tags, slug, breaking, featured:false, mainImage, source, sourceUrl, workflow:"review", unset editorNote, publishedAt:<now ISO>, append history {_key:<random>,_type:"object",status:"edited",by:"هيئة التحرير",at:<now>} and {_key:<random>,_type:"object",status:"review",by:"هيئة التحرير",at:<now>}; then publish_documents for those ids in one call.

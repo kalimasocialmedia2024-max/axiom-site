@@ -14,7 +14,7 @@ export const START = '2026-12-16T22:00:00Z'; // منتصف ليل 17/12/2026 ب�
 export const IMG = /^(بلا صورة|صورة|شعار مسطّح)/;
 // الخبر الذي يحتاج إصلاحاً: مشكلة صورة بقواعد البوّابة، ولم يتدخّل فيه الفريق البشري.
 // لا يُعتمد هنا سبب "صورة بعلامة مائية": على المنشور يلتقط خطأً صورةً جاء بها الصيّاد من منفذ آخر نظيف.
-export const needsFix = (a, badHosts) => (a.team ? [] : gateReasons(a, [], badHosts).filter((r) => IMG.test(r) && !r.includes('علامة مائية')));
+export const needsFix = (a, badHosts, noHotlink = []) => (a.team ? [] : gateReasons(a, [], badHosts, noHotlink).filter((r) => IMG.test(r) && !r.includes('علامة مائية')));
 
 const main = async () => {
   const { query, mutate } = await import('./lib.mjs'); // هنا لا في الرأس: الاختبارات تستورد القواعد دون رموز
@@ -23,18 +23,20 @@ const main = async () => {
   const now = new Date().toISOString();
   const d = await query(`{
     "lib": *[_id=="image-library"][0].excludedImageDomains,
+    "nohot": *[_id=="image-library"][0].noHotlinkDomains,
     "curated": *[_type=="archivePhoto" && note match "*بذوق*"].images[].asset._ref,
     "state": *[_id=="live-image-fix"][0]{rejected},
     "live": *[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && publishedAt > $since] | order(publishedAt desc){
-      _id, title, section, feedImage, "ref": mainImage.asset._ref, "credit": mainImage.credit, "file": mainImage.asset->originalFilename,
+      _id, title, section, source, feedImage, "ref": mainImage.asset._ref, "credit": mainImage.credit, "file": mainImage.asset->originalFilename,
       "w": mainImage.asset->metadata.dimensions.width, "slug": slug.current,
       "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0 }
   }`, { since });
   const badHosts = (d.lib || []).map(String);
+  const noHotlink = (d.nohot || []).map(String);
   const curated = new Set(d.curated || []);
-  const todo = (d.live || []).map((a) => ({ a, why: needsFix({ ...a, curated: curated.has(a.ref) }, badHosts) })).filter((x) => x.why.length);
+  const todo = (d.live || []).map((a) => ({ a, why: needsFix({ ...a, curated: curated.has(a.ref) }, badHosts, noHotlink) })).filter((x) => x.why.length);
   if (!todo.length) { console.log('صور المنشور: لا شيء يحتاج إصلاحاً.'); return; }
-  const fix = await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, rejected: d.state?.rejected || [], dry: DRY });
+  const fix = await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink, rejected: d.state?.rejected || [], dry: DRY });
   const key = () => Math.random().toString(36).slice(2, 14);
   const muts = [], unresolved = [];
   for (const { a, why } of todo) {

@@ -255,3 +255,26 @@ t('17/12: الخبر المنشور يُصلَح في مكانه ولا يُسح
     assert.match(readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8'), /live-image-fix\.mjs/);
   });
 }
+{
+  // كلّ المصادر مفتوحة (الناشر، 17/12/2026، 23:25): المحدّدات وحدها صورة تعبّر عن الخبر، بلا علامة مائية ولا شعار.
+  const { photoOk } = await import('../scripts/image-hunt-rules.mjs');
+  const { gateReasons } = await import('../scripts/gate-rules.mjs');
+  const { imageFixer } = await import('../scripts/image-fix.mjs');
+  const aa = 'https://web-cdnprod.aa.com.tr/uploads/Contents/2026/12/17/thumbs_b_c_cbb0e36f3d547730dd9a76020c459dd3.jpg';
+  const banned = ['sana.sy', 'i1.hespress.com', 'cdn.sananews.sy'], nohot = ['aa.com.tr', 'lbcgroup.tv'];
+  const r = [[], [], []];
+  const fixer = await imageFixer({ query: async () => r.shift(), env: {}, badHosts: banned, noHotlink: nohot, dry: true });
+  const own = await fixer({ _id: 'x', title: 'خبر', section: 'regional', source: 'الأناضول', feedImage: aa });
+  t('17/12: كلّ المصادر مفتوحة: صورة الأناضول مقبولة وتُرفع نسخة منها؛ ما يطبع شعاره يبقى ممنوعاً', () => {
+    assert.ok(photoOk(aa, banned));
+    assert.ok(!photoOk('https://sana.sy/wp-content/uploads/2026/12/x.jpg', banned));
+    assert.ok(!photoOk('https://i1.hespress.com/wp-content/overlay/2026/12/x.jpg', []));
+    assert.ok(gateReasons({ feedImage: aa, lead: 'x'.repeat(80), excerpt: 'x', tagsN: 1 }, [], banned, nohot).includes('صورة مصدر تحتاج نسخة مرفوعة'));
+    assert.equal(own?.dryUrl, aa);
+    const q = readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8');
+    assert.ok(q.includes('every outlet and every source is open') && !q.includes('team photo only'));
+    assert.ok(!readFileSync(new URL('../CLAUDE.md', import.meta.url), 'utf8').includes('صور الأشخاص من أرشيف الفريق أو من صورة مصدر الخبر فقط'));
+    const sa = readFileSync(new URL('../scripts/site-audit.mjs', import.meta.url), 'utf8');
+    assert.ok(sa.includes("insert: { after: 'noHotlinkDomains[-1]'") && !sa.includes("insert: { after: 'excludedImageDomains[-1]'"));
+  });
+}

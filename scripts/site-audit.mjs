@@ -77,15 +77,16 @@ for (const path of PAGES) {
   for (const [k, hrefs] of perPage) if (hrefs.size > 1 && !/\/brand\//.test(k)) problems.push({ kind: 'dup', url: path, detail: `${hrefs.size} أخبار بصورة واحدة: ${[...hrefs].slice(0, 3).join(' ')}` });
 }
 
-// النطاقات التي تفشل صورها مراراً تُستثنى نهائياً.
-const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains}`)) || {};
-const ex = new Set((lib.excludedImageDomains || []).map((d) => String(d).toLowerCase()));
+// النطاقات التي تفشل صورها مراراً بالربط المباشر تُسجَّل في noHotlinkDomains: مفتوحة، لكن تُرفع نسخة من صورها
+// (الناشر، 17/12/2026: "كلّ المصادر مفتوحة"؛ قائمة المنع excludedImageDomains للعلامات المائية وحدها).
+const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains, noHotlinkDomains}`)) || {};
+const ex = new Set([...(lib.excludedImageDomains || []), ...(lib.noHotlinkDomains || [])].map((d) => String(d).toLowerCase()));
 const prev = (await query(`*[_id=="site-audit"][0]{hosts}`)) || {};
 const hist = mergeHosts(Object.fromEntries((prev.hosts || []).map((x) => [x.h, x]).filter(([h]) => h)), runHosts);
 const newEx = decideExclusions(hist, [...ex]);
 if (newEx.length) {
-  await mutate([{ patch: { id: 'image-library', setIfMissing: { excludedImageDomains: [] }, insert: { after: 'excludedImageDomains[-1]', items: newEx } } }]);
-  problems.push(...newEx.map((h) => ({ kind: 'excluded', url: h, detail: 'صوره تفشل مراراً: استُثني نهائياً' })));
+  await mutate([{ patch: { id: 'image-library', setIfMissing: { noHotlinkDomains: [] } } }, { patch: { id: 'image-library', insert: { after: 'noHotlinkDomains[-1]', items: newEx } } }]);
+  problems.push(...newEx.map((h) => ({ kind: 'nohotlink', url: h, detail: 'صوره لا تظهر بالربط المباشر: تُرفع نسخة منها' })));
 }
 
 const key = () => Math.random().toString(36).slice(2, 12);

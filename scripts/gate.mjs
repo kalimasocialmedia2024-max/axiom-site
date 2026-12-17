@@ -10,9 +10,10 @@ const IMG = /^(بلا صورة|صورة|شعار مسطّح)/;
 const now = new Date().toISOString();
 const d = await query(`{
   "lib": *[_id=="image-library"][0].excludedImageDomains,
+  "nohot": *[_id=="image-library"][0].noHotlinkDomains,
   "curated": *[_type=="archivePhoto" && note match "*بذوق*"].images[].asset._ref,
   "review": *[_type=="article" && kind=="news" && defined(publishedBy) && workflow=="review" && !(_id in path("drafts.**"))]{
-    _id, title, excerpt, section, kind, breaking, featured, "desk": publishedBy, feedImage, "tagsN": count(tags), "ref": mainImage.asset._ref,
+    _id, title, excerpt, section, kind, breaking, featured, "desk": publishedBy, source, feedImage, "tagsN": count(tags), "ref": mainImage.asset._ref,
     "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "w": mainImage.asset->metadata.dimensions.width,
     "lead": array::join(body[_type=="block"][0].children[].text, ""), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
   "recent": *[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && publishedAt > $since]{_id, title}
@@ -22,15 +23,16 @@ const key = () => Math.random().toString(36).slice(2, 14);
 const muts = [], pubIds = [], log = [];
 let fix = null; // يُجهَّز عند أوّل خبر يحتاج صورة
 const badHosts = (d.lib || []).map(String);
+const noHotlink = (d.nohot || []).map(String);
 for (const a of d.review || []) {
   if (a.draft) continue; // المحرّر ما زال يعمل عليه
-  let reasons = a.kind === 'news' ? gateReasons({ ...a, curated: curated.has(a.ref) }, d.recent || [], badHosts) : [];
+  let reasons = a.kind === 'news' ? gateReasons({ ...a, curated: curated.has(a.ref) }, d.recent || [], badHosts, noHotlink) : [];
   // مشكلة الصورة تُعالَج هنا قبل القرار، فلا ينتظر الخبر مدير التحرير ولا يراه القارئ بلا صورة (الناشر، 17/12/2026).
   let fixed = null;
   if (reasons.some((r) => IMG.test(r))) {
-    fix ||= await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts });
+    fix ||= await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink });
     fixed = await fix(a);
-    if (fixed) reasons = gateReasons({ ...a, ref: fixed.ref, w: fixed.w, credit: fixed.credit, file: '', feedImage: null, curated: true }, d.recent || [], badHosts);
+    if (fixed) reasons = gateReasons({ ...a, ref: fixed.ref, w: fixed.w, credit: fixed.credit, file: '', feedImage: null, curated: true }, d.recent || [], badHosts, noHotlink);
   }
   if (a.breaking) reasons.push('عاجل: يقرّره مدير التحرير');
   if (a.featured) reasons.push('واجهة: يقرّرها مدير التحرير');

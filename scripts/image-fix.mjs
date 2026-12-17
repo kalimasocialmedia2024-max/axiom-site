@@ -9,7 +9,9 @@ const LIB_Q = `*[_type=="archivePhoto" && !(_id in path("drafts.**"))]{_id, name
 
 // rejected: صور رفضها الناشر أو مدير التحرير (مرجع الأصل أو رابط الصورة) في *[_id=="live-image-fix"][0].rejected: لا تُستعمل أبداً.
 // dry: يعيد الصورة المقترحة (dryUrl) دون رفع شيء، للمراجعة.
-export async function imageFixer({ query, env, badHosts, rejected = [], dry = false }) {
+// noHotlink: منافذ مفتوحة لا تظهر صورها بالربط المباشر؛ صورة مصدر الخبر منها تُرفع نسخةً (وهي أولى من أيّ بديل).
+const onHost = (u, list) => { try { const h = new URL(u).hostname.toLowerCase(); return list.some((d) => h === d || h.endsWith('.' + d)); } catch { return false; } };
+export async function imageFixer({ query, env, badHosts, noHotlink = [], rejected = [], dry = false }) {
   const since36 = new Date(Date.now() - 36 * 3600e3).toISOString();
   const since72 = new Date(Date.now() - 72 * 3600e3).toISOString();
   const [library, pool, used] = await Promise.all([
@@ -37,6 +39,15 @@ export async function imageFixer({ query, env, badHosts, rejected = [], dry = fa
 
   // يعيد {mainImage, ref, w, credit, note} أو null.
   return async function fix(a) {
+    // (0) صورة مصدر الخبر نفسه من منفذ مفتوح لا تُعرض بالربط: تُرفع نسخة منها.
+    if (!a.ref && a.feedImage && !no.has(a.feedImage) && photoOk(a.feedImage, badHosts) && onHost(a.feedImage, noHotlink)) {
+      const credit = creditFor(a.source, a.feedImage);
+      if (dry) return { dryUrl: a.feedImage, credit, note: `نسخة من صورة المصدر (${credit})` };
+      try {
+        const { ref, w } = await upload(a.feedImage, a._id);
+        return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: ref }, credit }, ref, w, credit, note: `نسخة من صورة المصدر (${credit})` };
+      } catch (err) { console.error(`  صورة المصدر ${a._id}: ${err.message}`); }
+    }
     // (1) صورة الفريق للاسم: تُفضَّل صورة لم تُستعمل في 72 ساعة.
     const e = findLib(a.title, a.section);
     const team = (e?.team || []).filter((x) => !no.has(x));

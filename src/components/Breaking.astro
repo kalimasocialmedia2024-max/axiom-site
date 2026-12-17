@@ -21,7 +21,7 @@ const dur = (items) => Math.max(5, Math.round((items.map((i) => i.text).join('')
 {urgent.length > 0 && (
   <div class="strip breaking urgent" role="region" aria-label="عاجل">
     <div class="wrap">
-      <span class="badge"><span class="pulse" aria-hidden="true"></span>عاجل</span>
+      <span class="pulse" aria-hidden="true"></span><span class="badge">عاجل</span>
       <div class="flip" aria-live="polite">
         {urgent.map((it, i) => (
           <div class={`flip-item${i === 0 ? ' on' : ''}`}>{it.href ? <a href={it.href}>{it.text}</a> : <span>{it.text}</span>}</div>

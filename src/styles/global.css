@@ -419,8 +419,7 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
 
 /* 17/12/2026 (الناشر): العاجل لا يجري أفقياً؛ عنوان واحد ثابت يتبدّل بهدوء، ونقطة حمراء تنبض بجانب "عاجل". */
 .strip.urgent .wrap { gap: 14px; }
-.strip.urgent .badge { display: inline-flex; align-items: center; gap: 7px; }
-.pulse { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.4s ease-in-out infinite; }
+.pulse { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(220,30,40,.25); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
 .flip { position: relative; flex: 1; min-width: 0; height: 1.6em; overflow: hidden; font-size: 15px; font-weight: 700; }
 .flip-item { position: absolute; inset: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(60%); transition: opacity .5s ease, transform .5s ease; pointer-events: none; }

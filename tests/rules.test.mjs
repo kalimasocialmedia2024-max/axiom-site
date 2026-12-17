@@ -250,6 +250,7 @@ t('17/12: الخبر المنشور يُصلَح في مكانه ولا يُسح
     assert.equal(needsFix({ feedImage: 'https://www.alquds.co.uk/wp-content/uploads/2026/12/10-12.jpg' }, []).length, 0);
     assert.ok(Date.parse(START) <= Date.parse('2026-12-17T00:00:00+02:00'));
     const lib = readFileSync(new URL('../scripts/image-fix.mjs', import.meta.url), 'utf8');
+    assert.match(lib, /tried\.has/);
     assert.match(lib, /!defined\(logoOf\)/); assert.match(lib, /category === 'person'/);
     assert.match(readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8'), /live-image-fix\.mjs/);
   });

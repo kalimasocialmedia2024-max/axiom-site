@@ -46,15 +46,18 @@ export async function imageFixer({ query, env, badHosts, rejected = [], dry = fa
       usedSet.add(r);
       return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: r }, credit }, ref: r, w: 500, credit, note: `صورة الفريق: ${e.name}` };
     }
-    // (2) صورة الحدث نفسه من منفذ آخر نقله.
-    const m = bestMatch(a.title, (pool || []).filter((c) => c._id !== a._id && !no.has(c.feedImage)), badHosts);
-    if (m && photoOk(m.feedImage, badHosts)) {
-      if (dry) { const credit = creditFor(m.source, m.feedImage); return { dryUrl: m.feedImage, credit, note: `صورة الحدث نفسه من ${credit}` }; }
+    // (2) صورة الحدث نفسه من منفذ آخر نقله؛ إن رفض المنفذ التنزيل يُجرَّب التالي (حتّى ثلاثة).
+    const tried = new Set();
+    for (let i = 0; i < 3; i++) {
+      const m = bestMatch(a.title, (pool || []).filter((c) => c._id !== a._id && !no.has(c.feedImage) && !tried.has(c.feedImage)), badHosts);
+      if (!m || !photoOk(m.feedImage, badHosts)) break;
+      tried.add(m.feedImage);
+      const credit = creditFor(m.source, m.feedImage);
+      if (dry) return { dryUrl: m.feedImage, credit, note: `صورة الحدث نفسه من ${credit}` };
       try {
         const { ref, w } = await upload(m.feedImage, a._id);
-        const credit = creditFor(m.source, m.feedImage);
         return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: ref }, credit }, ref, w, credit, note: `صورة الحدث نفسه من ${credit}` };
-      } catch (err) { console.error(`  صورة ${a._id}: ${err.message}`); }
+      } catch (err) { console.error(`  صورة ${a._id} (${credit}): ${err.message}`); }
     }
     return null;
   };

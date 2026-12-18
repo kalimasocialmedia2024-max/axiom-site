@@ -15,7 +15,8 @@ const AXIS = [
   [4, R('اليمن|الحوثي|صنعاء|السعودي|الرياض|إيران|الإيراني|طهران|هرمز|الخليج|الإمارات|قطر|الكويت|البحرين|عمان')],
   [3, R('واشنطن|ترامب|الأميركي|الأمريكي|الولايات المتحدة|البنتاغون|الصين|الصيني|بكين|شي جين|مصر|المصري|القاهرة')],
 ];
-export const deskOf = (a) => (['economy', 'health', 'sports', 'variety'].includes(a.section) ? 'other' : SCOPE.find(([, re]) => re.test(a.title || ''))[0]);
+// 18/12/2026: المنوّعات والأخبار الغريبة لمحرّرها الخاصّ.
+export const deskOf = (a) => (a.section === 'variety' ? 'variety' : ['economy', 'health', 'sports'].includes(a.section) ? 'other' : SCOPE.find(([, re]) => re.test(a.title || ''))[0]);
 export const axisWeight = (t) => (AXIS.find(([, re]) => re.test(t || '')) || [2])[0];
 
 export function buildQueues(incoming, published, now = Date.now(), size = 15) {
@@ -32,6 +33,6 @@ export function buildQueues(incoming, published, now = Date.now(), size = 15) {
     cards.push({ desk: deskOf(best), title: best.title, ids: [best._id, ...group.filter((g) => g._id !== best._id).map((g) => g._id)].slice(0, 6), sources: sources.slice(0, 6), n: sources.length, score, hasText: !!best.hasText, hasImage: !!best.hasImage });
   }
   const out = {};
-  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) out[d] = cards.filter((c) => c.desk === d).sort((x, y) => y.score - x.score).slice(0, size);
+  for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other', 'variety']) out[d] = cards.filter((c) => c.desk === d).sort((x, y) => y.score - x.score).slice(0, size);
   return out;
 }

@@ -78,7 +78,7 @@ t('نطاق تفشل أغلب صوره المختلفة يُستثنى', () => {
   const bad = Array.from({ length: 6 }, (_, i) => `https://y.com/${i}.jpg`);
   assert.deepEqual(decideExclusions({ 'y.com': { bad, ok: 1 } }), ['y.com']);
 });
-const { checkDesk, checkSite } = await import('../scripts/compliance-rules.mjs');
+const { checkDesk, checkSite, DESKS: DESKS_ } = await import('../scripts/compliance-rules.mjs');
 const now = Date.parse('2026-12-16T17:40:00Z'), run = { at: '2026-12-16T17:25:00Z', report: 'الرتبة 4 ... QUALITY: 1' };
 t('16/12: محرّر الخليج ومصر لا ينشر خبراً لبنانياً (نفايات بيروت)', () => {
   const r = checkDesk('lebanon-2', [run], [{ title: 'تكدّس النفايات في شوارع بيروت', section: 'local', url: '/news/x' }], now);
@@ -338,5 +338,19 @@ t('18/12: الموقع يحدّث معاينات فيسبوك وحده: نافذ
 });
 t('18/12: عناوين الأخبار الخدمية اللبنانية بصيغة البحث، والمحلّي الأصلي أوّلاً (مكتبا لبنان)', () => {
   for (const d of ['lebanon-1', 'lebanon-2']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(s.includes('SEARCH-STYLE TITLE'), d); assert.ok(s.includes('ORIGINAL FIRST'), d); assert.ok(s.includes('معبر العريضة'), d); }
+});
+t('18/12: محرّر المنوّعات والأخبار الغريبة: مكتب خاصّ يرسل للبوّابة، وطابور خاصّ، والأقسام تقدّم الرياضة المصرية', () => {
+  const v = readFileSync(new URL('../editors/variety.md', import.meta.url), 'utf8');
+  assert.ok(v.includes('desk-queue-variety') && v.includes('ODD NEWS IS OFTEN FAKE') && v.includes('workflow:"review"') && v.includes('status:"review",by:"هيئة التحرير"'));
+  assert.ok(v.includes('!(workflow in ["published","review","held"])') && !v.includes('workflow:"published"') && !v.includes('economy first'));
+  const o = readFileSync(new URL('../editors/other.md', import.meta.url), 'utf8');
+  assert.ok(o.includes('EGYPTIAN FOOTBALL FIRST') && !o.includes('"sports","variety"') && o.includes('section: economy, health or sports.'));
+  const tr = tri;
+  assert.equal(tr.deskOf({ section: 'variety', title: 'لبنان' }), 'variety');
+  assert.equal(tr.deskOf({ section: 'sports', title: 'الأهلي المصري' }), 'other');
+  assert.ok('variety' in tr.buildQueues([], []));
+  const cr = { DESKS: DESKS_ };
+  assert.deepEqual(cr.DESKS.variety.sections, ['variety']); assert.ok(!cr.DESKS.other.sections.includes('variety'));
+  assert.match(readFileSync(new URL('../scripts/editor-sync.mjs', import.meta.url), 'utf8'), /variety: 'محرّر المنوّعات/);
 });
 

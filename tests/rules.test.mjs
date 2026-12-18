@@ -368,4 +368,8 @@ t('18/12: طابورا الأقسام والمنوّعات: لا يُستبعد 
   assert.deepEqual(q.variety.map((c) => c.ids[0]).sort(), ['c', 'f']);
   assert.ok(q.regional.some((c) => c.ids[0] === 'd'));
 });
+t('18/12: سكربت الطابور: since وsince72 معرّفان في سطر واحد بلا تعليق يقطعه', () => {
+  const s = readFileSync(new URL('../scripts/desk-queue.mjs', import.meta.url), 'utf8');
+  assert.match(s, /^const since = new Date\(now - 6 \* 3600e3\)\.toISOString\(\), since72 = /m);
+});
 

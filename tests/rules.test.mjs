@@ -336,3 +336,7 @@ t('18/12: الموقع يحدّث معاينات فيسبوك وحده: نافذ
   assert.ok(s.includes('60 * 60e3') && s.includes("BACKFILL = 'og-sanity-jpeg-2026-12-18'") && s.includes('scrape=true'));
   assert.match(readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8'), /fb-refresh\.mjs/);
 });
+t('18/12: عناوين الأخبار الخدمية اللبنانية بصيغة البحث، والمحلّي الأصلي أوّلاً (مكتبا لبنان)', () => {
+  for (const d of ['lebanon-1', 'lebanon-2']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(s.includes('SEARCH-STYLE TITLE'), d); assert.ok(s.includes('ORIGINAL FIRST'), d); assert.ok(s.includes('معبر العريضة'), d); }
+});
+

@@ -3,7 +3,7 @@ import { query, mutate } from './lib.mjs';
 import { buildQueues } from './triage-rules.mjs';
 
 const now = Date.now();
-const since = new Date(now - 3 * 3600e3).toISOString(), since72 = new Date(now - 72 * 3600e3).toISOString();
+const since = new Date(now - 6 * 3600e3).toISOString() // 18/12: 6 ساعات كي يجد محرّر المنوّعات (كلّ 4 ساعات) ما فاته, since72 = new Date(now - 72 * 3600e3).toISOString();
 const d = await query(`{
   "incoming": *[_type=="article" && workflow=="incoming" && _createdAt > $since]{_id, title, source, section, _createdAt, "hasText": length(coalesce(feedText,"")) > 200, "hasImage": defined(feedImage)},
   "published": *[_type=="article" && workflow=="published" && !(_id in path("drafts.**")) && publishedAt > $since72]{title}

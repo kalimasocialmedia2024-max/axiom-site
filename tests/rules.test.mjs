@@ -353,4 +353,19 @@ t('18/12: محرّر المنوّعات والأخبار الغريبة: مكت�
   assert.deepEqual(cr.DESKS.variety.sections, ['variety']); assert.ok(!cr.DESKS.other.sections.includes('variety'));
   assert.match(readFileSync(new URL('../scripts/editor-sync.mjs', import.meta.url), 'utf8'), /variety: 'محرّر المنوّعات/);
 });
+t('18/12: طابورا الأقسام والمنوّعات: لا يُستبعد كووورة وسيدتي، والسياسي من خلاصة المنوّعات يعود للأخبار، والكرة المصرية أوّلاً', () => {
+  const now = Date.parse('2026-12-18T13:00:00Z'), at = '2026-12-18T12:50:00Z';
+  const inc = [
+    { _id: 'a', title: 'الأهلي يفوز على الزمالك في قمة الدوري المصري', section: 'sports', source: 'كووورة', _createdAt: at },
+    { _id: 'b', title: 'برشلونة يتعادل مع إشبيلية في الدوري الإسباني', section: 'sports', source: 'الجزيرة', _createdAt: at },
+    { _id: 'c', title: 'هاتف يغني للمحتفلين بالميلاد مجاناً منذ 66 عاماً', section: 'variety', source: 'الشرق الأوسط', _createdAt: at },
+    { _id: 'd', title: 'قتيلان و10 مصابين في إطلاق نار قرب مسجد بإيران', section: 'variety', source: 'الشرق الأوسط', _createdAt: at },
+    { _id: 'e', title: 'الشرق الأوسط: تغطية شاملة لأخبار اليوم العربية والعالمية', section: 'variety', source: 'الشرق الأوسط', _createdAt: at },
+    { _id: 'f', title: 'أحلام تحيي حفلاً ضمن موسم الرياض', section: 'variety', source: 'سيدتي', _createdAt: at },
+  ];
+  const q = tri.buildQueues(inc, [], now);
+  assert.equal(q.other[0].ids[0], 'a'); assert.equal(q.other.length, 2);
+  assert.deepEqual(q.variety.map((c) => c.ids[0]).sort(), ['c', 'f']);
+  assert.ok(q.regional.some((c) => c.ids[0] === 'd'));
+});
 

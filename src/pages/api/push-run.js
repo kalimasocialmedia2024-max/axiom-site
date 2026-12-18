@@ -7,7 +7,7 @@ const PER_CALL = 40, DAY_CAP = 5, FRESH_H = 3;
 
 async function candidates() {
   const since = new Date(Date.now() - FRESH_H * 3600e3).toISOString();
-  const q = `*[_type=="article" && featured==true && defined(slug.current) && !(workflow in ["review", "held"]) && coalesce(publishedAt,_createdAt) > "${since}"] | order(coalesce(publishedAt,_createdAt) desc)[0...5]{_id,title,"slug":slug.current,kind}`;
+  const q = `*[_type=="article" && featured==true && defined(slug.current) && (workflow == "published" || !defined(workflow)) && coalesce(publishedAt,_createdAt) > "${since}"] | order(coalesce(publishedAt,_createdAt) desc)[0...5]{_id,title,"slug":slug.current,kind}`;
   const url = new URL('https://9rw3viyf.api.sanity.io/v2025-02-19/data/query/production');
   url.searchParams.set('query', q);
   url.searchParams.set('perspective', 'published');

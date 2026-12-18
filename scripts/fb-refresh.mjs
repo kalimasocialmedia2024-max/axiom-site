@@ -8,7 +8,7 @@ const PATHS = { news: 'news', analysis: 'analysis', opinion: 'opinion', investig
 if (!TOKEN) { console.log('لا رمز فيسبوك: تخطٍّ.'); process.exit(0); }
 
 const since = new Date(Date.now() - 25 * 60e3).toISOString();
-const list = await query(`*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current) && !(workflow in ["review", "held"]) && _updatedAt > $since && dateTime(_updatedAt) > dateTime(publishedAt) + 120] | order(_updatedAt desc)[0...40]{kind, "slug": slug.current}`, { since });
+const list = await query(`*[_type == "article" && !(_id in path("drafts.**")) && defined(slug.current) && (workflow == "published" || !defined(workflow)) && _updatedAt > $since && dateTime(_updatedAt) > dateTime(publishedAt) + 120] | order(_updatedAt desc)[0...40]{kind, "slug": slug.current}`, { since });
 let ok = 0, bad = 0;
 for (const a of list || []) {
   const url = `${SITE}/${PATHS[a.kind] || 'news'}/${a.slug}/`;

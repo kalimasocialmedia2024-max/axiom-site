@@ -177,7 +177,7 @@ t('17/12: لقطات الفيديو المكتوب عليها (فرانس 24: AR
   assert.ok(hunt.photoOk('https://s.france24.com/media/display/x/w:1280/p:16x9/7ebec5634f325b288892cd05cf0100f49b68911e.jpg'));
 });
 t('17/12: أخبار المراجعة والمحجوزة لا تظهر للقرّاء ولا على المنصّات، والمحرّرون يرسلون للمراجعة', () => {
-  for (const f of ['../src/lib/sanity.js', '../scripts/meta.mjs', '../scripts/telegram.mjs', '../scripts/threads.mjs']) assert.match(readFileSync(new URL(f, import.meta.url), 'utf8'), /!\(workflow in \["review", "held"\]\)/, f);
+  for (const f of ['../src/lib/sanity.js', '../scripts/meta.mjs', '../scripts/telegram.mjs', '../scripts/threads.mjs']) assert.match(readFileSync(new URL(f, import.meta.url), 'utf8'), /workflow == "published" \|\| !defined\(workflow\)/, f); // 18/12: المنشور وحده (أشدّ من إخفاء review وheld)
   for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other']) { const s = readFileSync(new URL(`../editors/${d}.md`, import.meta.url), 'utf8'); assert.ok(!s.includes('workflow:"published"'), d); assert.ok(s.includes('workflow:"review"'), d); }
   const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'); assert.match(g, /kind=="news" && defined\(publishedBy\) && workflow=="review"/);
 });
@@ -284,3 +284,24 @@ t('17/12: مدير التحرير يتابع الآلية: البوّابة حي
   const b = m.split('STEP 2b.')[1].split('STEP 3.')[0];
   assert.ok(!/unpublish_documents/.test(b) && b.includes('NEVER unpublish'));
 });
+t('18/12: الموقع والمنصّات يعرضون المنشور وحده: المرفوض (incoming) لا يظهر للقارئ', () => {
+  for (const f of ['../src/lib/sanity.js', '../src/lib/archive.js', '../scripts/telegram.mjs', '../scripts/meta.mjs', '../scripts/threads.mjs']) {
+    const s = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.ok(!s.includes('!(workflow in ["review", "held"])') && s.includes('workflow == "published" || !defined(workflow)'), f);
+  }
+});
+t('18/12: الصورة المربوطة على الموقع تُفحص: لا هسبريس overlay ولا BBC branded ولا منفذ لا يظهر بالربط', () => {
+  const s = readFileSync(new URL('../src/lib/sanity.js', import.meta.url), 'utf8');
+  assert.ok(s.includes('image: tidyImg(safeImage(a.image))') && s.includes('...(d.noHot || [])'));
+  const LOGO = /\/(overlay|branded_[a-z]+)\//i;
+  assert.ok(LOGO.test('https://ichef.bbci.co.uk/news/1200/branded_arabic/6f75/live/x.jpg') && LOGO.test('https://i1.hespress.com/wp-content/overlay/2026/12/x.jpg'));
+});
+{
+  const { sameStory, photoOk } = await import('../scripts/image-hunt-rules.mjs');
+  t('18/12: المبالغ والعملات لا تجعل خبرين حدثاً واحداً، وصور BBC المطبوع عليها شعارها مرفوضة', () => {
+    assert.equal(sameStory('أوكرانيا تتلقى 3 مليارات يورو من الاتحاد الأوروبي ضمن الشريحة العاشرة', 'الاتحاد الأوروبي يفرض على تيك توك غرامة قياسية بقيمة 1.91 مليار يورو'), false);
+    assert.equal(sameStory('بطريرك القدس للاتين يزور مخيماً للنازحين في غزة: الاحتياجات هائلة', 'بطريرك القدس للاتين يزور غزة قبيل عيد الميلاد'), true);
+    assert.equal(photoOk('https://ichef.bbci.co.uk/news/1200/branded_arabic/6f75/live/x.jpg'), false);
+    assert.ok(readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8').includes('DESIGNED CARDS'));
+  });
+}

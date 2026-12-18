@@ -55,12 +55,13 @@ const EPISODE = `{
 }`;
 
 const ALL = `{
-  "articles": (*[_type == "article" && defined(slug.current) && !(workflow in ["review", "held"]) && kind == "news"] | order(publishedAt desc)[0...400] ${LIST}) + (*[_type == "article" && defined(slug.current) && kind != "news"] | order(publishedAt desc)[0...300] ${LIST}),
+  "articles": (*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow)) && kind == "news"] | order(publishedAt desc)[0...400] ${LIST}) + (*[_type == "article" && defined(slug.current) && kind != "news"] | order(publishedAt desc)[0...300] ${LIST}),
   "writers": *[_type == "writer" && defined(slug.current) && showOnSite != false] | order(name asc) ${PERSON},
   "episodes": *[_type == "episode" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc) ${EPISODE},
   "programs": *[_type == "program" && defined(slug.current)] | order(order asc) { title, "slug": slug.current, description, schedule, "cover": cover.asset->url },
   "pages": *[_type == "page" && defined(slug.current)] { title, "slug": slug.current, body },
   "exDom": *[_id == "image-library"][0].excludedImageDomains,
+  "noHot": *[_id == "image-library"][0].noHotlinkDomains,
   "watch": *[_id == "breaking-watch"][0].items[]{ title, source, at, slug, kind },
   "settings": *[_type == "siteSettings"][0] { breakingText, markets, matches, mostReadManual[]->{ title, "slug": slug.current, kind } }
 }`;
@@ -109,11 +110,17 @@ const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(fileName(a
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 const tidyImg = (im) => (im ? { ...im, ...(im.url && !im.url.includes('cdn.sanity.io') ? { url: bigImage(im.url) } : {}), ...(im.credit ? { credit: String(im.credit).replace(/^ارشيف/, 'أرشيف') } : {}) } : im);
 const withFeed = (a) => ({ ...a, ...feedFirst(a) });
-export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(a.image), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] }); };
+// 18/12/2026 (الناشر: "أخبار بصور عليها شعارات"): الصورة الخارجية المربوطة مباشرةً تمرّ بالفحص نفسه: لا موقع ممنوع،
+// ولا موقع لا تظهر صوره بالربط، ولا ملفّ شعار، ولا مسار يطبع الشعار (overlay هسبريس، branded في BBC). ما يسقط: بطاقة الموقع.
+export const LOGO_PATH = /\/(overlay|branded_[a-z]+)\//i;
+const outsideOk = (u) => !!feedUrl(u) && !BAD_FEED.test(fileName(u)) && !LOGO_PATH.test(u);
+const safeImage = (im) => (!im?.url || im.url.includes('cdn.sanity.io') || im.url.includes('axiomplusmedia.com') || outsideOk(im.url) ? im : (im.fb ? { ...im, url: im.fb } : null));
+export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(safeImage(a.image)), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] }); };
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {
-  exDom = (d.exDom || []).map((x) => String(x).toLowerCase());
+  // الممنوع (شعار على الصورة) + ما لا يظهر بالربط المباشر (noHotlinkDomains): لا يُربط من الموقع.
+  exDom = [...(d.exDom || []), ...(d.noHot || [])].map((x) => String(x).toLowerCase());
   // الموقع يحمّل آخر 400 خبر وآخر 300 مادّة من الأنواع الأخرى فقط، لا الأرشيف كلّه.
   const articles = (d.articles || []).map(fix).sort(newest);
   return {
@@ -146,7 +153,7 @@ export function getArticle(kind, slugs) {
   if (!sanityEnabled) return getData().then((d) => d.articles.find((x) => x.kind === kind && slugs.includes(x.slug)) || null);
   const list = [...new Set(slugs.filter(Boolean))];
   return cached(`a:${kind}:${list.join('|')}`, TTL, () =>
-    query(`*[_type == "article" && kind == ${q(kind)} && !(workflow in ["review", "held"]) && slug.current in [${list.map(q).join(',')}]][0] ${ARTICLE}`).then((a) => (a ? fix(a) : null)));
+    query(`*[_type == "article" && kind == ${q(kind)} && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0] ${ARTICLE}`).then((a) => (a ? fix(a) : null)));
 }
 
 // قائمة موادّ بحسب شرط (قسم، نوع، وسم، كاتب)، من الأرشيف كلّه لا من الأحدث فقط.
@@ -156,7 +163,7 @@ export function getList({ kind, section, tag, tags, notSections, writer, limit =
       (!kind || a.kind === kind) && (!section || a.section === section) && (!tag || (a.tags || []).includes(tag)) && (!tags || (a.tags || []).some((t) => tags.includes(t))) && (!notSections || !notSections.includes(a.section)) &&
       (!writer || (a.authors || []).some((w) => w.slug === writer))).slice(0, limit));
   }
-  const cond = ['_type == "article"', 'defined(slug.current)', '!(workflow in ["review", "held"])'];
+  const cond = ['_type == "article"', 'defined(slug.current)', '(workflow == "published" || !defined(workflow))'];
   if (kind) cond.push(`kind == ${q(kind)}`);
   if (section) cond.push(`section == ${q(section)}`);
   if (tag) cond.push(`${q(tag)} in tags`);
@@ -171,7 +178,7 @@ export function getList({ kind, section, tag, tags, notSections, writer, limit =
 export function getIndex() {
   if (!sanityEnabled) return getData().then((d) => d.articles);
   return cached('index', 10 * 60 * 1000, () =>
-    query(`*[_type == "article" && defined(slug.current) && !(workflow in ["review", "held"])] | order(publishedAt desc)[0...5000]{ title, "slug": slug.current, kind, section, excerpt, subtitle, "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt, tags, "authors": authors[]->{ name, "slug": slug.current } }`)
+    query(`*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow))] | order(publishedAt desc)[0...5000]{ title, "slug": slug.current, kind, section, excerpt, subtitle, "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt, tags, "authors": authors[]->{ name, "slug": slug.current } }`)
       .then((r) => (r || []).map((a) => ({ ...a, tags: a.tags || [], authors: a.authors || [] }))));
 }
 

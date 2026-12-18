@@ -5,7 +5,7 @@ const KEY = 'b66dfcb15a5ecbe372ea17533053ec40';
 const PATHS = { news: 'news', analysis: 'analysis', opinion: 'opinion', investigation: 'investigations', special: 'special', study: 'studies' };
 
 const since = new Date(Date.now() - 40 * 60e3).toISOString();
-const q = `*[_type=="article" && defined(slug.current) && !(workflow in ["review", "held"]) && coalesce(publishedAt,_createdAt) > "${since}"]{"slug":slug.current,kind}`;
+const q = `*[_type=="article" && defined(slug.current) && (workflow == "published" || !defined(workflow)) && coalesce(publishedAt,_createdAt) > "${since}"]{"slug":slug.current,kind}`;
 const url = new URL('https://9rw3viyf.api.sanity.io/v2025-02-19/data/query/production');
 url.searchParams.set('query', q);
 url.searchParams.set('perspective', 'published');

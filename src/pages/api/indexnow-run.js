@@ -9,7 +9,7 @@ export async function GET({ locals }) {
   const kv = locals?.runtime?.env?.SUBSCRIBERS;
   if (!kv) return json({ error: 'unavailable' }, 503);
   const since = new Date(Date.now() - 6 * 3600e3).toISOString();
-  const q = `*[_type=="article" && defined(slug.current) && !(workflow in ["review", "held"]) && coalesce(publishedAt,_createdAt) > "${since}"]{_id,"slug":slug.current,kind}`;
+  const q = `*[_type=="article" && defined(slug.current) && (workflow == "published" || !defined(workflow)) && coalesce(publishedAt,_createdAt) > "${since}"]{_id,"slug":slug.current,kind}`;
   const url = new URL('https://9rw3viyf.api.sanity.io/v2025-02-19/data/query/production');
   url.searchParams.set('query', q);
   url.searchParams.set('perspective', 'published');

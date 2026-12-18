@@ -1,5 +1,10 @@
 name: فحص خلاصات المصادر العربية
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: السكربت
+        default: feed-probe-variety.mjs
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -9,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/feed-probe2.mjs
+      - run: node scripts/${{ inputs.script || 'feed-probe-variety.mjs' }}

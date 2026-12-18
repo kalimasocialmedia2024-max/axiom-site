@@ -331,3 +331,8 @@ t('18/12: شريط العاجل لا يذكر المصدر', () => {
     assert.match(readFileSync(new URL('../scripts/live-image-fix.mjs', import.meta.url), 'utf8'), /toCopy/);
   });
 }
+t('18/12: الموقع يحدّث معاينات فيسبوك وحده: نافذة ساعة وإعادة قراءة شاملة لمرّة واحدة بعد إصلاح صورة المشاركة', () => {
+  const s = readFileSync(new URL('../scripts/fb-refresh.mjs', import.meta.url), 'utf8');
+  assert.ok(s.includes('60 * 60e3') && s.includes("BACKFILL = 'og-sanity-jpeg-2026-12-18'") && s.includes('scrape=true'));
+  assert.match(readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8'), /fb-refresh\.mjs/);
+});

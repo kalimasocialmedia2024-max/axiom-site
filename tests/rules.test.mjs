@@ -308,4 +308,7 @@ t('18/12: الصورة المربوطة على الموقع تُفحص: لا ه�
 t('18/12: شريط العاجل لا يذكر المصدر', () => {
   const b = readFileSync(new URL('../src/components/Breaking.astro', import.meta.url), 'utf8');
   assert.ok(!b.includes('(${w.source})') && !/w\.source/.test(b));
+  // 18/12: تعليق في منتصف سطر عطّل البناء: الكود يجب أن يُقرأ.
+  const code = b.split('---')[1].replace(/^import .*$/mg, '').replace(/await /g, '');
+  assert.doesNotThrow(() => new Function('getData', 'articleUrl', code));
 });

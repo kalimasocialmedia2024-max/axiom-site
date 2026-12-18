@@ -373,3 +373,11 @@ t('18/12: سكربت الطابور: since وsince72 معرّفان في سطر 
   assert.match(s, /^const since = new Date\(now - 6 \* 3600e3\)\.toISOString\(\), since72 = /m);
 });
 
+{
+  const { deskOf } = await import('../scripts/triage-rules.mjs');
+  t('18/12: طابور المنوّعات لا يحمل مباريات ولا أسعاراً (خلاصات "منوّعات" مختلطة)', () => {
+    assert.equal(deskOf({ section: 'variety', title: 'بث مباشر لحظة بلحظة: مباراة بيراميدز والهلال في دوري أبطال أفريقيا' }), 'other');
+    assert.equal(deskOf({ section: 'variety', title: 'سعر الذهب اليوم عيار 21 الآن في مصر' }), 'other');
+    assert.equal(deskOf({ section: 'variety', title: '«الست لما»... مغامرة سينمائية جديدة ليسرا تجلب انتقادات بمصر' }), 'variety');
+  });
+}

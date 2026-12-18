@@ -9,7 +9,9 @@ import InstallApp from '../components/InstallApp.astro';
 import { SITE, SOCIAL } from '../lib/config.js';
 import { getData } from '../lib/sanity.js';
 
-const { title, description = SITE.description, image, type = 'website', active = '', showBreaking = true, noindex = false } = Astro.props;
+const { title, description = SITE.description, image, imageAlt = '', type = 'website', active = '', showBreaking = true, noindex = false } = Astro.props;
+const ogSized = !image || image.includes('cdn.sanity.io');
+const ogImage = !image ? new URL('/brand/og-default.png', SITE.url).href : image.includes('cdn.sanity.io') ? `${image.split('?')[0]}?w=1200&h=630&fit=crop&fm=jpg&q=82` : new URL(image, SITE.url).href;
 const data = await getData();
 const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name}: ${SITE.slogan}`;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
@@ -35,7 +37,14 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
   <meta property="og:description" content={description}>
   <meta property="og:type" content={type}>
   <meta property="og:url" content={canonical}>
-  <meta property="og:image" content={image ? (image.includes('cdn.sanity.io') ? `${image}?w=1200&h=630&fit=crop&auto=format` : new URL(image, SITE.url).href) : new URL('/brand/og-default.png', SITE.url).href}>
+  {/* 18/12/2026: JPEG بمقاس ثابت وأبعاد معلنة (فيسبوك يعرض الصورة من أوّل مشاركة، وواتساب لا يأخذ WebP). */}
+  <meta property="og:image" content={ogImage}>
+  <meta property="og:image:secure_url" content={ogImage}>
+  {ogSized && <meta property="og:image:type" content={image ? 'image/jpeg' : 'image/png'}>}
+  {ogSized && <meta property="og:image:width" content="1200">}
+  {ogSized && <meta property="og:image:height" content="630">}
+  {imageAlt && <meta property="og:image:alt" content={imageAlt}>}
+  <meta name="twitter:image" content={ogImage}>
   <meta property="og:locale" content="ar_AR">
   <script type="application/ld+json" set:html={JSON.stringify([
     {

@@ -16,12 +16,16 @@ let a = kind ? await getArticle(kind, [Astro.params.slug, dec(Astro.params.slug)
 if ((!a || Astro.url.searchParams.has('archive-preview')) && kind === 'news') a = await getArchived(Astro.locals?.runtime?.env, dec(Astro.params.slug)).catch(() => null) || a;
 if (!a) return Astro.rewrite('/404');
 const url = new URL(articleUrl(a), SITE.url).href;
+// 18/12/2026 (الناشر: "المشاركة على مواقع التواصل غالباً لا تفتح صورة الخبر"): صورة المشاركة من Sanity أوّلاً
+// (الصورة المرفوعة، أو الاحتياطية fb حين يعرض الموقع صورة المصدر)، لأنّ منصّات التواصل لا ترجع إلى الاحتياط.
+const sanityShare = [a.image?.url, a.image?.fb].find((u) => u && String(u).includes('cdn.sanity.io'));
+const shareImage = sanityShare || a.image?.url;
 const ld = {
   '@context': 'https://schema.org',
   '@type': a.kind === 'news' ? 'NewsArticle' : a.kind === 'opinion' ? 'OpinionNewsArticle' : a.kind === 'analysis' ? 'AnalysisNewsArticle' : 'Article',
   headline: a.title.slice(0, 110),
   description: a.excerpt || a.subtitle || undefined,
-  image: a.image?.url ? [a.image.url] : [new URL('/brand/og-default.png', SITE.url).href],
+  image: shareImage ? [shareImage] : [new URL('/brand/og-default.png', SITE.url).href],
   datePublished: a.publishedAt,
   dateModified: a.updatedAt || a.publishedAt,
   inLanguage: 'ar',
@@ -33,7 +37,7 @@ const ld = {
 };
 const T = { news: News, analysis: Analysis, opinion: Opinion, investigation: Investigation, special: Investigation, study: Study }[a.kind] || News;
 ---
-<Base title={a.title} description={a.excerpt || a.subtitle} image={a.image?.url} type="article" active={`/${KINDS[a.kind].path}/`}>
+<Base title={a.title} description={a.excerpt || a.subtitle} image={shareImage} imageAlt={a.title} type="article" active={`/${KINDS[a.kind].path}/`}>
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
     <meta property="article:published_time" content={a.publishedAt}>

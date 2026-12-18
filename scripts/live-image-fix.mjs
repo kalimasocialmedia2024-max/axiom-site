@@ -35,7 +35,9 @@ const main = async () => {
   const noHotlink = (d.nohot || []).map(String);
   const curated = new Set(d.curated || []);
   const todo = (d.live || []).map((a) => ({ a, why: needsFix({ ...a, curated: curated.has(a.ref) }, badHosts, noHotlink) })).filter((x) => x.why.length);
-  if (!todo.length) { console.log('صور المنشور: لا شيء يحتاج إصلاحاً.'); return; }
+  // 18/12: الخبر السليم الذي لا نسخة مرفوعة لصورته تُرفع له نسخة (صورة المشاركة على منصّات التواصل)؛ حتّى 15 في الدورة.
+  const toCopy = (d.live || []).filter((a) => !a.team && !a.ref && a.feedImage && !todo.some((x) => x.a._id === a._id)).slice(0, 15);
+  if (!todo.length && !toCopy.length) { console.log('صور المنشور: لا شيء يحتاج إصلاحاً.'); return; }
   const fix = await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink, rejected: d.state?.rejected || [], dry: DRY });
   const key = () => Math.random().toString(36).slice(2, 14);
   const muts = [], unresolved = [];
@@ -47,6 +49,15 @@ const main = async () => {
     muts.push({ patch: { id: a._id, set: { mainImage: f.mainImage } } });
     muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });
     muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-fixed-live', by: 'هيئة التحرير', at: now, note: `${why.join('، ')} -> ${f.note}` }] } } });
+  }
+  for (const a of toCopy) {
+    const c = await fix.copy(a);
+    if (!c) continue;
+    console.log(`${DRY ? 'ستُرفع' : 'رُفعت'} نسخة | ${a.title} | ${c.dryUrl || c.ref}`);
+    if (DRY) continue;
+    muts.push({ patch: { id: a._id, set: { mainImage: c.mainImage } } });
+    muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });
+    muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'image-copied', by: 'هيئة التحرير', at: now, note: c.note }] } } });
   }
   if (DRY) return;
   muts.push({ createIfNotExists: { _id: 'live-image-fix', _type: 'automationLog', rejected: [] } });

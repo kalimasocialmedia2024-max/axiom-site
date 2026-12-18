@@ -37,8 +37,20 @@ export async function imageFixer({ query, env, badHosts, noHotlink = [], rejecte
     return { ref: doc._id, w };
   }
 
+  // نسخة مرفوعة من صورة مصدر الخبر نفسه (أيّ منفذ مفتوح)، كي تعمل صورته على الموقع وعند المشاركة على منصّات التواصل
+  // (18/12/2026: الرابط الخارجي يفشل حين يمنع منفذه الجلب). يعيد {mainImage, ref, w, credit, note} أو null، ولا يؤخّر النشر.
+  async function copy(a) {
+    if (a.ref || !a.feedImage || no.has(a.feedImage) || !photoOk(a.feedImage, badHosts)) return null;
+    const credit = creditFor(a.source, a.feedImage);
+    if (dry) return { dryUrl: a.feedImage, credit, note: `نسخة من صورة المصدر (${credit})` };
+    try {
+      const { ref, w } = await upload(a.feedImage, a._id);
+      return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: ref }, credit }, ref, w, credit, note: `نسخة من صورة المصدر (${credit})` };
+    } catch (err) { console.error(`  نسخة ${a._id}: ${err.message}`); return null; }
+  }
+
   // يعيد {mainImage, ref, w, credit, note} أو null.
-  return async function fix(a) {
+  const fixFn = async function fix(a) {
     // (0) صورة مصدر الخبر نفسه من منفذ مفتوح لا تُعرض بالربط: تُرفع نسخة منها.
     if (!a.ref && a.feedImage && !no.has(a.feedImage) && photoOk(a.feedImage, badHosts) && onHost(a.feedImage, noHotlink)) {
       const credit = creditFor(a.source, a.feedImage);
@@ -72,4 +84,6 @@ export async function imageFixer({ query, env, badHosts, noHotlink = [], rejecte
     }
     return null;
   };
+  fixFn.copy = copy;
+  return fixFn;
 }

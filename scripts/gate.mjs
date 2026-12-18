@@ -37,6 +37,10 @@ for (const a of d.review || []) {
   if (a.breaking) reasons.push('عاجل: يقرّره مدير التحرير');
   if (a.featured) reasons.push('واجهة: يقرّرها مدير التحرير');
   const ok = reasons.length === 0;
+  if (!fixed && a.kind === 'news' && !a.ref && a.feedImage) {
+    fix ||= await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink });
+    fixed = await fix.copy(a); // 18/12: نسخة مرفوعة لكلّ خبر، فتعمل صورته على منصّات التواصل؛ فشلها لا يؤخّر النشر
+  }
   if (fixed) muts.push({ patch: { id: a._id, set: { mainImage: fixed.mainImage } } });
   muts.push({ patch: { id: a._id, set: ok ? { workflow: 'published', publishedAt: now } : { workflow: 'held', gate: { _type: 'object', at: now, reasons } } } });
   muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });

@@ -312,3 +312,22 @@ t('18/12: شريط العاجل لا يذكر المصدر', () => {
   const code = b.split('---')[1].replace(/^import .*$/mg, '').replace(/await /g, '');
   assert.doesNotThrow(() => new Function('getData', 'articleUrl', code));
 });
+{
+  // صورة المشاركة على منصّات التواصل (18/12/2026).
+  const { imageFixer } = await import('../scripts/image-fix.mjs');
+  const r = [[], [], []];
+  const fx = await imageFixer({ query: async () => r.shift(), env: {}, badHosts: ['sana.sy'], dry: true });
+  const c1 = await fx.copy({ _id: 'x', source: 'العربي الجديد', feedImage: 'https://www.alaraby.co.uk/sites/default/files/2026-12/GettyImages-1.jpg' });
+  const c2 = await fx.copy({ _id: 'y', ref: 'image-a', feedImage: 'https://www.alaraby.co.uk/x.jpg' });
+  const c3 = await fx.copy({ _id: 'z', feedImage: 'https://sana.sy/wp-content/uploads/x.jpg' });
+  t('18/12: صورة المشاركة: من Sanity أوّلاً بصيغة JPEG وأبعاد معلنة، وكلّ خبر يأخذ نسخة مرفوعة من صورة مصدره', () => {
+    const base = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
+    assert.ok(base.includes('fm=jpg') && !base.includes('auto=format') && base.includes('og:image:width') && base.includes('og:image:height'));
+    const page = readFileSync(new URL('../src/pages/[kind]/[slug].astro', import.meta.url), 'utf8');
+    assert.ok(page.includes('[a.image?.url, a.image?.fb].find') && page.includes('image={shareImage}'));
+    assert.ok(c1?.dryUrl && c2 === null && c3 === null);
+    const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+    assert.match(g, /fixed = await fix\.copy\(a\)/);
+    assert.match(readFileSync(new URL('../scripts/live-image-fix.mjs', import.meta.url), 'utf8'), /toCopy/);
+  });
+}

@@ -305,3 +305,7 @@ t('18/12: الصورة المربوطة على الموقع تُفحص: لا ه�
     assert.ok(readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8').includes('DESIGNED CARDS'));
   });
 }
+t('18/12: شريط العاجل لا يذكر المصدر', () => {
+  const b = readFileSync(new URL('../src/components/Breaking.astro', import.meta.url), 'utf8');
+  assert.ok(!b.includes('(${w.source})') && !/w\.source/.test(b));
+});

@@ -11,7 +11,7 @@ const manual = data.settings.breakingText;
 const urgent = [
   ...(manual ? [{ text: manual }] : []),
   ...ours.map((a) => ({ text: a.title, href: articleUrl(a) })),
-  ...watch.map((w) => ({ text: w.slug ? w.title : `${w.title} (${w.source})`, href: w.slug ? articleUrl({ kind: w.kind || 'news', slug: w.slug }) : null })),
+  ...watch.map((w) => ({ text: w.title, // 18/12/2026 (الناشر): العاجل بلا ذكر مصدره href: w.slug ? articleUrl({ kind: w.kind || 'news', slug: w.slug }) : null })),
 ].slice(0, 5);
 const latest = data.articles.filter((a) => a.kind === 'news').slice(0, 10).map((a) => ({ text: a.title, href: articleUrl(a) }));
 const s = data.settings;

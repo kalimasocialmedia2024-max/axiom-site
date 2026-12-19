@@ -13,6 +13,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: البوّابة احتياطاً (GitHub لا يضمن جدول الخمس دقائق)
+        continue-on-error: true
+        run: node scripts/gate.mjs && node scripts/live-image-fix.mjs
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          GATE_FROM: telegram.yml
       - name: حارس الصور (صورة المصدر أوّلاً)
         run: node scripts/image-guard.mjs
         continue-on-error: true

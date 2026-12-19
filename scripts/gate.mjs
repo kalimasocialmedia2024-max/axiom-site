@@ -8,6 +8,11 @@ import { imageFixer } from './image-fix.mjs';
 const IMG = /^(بلا صورة|صورة|شعار مسطّح)/;
 
 const now = new Date().toISOString();
+// 19/12/2026: GitHub كفّ عن إطلاق جدول "كلّ 5 دقائق" ثلاث ساعات، فصارت البوّابة تعمل أيضاً من مهمّة تيليغرام (كلّ ربع ساعة).
+// كي لا تعمل نسختان معاً: تُتخطّى الدورة إن عملت البوّابة قبل أقلّ من 4 دقائق. gate-state.at يقرؤه مدير التحرير أيضاً.
+const last = await query(`*[_id=="gate-state"][0].at`);
+if (last && Date.now() - Date.parse(last) < 4 * 60e3) { console.log(`البوّابة عملت قبل ${Math.round((Date.now() - Date.parse(last)) / 1000)} ثانية: تُتخطّى هذه الدورة.`); process.exit(0); }
+await mutate([{ createOrReplace: { _id: 'gate-state', _type: 'automationLog', at: now, by: process.env.GATE_FROM || 'gate.yml' } }]);
 const d = await query(`{
   "lib": *[_id=="image-library"][0].excludedImageDomains,
   "nohot": *[_id=="image-library"][0].noHotlinkDomains,

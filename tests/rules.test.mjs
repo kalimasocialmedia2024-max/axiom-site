@@ -381,3 +381,11 @@ t('18/12: سكربت الطابور: since وsince72 معرّفان في سطر 
     assert.equal(deskOf({ section: 'variety', title: '«الست لما»... مغامرة سينمائية جديدة ليسرا تجلب انتقادات بمصر' }), 'variety');
   });
 }
+t('19/12: البوّابة تعمل أيضاً من مهمّة تيليغرام، بقفل 4 دقائق، وجدولها بعيد عن الدقائق المزدحمة', () => {
+  const tg = readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8');
+  assert.ok(tg.includes('node scripts/gate.mjs') && tg.indexOf('scripts/gate.mjs') < tg.indexOf('scripts/telegram.mjs'));
+  const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+  assert.ok(g.includes('gate-state') && g.includes('4 * 60e3'));
+  assert.ok(readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8').includes("'2-59/5 * * * *'"));
+  assert.ok(readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8').includes('*[_id=="gate-state"][0]{at,by}'));
+});

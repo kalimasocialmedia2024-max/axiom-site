@@ -418,7 +418,8 @@ t('21/12: الالتزام: غياب المكتب الساعي، والدورة 
   const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
   assert.ok(m.includes('STEP 2e. DISCIPLINE'));
 });
-const { confirmedBreaking, sameNamedEvent } = await import('../scripts/gate-rules.mjs');
+const GR_ = await import('../scripts/gate-rules.mjs');
+const { confirmedBreaking, sameNamedEvent } = GR_;
 t('21/12: البوّابة تنشر العاجل الذي رصده نظام العاجل ولا تحجزه لمدير التحرير ساعة', () => {
   const watch = ['مصر.. وفاة "الكينغ" محمد منير', 'توقيف قائد الجيش ومدير المخابرات السابقَين بملف انفجار بيروت'];
   assert.ok(confirmedBreaking('السيسي ينعى الفنان محمد منير', watch));
@@ -433,5 +434,13 @@ t('21/12: العاجل مؤكَّد بثلاثة مصادر في الوارد ب
   assert.ok(sameNamedEvent('رحيل المغني المصري محمد منير عن 72 عاماً', 'وفاة الفنان المصري محمد منير عن 72 عاماً'));
   assert.ok(!sameNamedEvent('محمد منير أنهى تسجيل أغنية «دروس العمر» قبل دخوله المستشفى', 'وفاة الفنان المصري محمد منير عن 72 عاماً'));
   assert.match(readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'), /\(d\.recent \|\|= \[\]\)\.push/);
+});
+t('21/12: موجز الصحافة الإسرائيلية: يُكتب في أوّل دورة بعد 12:03 إن غاب، ويُرسل review لا incoming، والبوّابة لا تعدّه مكرّراً', () => {
+  const r = readFileSync(new URL('../editors/regional.md', import.meta.url), 'utf8');
+  assert.ok(r.includes('In EVERY run from 12:03') && r.includes('never leave it in "incoming"') && !r.includes('12:03 run only'));
+  const { gateReasons } = GR_;
+  const a = { _id: 'n', kind: 'news', slug: 'israeli-press-2026-12-21', title: 'موجز الصحافة الإسرائيلية: الاثنين 21 كانون الأول', excerpt: 'x', tagsN: 2, ref: 'image-c25d34696e78d542bfdfe3a9c95713d7d596f782-1280x542-jpg', w: 1280, lead: 'هآرتس: خبر', section: 'world-press', desk: 'regional' };
+  const rs = gateReasons(a, [{ _id: 'o', title: 'موجز الصحافة الإسرائيلية: السبت 19 كانون الأول' }]);
+  assert.ok(!rs.some((x) => /مكرّر/.test(x)));
 });
 

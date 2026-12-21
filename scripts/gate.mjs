@@ -22,8 +22,9 @@ const d = await query(`{
     "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "w": mainImage.asset->metadata.dimensions.width,
     "lead": array::join(body[_type=="block"][0].children[].text, ""), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
   "watch": *[_id=="breaking-watch"][0].items[].title,
+  "incoming": *[_type=="article" && _createdAt > $since6]{title, source},
   "recent": *[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && publishedAt > $since]{_id, title}
-}`, { since: new Date(Date.now() - 72 * 3600e3).toISOString() });
+}`, { since: new Date(Date.now() - 72 * 3600e3).toISOString(), since6: new Date(Date.now() - 6 * 3600e3).toISOString() });
 const curated = new Set(d.curated || []);
 const key = () => Math.random().toString(36).slice(2, 14);
 const muts = [], pubIds = [], log = [];
@@ -41,7 +42,7 @@ for (const a of d.review || []) {
     if (fixed) reasons = gateReasons({ ...a, ref: fixed.ref, w: fixed.w, credit: fixed.credit, file: '', feedImage: null, curated: true }, d.recent || [], badHosts, noHotlink);
   }
   // 21/12 (الناشر): العاجل الذي رصده نظام العاجل (3 منافذ موثوقة على الأقلّ) مؤكَّد، فلا ينتظر مدير التحرير ساعة.
-  if (a.breaking && !confirmedBreaking(a.title, d.watch || [])) reasons.push('عاجل: يقرّره مدير التحرير');
+  if (a.breaking && !confirmedBreaking(a.title, d.watch || [], d.incoming || [])) reasons.push('عاجل: يقرّره مدير التحرير');
   if (a.featured) reasons.push('واجهة: يقرّرها مدير التحرير');
   const ok = reasons.length === 0;
   if (!fixed && a.kind === 'news' && !a.ref && a.feedImage) {
@@ -52,6 +53,7 @@ for (const a of d.review || []) {
   muts.push({ patch: { id: a._id, set: ok ? { workflow: 'published', publishedAt: now } : { workflow: 'held', gate: { _type: 'object', at: now, reasons } } } });
   muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });
   muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: ok ? 'gate-approved' : 'gate-held', by: 'هيئة التحرير', at: now, ...(ok ? (fixed ? { note: fixed.note } : {}) : { note: reasons.join('، ') }) }] } } });
+  if (ok) (d.recent ||= []).push({ _id: a._id, title: a.title }); // 21/12: مكرّر داخل الدفعة نفسها (نُشر خبران عن وفاة منير معاً)
   log.push(`${ok ? 'نُشر' : 'حُجز'} | ${a.desk || '-'} | ${a.title}${fixed ? ' | ' + fixed.note : ''}${ok ? '' : ' | ' + reasons.join('، ')}`);
 }
 if (muts.length) await mutate(muts);

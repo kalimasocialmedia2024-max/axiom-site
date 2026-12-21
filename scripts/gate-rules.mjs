@@ -21,7 +21,7 @@ export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
   if (!a.lead || a.lead.length < 60) r.push('جملة أولى ناقصة');
   if (!a.excerpt) r.push('بلا موجز');
   if (!a.tagsN) r.push('بلا وسوم');
-  const dup = recent.find((p) => p._id !== a._id && sameEvent(a.title, p.title));
+  const dup = recent.find((p) => p._id !== a._id && (sameEvent(a.title, p.title) || sameNamedEvent(a.title, p.title)));
   if (dup) r.push(`مكرّر: «${dup.title.slice(0, 60)}»`);
   if (a.desk && a.desk !== 'other' && ['lebanon-1', 'lebanon-2', 'regional'].includes(a.desk) && a.section !== 'economy') {
     const d = deskOf({ title: a.title, section: a.section });
@@ -33,7 +33,16 @@ export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
 // 21/12/2026: خبر عاجل يطابق حدثاً في رصد العاجل (breaking-watch) مؤكَّد: كلمتان مميّزتان مشتركتان على الأقلّ (اسم علم غالباً).
 const STOP = new Set(['في', 'من', 'على', 'إلى', 'الى', 'عن', 'مع', 'بعد', 'قبل', 'عاجل', 'خبر', 'وفاة', 'رحيل', 'الفنان', 'الرئيس', 'وزير', 'قائد', 'السابق', 'السابقين', 'مصر', 'لبنان']);
 const words = (t) => String(t || '').replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/[^\u0621-\u064Aa-z0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/^ال/, ''));
-export function confirmedBreaking(title, watch) {
+// 21/12: رصد العاجل يحفظ الحدث ساعتين فقط؛ فالحدث مؤكَّد أيضاً إذا نقلته 3 مصادر مختلفة في الوارد خلال 6 ساعات.
+export function confirmedBreaking(title, watch, incoming = []) {
   const A = new Set(words(title));
-  return (watch || []).some((w) => words(w).filter((x) => A.has(x)).length >= 2);
+  if ((watch || []).some((w) => words(w).filter((x) => A.has(x)).length >= 2)) return true;
+  const src = new Set((incoming || []).filter((i) => words(i.title).filter((x) => A.has(x)).length >= 3).map((i) => i.source));
+  return src.size >= 3;
+}
+// 21/12: «رحيل المغني المصري محمد منير عن 72 عاماً» و«وفاة الفنان المصري محمد منير عن 72 عاماً» خبر واحد: نصف الكلمات المميّزة مشتركة، ومنها 3 على الأقلّ.
+export function sameNamedEvent(a, b) {
+  const A = new Set(words(a)), B = words(b);
+  const inter = B.filter((x) => A.has(x)).length;
+  return inter >= 3 && inter / Math.min(A.size, B.length || 1) >= 0.5;
 }

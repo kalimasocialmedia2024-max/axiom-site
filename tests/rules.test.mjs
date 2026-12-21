@@ -491,4 +491,10 @@ t('21/12: قوائم تشغيل القناة تصير برامج في قسم ا�
   const s = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
   assert.ok(s.includes('/playlists') && s.includes("_type: 'program'") && s.includes('playlist_id=') && s.includes("setIfMissing: { program:"));
 });
+t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، ويُولَّد الفيديو، ولا يُنشر إلّا بعد مراجعة الناشر', () => {
+  const w = readFileSync(new URL('../.github/workflows/avatar.yml', import.meta.url), 'utf8');
+  assert.ok(w.includes('workflow_dispatch') && !w.includes('schedule') && w.includes('WAVESPEED_API_KEY: ${{ secrets.WAVESPEED_API_KEY }}'));
+  const a = readFileSync(new URL('../scripts/avatar/avatar-video.mjs', import.meta.url), 'utf8');
+  assert.ok(a.includes("order: 'meanwhile'") && a.includes('بانتظار مراجعة الناشر') && !a.includes('youtube'));
+});
 

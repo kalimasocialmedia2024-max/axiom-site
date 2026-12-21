@@ -1,0 +1,42 @@
+name: فيديو النقاش بشخصيتين (تجريبي)
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: معرّف الحلقة في Sanity
+        required: true
+      resolution:
+        description: الدقّة
+        default: 480p
+      image_url:
+        description: رابط صورة المقدّمَين (اختياري، وإلّا avatar-presenters)
+        required: false
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SANITY_PROJECT_ID: 9rw3viyf
+      SANITY_DATASET: production
+      SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+      WAVESPEED_API_KEY: ${{ secrets.WAVESPEED_API_KEY }}
+      EPISODE_ID: ${{ inputs.episode }}
+      RESOLUTION: ${{ inputs.resolution }}
+      IMAGE_URL: ${{ inputs.image_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install librosa soundfile numpy
+      - name: صوت الحلقة
+        run: |
+          url=$(curl -s "https://9rw3viyf.api.sanity.io/v2025-02-19/data/query/production" -H "Authorization: Bearer $SANITY_WRITE_TOKEN" --data-urlencode "query=*[_id==\"$EPISODE_ID\"][0].audio.asset->url" -G | python3 -c "import sys,json;print(json.load(sys.stdin)['result'] or '')")
+          test -n "$url" && curl -sL "$url" -o /tmp/ep.audio && ffmpeg -loglevel error -y -i /tmp/ep.audio -ac 1 -ar 16000 /tmp/ep.wav
+      - name: فصل الصوتين
+        run: |
+          python3 scripts/avatar/split_voices.py /tmp/ep.wav /tmp/low.wav /tmp/high.wav
+          ffmpeg -loglevel error -y -i /tmp/low.wav -b:a 96k /tmp/low.mp3
+          ffmpeg -loglevel error -y -i /tmp/high.wav -b:a 96k /tmp/high.mp3
+      - name: توليد الفيديو
+        run: node scripts/avatar/avatar-video.mjs

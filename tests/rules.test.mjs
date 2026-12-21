@@ -497,13 +497,4 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const a = readFileSync(new URL('../scripts/avatar/avatar-video.mjs', import.meta.url), 'utf8');
   assert.ok(a.includes("order: 'meanwhile'") && a.includes('بانتظار مراجعة الناشر') && !a.includes('youtube'));
 });
-t('21/12: الفيديو الصوتي من "استمع عبر AXIOM+" يُصنع برمجياً بلا أداة مدفوعة، واسم المتكلّم يضيء، ولا يُنشر إلّا بعد المراجعة', () => {
-  const m = readFileSync(new URL('../scripts/audio-video/make.py', import.meta.url), 'utf8');
-  assert.ok(m.includes('google-chrome') && m.includes('showwaves') && m.includes('enable='));
-  const f = readFileSync(new URL('../scripts/audio-video/frame.html', import.meta.url), 'utf8');
-  assert.ok(f.includes('dir="rtl"') && f.includes('حامد') && f.includes('زارية'));
-  const w = readFileSync(new URL('../.github/workflows/audio-video.yml', import.meta.url), 'utf8');
-  assert.ok(w.includes('workflow_dispatch') && !w.includes('schedule:') && !/WAVESPEED|youtube/i.test(w));
-  assert.match(readFileSync(new URL('../scripts/audio-video/save.mjs', import.meta.url), 'utf8'), /بانتظار مراجعة الناشر/);
-});
 

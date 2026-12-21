@@ -389,3 +389,17 @@ t('19/12: البوّابة تعمل أيضاً من مهمّة تيليغرام�
   assert.ok(readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8').includes("'2-59/5 * * * *'"));
   assert.ok(readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8').includes('*[_id=="gate-state"][0]{at,by}'));
 });
+t('21/12: لا خبر يضيع: المكاتب تقرأ أوامر المدير والعاجل أوّلاً، والعاجل لأوّل مكتب مناوب، ومكتبا لبنان كلّ ساعة، ونصيب ثابت للأقسام، والمدير لا يحجب المؤكَّد', () => {
+  const q = readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8');
+  assert.ok(q.indexOf('00. ORDERS AND BREAKING NEWS FIRST') < q.indexOf('0. BEFORE ANYTHING'));
+  assert.ok(q.includes('newsroom-directives') && q.includes('breaking-watch') && q.includes('first desk on duty') && q.includes('AFP'));
+  const l1 = readFileSync(new URL('../editors/lebanon-1.md', import.meta.url), 'utf8'), l2 = readFileSync(new URL('../editors/lebanon-2.md', import.meta.url), 'utf8');
+  assert.ok(l1.includes('EVERY HOUR at :43') && l1.includes('at least 4 LEBANESE') && !l1.includes('every 2 hours'));
+  assert.ok(l2.includes('EVERY HOUR at :13') && !l2.includes('every 2 hours'));
+  const o = readFileSync(new URL('../editors/other.md', import.meta.url), 'utf8');
+  assert.ok(o.includes('2 ECONOMY stories, 2 SPORTS stories'));
+  const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  assert.ok(m.includes('STEP 2c. NOTHING LEFT BEHIND') && m.includes('STEP 2d. SHARE OF EACH SECTION') && m.includes('NEVER HOLD BACK CONFIRMED NEWS'));
+  assert.equal(DESKS_['lebanon-1'].every, 1); assert.equal(DESKS_['lebanon-2'].every, 1);
+});
+

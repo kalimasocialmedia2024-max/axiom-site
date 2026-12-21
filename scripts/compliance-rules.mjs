@@ -1,7 +1,7 @@
 // قواعد التزام المحرّرين، منفصلة كي تُختبر. كلّ قاعدة تقابل خطأً وقع أو قراراً للناشر.
 export const DESKS = {
-  'lebanon-1': { name: 'محرّر المشرق', every: 2, sections: ['local', 'regional'] },
-  'lebanon-2': { name: 'محرّر الخليج ومصر', every: 2, sections: ['regional', 'economy'] }, // 17/12: القرارات الاقتصادية للدولة في مصر والخليج من نطاقه      // 16/12: نشر خبراً لبنانياً (نفايات بيروت) وهو خارج نطاقه
+  'lebanon-1': { name: 'محرّر المشرق', every: 1, sections: ['local', 'regional'] },
+  'lebanon-2': { name: 'محرّر الخليج ومصر', every: 1, sections: ['regional', 'economy'] }, // 17/12: القرارات الاقتصادية للدولة في مصر والخليج من نطاقه      // 16/12: نشر خبراً لبنانياً (نفايات بيروت) وهو خارج نطاقه
   regional: { name: 'محرّر العالم والمغرب العربي', every: 1, sections: ['regional', 'world-press'] },
   other: { name: 'محرّر الأقسام', every: 1, sections: ['economy', 'health', 'sports'] },
   variety: { name: 'محرّر المنوّعات', every: 8, sections: ['variety'] }, // 18/12: ثلاث دورات نهاراً

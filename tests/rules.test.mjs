@@ -443,4 +443,12 @@ t('21/12: موجز الصحافة الإسرائيلية: يُكتب في أوّ
   const rs = gateReasons(a, [{ _id: 'o', title: 'موجز الصحافة الإسرائيلية: السبت 19 كانون الأول' }]);
   assert.ok(!rs.some((x) => /مكرّر/.test(x)));
 });
+t('21/12: النظام يجلب نصّ البطاقات العليا في الطوابير قبل المحرّر، فلا يقف خبر مهمّ عند إذن الجلب', () => {
+  const w = readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8');
+  assert.ok(w.indexOf('desk-queue.mjs') < w.indexOf('text-fill.mjs'));
+  const f = readFileSync(new URL('../scripts/text-fill.mjs', import.meta.url), 'utf8');
+  assert.ok(f.includes('desk-queue-') && f.includes('feedText') && f.includes('realLink') && f.includes('textFillTried'));
+  const n = readFileSync(new URL('../scripts/fetch-news.mjs', import.meta.url), 'utf8');
+  assert.ok(n.includes("from './article-text.mjs'") && !n.includes('function articleText('));
+});
 

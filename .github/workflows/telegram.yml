@@ -36,6 +36,14 @@ jobs:
           SANITY_PROJECT_ID: 9rw3viyf
           SANITY_DATASET: production
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+      - name: تعبئة نصوص البطاقات قبل وصول المحرّر
+        run: node scripts/text-fill.mjs
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
       - name: راصد العواجل (3 مصادر خلال ساعة)
         run: node scripts/breaking-watch.mjs
         continue-on-error: true

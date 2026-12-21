@@ -1,0 +1,41 @@
+name: فيديو صوتي من "استمع عبر AXIOM+"
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: معرّف الحلقة في Sanity
+        required: true
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SANITY_PROJECT_ID: 9rw3viyf
+      SANITY_DATASET: production
+      SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+      EPISODE_ID: ${{ inputs.episode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core > /dev/null
+      - run: pip install -q librosa soundfile numpy
+      - name: بيانات الحلقة وصوتها
+        run: |
+          q='*[_id=="'"$EPISODE_ID"'"][0]{title,"audio":audio.asset->url,"cover":cover.asset->url}'
+          curl -s -G "https://9rw3viyf.api.sanity.io/v2025-02-19/data/query/production" -H "Authorization: Bearer $SANITY_WRITE_TOKEN" --data-urlencode "query=$q" > /tmp/ep.json
+          python3 -c "import json;r=json.load(open('/tmp/ep.json'))['result'];open('/tmp/title','w').write(r['title'].replace('استمع عبر AXIOM+','').strip());open('/tmp/cover','w').write(r['cover'] or '');open('/tmp/audio','w').write(r['audio'])"
+          curl -sL "$(cat /tmp/audio)" -o /tmp/ep.audio
+          ffmpeg -loglevel error -y -i /tmp/ep.audio -ac 1 -ar 16000 /tmp/ep.wav
+      - name: من يتكلّم ومتى
+        run: python3 scripts/avatar/split_voices.py /tmp/ep.wav /tmp/low.wav /tmp/high.wav /tmp/runs.json
+      - name: صناعة الفيديو
+        run: python3 scripts/audio-video/make.py "$(cat /tmp/title)" "$(cat /tmp/cover)" /tmp/ep.audio /tmp/runs.json /tmp/out.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-video
+          path: /tmp/out.mp4
+          retention-days: 7
+      - name: الحفظ في غرفة التحرير
+        run: node scripts/audio-video/save.mjs

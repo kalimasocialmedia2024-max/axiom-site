@@ -35,4 +35,18 @@ for i in range(n):
     a, b = i * win, min((i + 1) * win, len(y))
     (high if sm[i] == 1 else low)[a:b] = y[a:b]
 sf.write(low_out, low, sr); sf.write(high_out, high, sr)
+# خطّ زمني لمن يتكلّم (للفيديو الصوتي): مقاطع متّصلة، وما قلّ عن ثانية ونصف يُضمّ إلى ما قبله.
+if len(sys.argv) > 4:
+    import json
+    runs = []
+    for i in range(n):
+        t0, t1, lb = i * win / sr, min((i + 1) * win, len(y)) / sr, int(sm[i])
+        if runs and runs[-1][2] == lb: runs[-1][1] = t1
+        else: runs.append([t0, t1, lb])
+    merged = []
+    for r in runs:
+        if merged and (r[1] - r[0] < 1.5 or merged[-1][2] == r[2]): merged[-1][1] = r[1]
+        else: merged.append(r)
+    json.dump({"duration": len(y) / sr, "runs": merged}, open(sys.argv[4], "w"))
+    print(f"الخطّ الزمني: {len(merged)} مداخلة")
 print(f"الطبقة: {c1:.0f}Hz و{c2:.0f}Hz، نصيب الصوت المرتفع {sm.mean()*100:.0f}% من {n} مقطعاً")

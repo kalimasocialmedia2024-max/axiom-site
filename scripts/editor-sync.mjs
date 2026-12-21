@@ -15,11 +15,13 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.md') && !x.startsWit
   const desk = f.replace(/\.md$/, '');
   const id = `editor-desk-${desk}`;
   const instructions = `${quality}\n\n${desk === 'photo' ? '' : policy + '\n\n' + (agenda ? agenda + '\n\n' : '')}${readFileSync(new URL(f, DIR), 'utf8').trim()}${footer(id, desk)}`;
-  const cur = await query(`{"pub": *[_id == $id][0]{_id, "n": count(runs)}, "draft": *[_id == $d][0]._id}`, { id, d: `drafts.${id}` });
+  const cur = await query(`{"pub": *[_id == $id][0]{_id, "n": count(runs), "keys": runs[]._key}, "draft": *[_id == $d][0]._id}`, { id, d: `drafts.${id}` });
   const muts = [{ createIfNotExists: { _id: id, _type: 'editorDesk', name: NAMES[desk] || desk, desk, runs: [] } }, { patch: { id, set: { instructions, name: NAMES[desk] || desk, updatedRulesAt: new Date().toISOString() } } }];
   if (cur?.draft) muts.push({ patch: { id: cur.draft, set: { instructions } } });
   // يُبقى آخر 40 تقريراً فقط.
-  if ((cur?.pub?.n || 0) > 40) muts.push({ patch: { id, unset: [`runs[0...${cur.pub.n - 40}]`] } });
+  // 21/12: Sanity يرفض حذف مدى من المصفوفة في unset ("Wrap numbers in brackets")، فتوقّفت مزامنة كلّ المكاتب بعد أوّلها: الحذف بالمفاتيح.
+  const old = (cur?.pub?.keys || []).filter(Boolean).slice(0, Math.max(0, (cur?.pub?.n || 0) - 40));
+  if (old.length) muts.push({ patch: { id, unset: old.map((k) => `runs[_key=="${k}"]`) } });
   await mutate(muts);
   console.log(`${id}: ${instructions.length} حرفاً`);
 }

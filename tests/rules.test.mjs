@@ -402,4 +402,8 @@ t('21/12: لا خبر يضيع: المكاتب تقرأ أوامر المدير 
   assert.ok(m.includes('STEP 2c. NOTHING LEFT BEHIND') && m.includes('STEP 2d. SHARE OF EACH SECTION') && m.includes('NEVER HOLD BACK CONFIRMED NEWS'));
   assert.equal(DESKS_['lebanon-1'].every, 1); assert.equal(DESKS_['lebanon-2'].every, 1);
 });
+t('21/12: مزامنة التعليمات تحذف التقارير القديمة بالمفاتيح لا بالمدى (توقّفت المزامنة بعد المكتب الأوّل)', () => {
+  const s = readFileSync(new URL('../scripts/editor-sync.mjs', import.meta.url), 'utf8');
+  assert.ok(!s.includes('runs[0...') && s.includes('runs[_key=='));
+});
 

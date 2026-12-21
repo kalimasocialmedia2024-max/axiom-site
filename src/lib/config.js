@@ -40,7 +40,7 @@ export const sectionTitle = (slug) => SECTIONS.find((s) => s.slug === slug)?.tit
 
 export const MEDIA_TYPES = {
   podcast: 'بودكاست',
-  video: 'فيديو',
+  video: 'شورت',
   audio: 'النشرة الصوتية',
   listen: 'استمع عبر AXIOM+',
 };
@@ -54,8 +54,7 @@ export const MAIN_NAV = [
   { label: 'اقتصاد', href: '/section/economy/' },
   { label: 'صحّة', href: '/section/health/' },
   { label: 'رياضة', href: '/section/sports/' },
-  { label: 'بودكاست', href: '/media/?type=podcast' },
-  { label: 'فيديو', href: '/media/?type=video' },
+  { label: 'شورت', href: '/media/?type=video' },
   { label: 'النشرة الصوتية', href: '/media/?type=audio' },
   { label: 'استمع عبر AXIOM+', href: '/media/?type=listen' },
   { label: 'منوّعات', href: '/section/variety/' },

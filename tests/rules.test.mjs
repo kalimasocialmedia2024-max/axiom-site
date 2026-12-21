@@ -481,9 +481,9 @@ t('21/12: عناوين يوتيوب على الموقع بإملاء كامل: �
   assert.equal(YT_.cleanTitle('م المشهد اللبناني - ملخص من #وحدة_تحليل axiom+ المقال كامل في صندوق الوصف'), 'م المشهد اللبناني');
   assert.equal(YT_.siteSlug('رابط https://axiomplusmedia.com/analysis/%D9%85%D9%88%D8%A7-x/ هنا'), 'موا-x');
 });
-t('21/12: «بودكاست AXIOM+» صار «شورت AXIOM+»: في دقيقة أبرز التحليلات من التحليل إلى القناة', () => {
+t('21/12: «بودكاست AXIOM+» صار «شورت AXIOM+»: في دقيقة أبرز التحليلات من الموقع إلى القناة بفيديو', () => {
   const i = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-  assert.ok(i.includes('شورت AXIOM+') && i.includes('في دقيقة: أبرز التحليلات، من التحليل إلى القناة') && !i.includes('بودكاست AXIOM+'));
+  assert.ok(i.includes('شورت AXIOM+') && i.includes('في دقيقة: أبرز التحليلات، من الموقع إلى القناة بفيديو') && !i.includes('بودكاست AXIOM+'));
   const c = readFileSync(new URL('../src/lib/config.js', import.meta.url), 'utf8');
   assert.ok(c.includes("video: 'شورت'") && !c.includes("{ label: 'بودكاست'"));
 });

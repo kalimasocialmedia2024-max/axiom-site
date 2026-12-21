@@ -5,9 +5,10 @@ import { DESKS, checkDesk, checkSite } from './compliance-rules.mjs';
 
 const since = new Date(Date.now() - 24 * 3600e3).toISOString();
 const data = await query(`{
-  "desks": *[_type=="editorDesk"]{desk, "runs": runs[]{at, report}},
+  "desks": *[_type=="editorDesk"]{desk, "runs": runs[]{at, report, published}},
+  "watch": *[_id=="breaking-watch"][0].items[]{title, at, storyId},
   "stories": *[_type=="article" && kind=="news" && defined(publishedAt) && publishedAt > $since && !(_id in path("drafts.**"))]{
-    title, section, "desk": publishedBy, featured, "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "lead": array::join(body[_type=="block"][0].children[].text, ""), "url": "/news/" + slug.current,
+    title, section, publishedAt, "desk": publishedBy, featured, "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "lead": array::join(body[_type=="block"][0].children[].text, ""), "url": "/news/" + slug.current,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0 }
 }`, { since });
 const auto = (data.stories || []).filter((s) => !s.team);
@@ -17,7 +18,7 @@ for (const desk of Object.keys(DESKS)) {
   out.push(checkDesk(desk, runs, auto.filter((s) => s.desk === desk)));
 }
 const unattributed = auto.filter((s) => !s.desk);
-const site = checkSite(auto);
+const site = checkSite(auto, data.watch || []);
 const key = () => Math.random().toString(36).slice(2, 12);
 await mutate([{ createOrReplace: {
   _id: 'editor-compliance', _type: 'editorCompliance', at: new Date().toISOString(),

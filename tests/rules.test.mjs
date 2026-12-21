@@ -406,4 +406,16 @@ t('21/12: مزامنة التعليمات تحذف التقارير القديم
   const s = readFileSync(new URL('../scripts/editor-sync.mjs', import.meta.url), 'utf8');
   assert.ok(!s.includes('runs[0...') && s.includes('runs[_key=='));
 });
+t('21/12: الالتزام: غياب المكتب الساعي، والدورة تحت الحدّ الأدنى، والعاجل المتأخّر، وتأخّر لبنان كلّها مخالفات يحاسب عليها المدير', () => {
+  const now = Date.parse('2026-12-21T11:00:00Z');
+  const r1 = checkDesk('lebanon-1', [{ at: '2026-12-21T07:47:00Z', published: 3, report: 'QUALITY: 1' }], [], now);
+  assert.ok(r1.violations.some((x) => x.kind === 'missed-runs'));
+  const r2 = checkDesk('lebanon-1', [{ at: '2026-12-21T10:45:00Z', published: 2, report: 'QUALITY: 1' }], [], now);
+  assert.ok(r2.violations.some((x) => x.kind === 'under-quota') && !r2.violations.some((x) => x.kind === 'missed-runs'));
+  const s = checkSite([], [{ title: 'توقيف قائد الجيش السابق', at: '2026-12-21T08:25:00Z' }, { title: 'منشور', at: '2026-12-21T08:25:00Z', storyId: 'x' }], now);
+  assert.equal(s.filter((x) => x.kind === 'breaking-late').length, 1);
+  assert.ok(s.some((x) => x.kind === 'lebanon-behind'));
+  const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  assert.ok(m.includes('STEP 2e. DISCIPLINE'));
+});
 

@@ -10,3 +10,25 @@ export function parseFeed(xml) {
   })).filter((v) => v.id && v.title);
 }
 
+
+// 21/12/2026: عناوين القناة تحمل وسوماً (#news) وكلمات مقطّعة لتجاوز فلترة يوتيوب ("خط. ر")، وما يراه القارئ
+// على الموقع بإملاء كامل: تُحذف الوسوم وعبارات الإحالة، وتُوصل الكلمات المقطّعة.
+export function cleanTitle(t) {
+  return String(t || '')
+    .replace(/([\u0621-\u064A])\u0640?\.\s+(?=[\u0621-\u064A])/g, '$1')
+    .replace(/\|\s*\+?AXIOM\+?#?/gi, ' ')
+    .replace(/#\S+/g, ' ')
+    .replace(/\baxiom\+/gi, ' ')
+    .replace(/المقال(ة)? كامل(ة)? في صندوق الوصف/g, ' ')
+    .replace(/\s(يلقي الضوء|ملخص من|ملخّص من).*$/, '')
+    .replace(/\u0640/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-|،:]+|[\s\-|،:]+$/g, '')
+    .trim();
+}
+// رابط مقالة الموقع في وصف الفيديو: عنوان المقالة أدقّ من عنوان القناة.
+export function siteSlug(description) {
+  const m = String(description || '').match(/axiomplusmedia\.com\/(?:news|analysis|opinion|investigations?|studies|special)\/([^\s/]+)/);
+  if (!m) return '';
+  try { return decodeURIComponent(m[1]); } catch { return ''; }
+}

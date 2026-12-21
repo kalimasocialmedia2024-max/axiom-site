@@ -475,4 +475,10 @@ t('21/12: فيديوهات يوتيوب تصل وحدها إلى قسم الوس
   assert.match(readFileSync(new URL('../src/pages/media/[slug].astro', import.meta.url), 'utf8'), /VideoObject/);
   assert.match(readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8'), /youtube-sync\.mjs/);
 });
+t('21/12: عناوين يوتيوب على الموقع بإملاء كامل: بلا وسوم ولا كلمات مقطّعة، وعنوان المقالة المربوطة أوّلاً', () => {
+  assert.equal(YT_.cleanTitle('خط. ر الميليشيـ. ات الاجنبية في سوريا |+AXIOM# يلقي الضوء #فريد_ناصر'), 'خطر الميليشيات الاجنبية في سوريا');
+  assert.equal(YT_.cleanTitle('بين الجغرافيا والموازنة: اقتصاد الأزمات ... أين يقف المواطن المصري؟ #news'), 'بين الجغرافيا والموازنة: اقتصاد الأزمات ... أين يقف المواطن المصري؟');
+  assert.equal(YT_.cleanTitle('م المشهد اللبناني - ملخص من #وحدة_تحليل axiom+ المقال كامل في صندوق الوصف'), 'م المشهد اللبناني');
+  assert.equal(YT_.siteSlug('رابط https://axiomplusmedia.com/analysis/%D9%85%D9%88%D8%A7-x/ هنا'), 'موا-x');
+});
 

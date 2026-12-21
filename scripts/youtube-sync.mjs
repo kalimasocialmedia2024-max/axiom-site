@@ -2,7 +2,7 @@
 // يظهر وحده في قسم الوسائط حلقةَ فيديو، بعنوانه ووصفه وصورته. والحلقة الموجودة بالعنوان نفسه
 // (مثل حلقات "استمع عبر AXIOM+") يُضاف إليها رابط الفيديو بدل تكرارها. يعمل مرّة في الساعة.
 import { query, mutate } from './lib.mjs';
-import { norm, parseFeed } from './youtube-rules.mjs';
+import { norm, parseFeed, cleanTitle, siteSlug } from './youtube-rules.mjs';
 
 const HANDLE = 'https://www.youtube.com/@axiomplusmedia';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -19,7 +19,11 @@ if (!channelId) {
 if (!channelId) { console.log('يوتيوب: تعذّر معرفة معرّف القناة.'); process.exit(0); }
 const xml = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, { headers: { 'User-Agent': UA } }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
 const videos = parseFeed(xml);
-const eps = (await query(`*[_type=="episode" && !(_id in path("drafts.**"))]{_id, title, youtubeUrl, "cover": defined(cover.asset)}`)) || [];
+const eps = (await query(`*[_type=="episode" && !(_id in path("drafts.**"))]{_id, title, autoTitle, youtubeUrl, "cover": defined(cover.asset)}`)) || [];
+// عنوان الفيديو على الموقع: عنوان المقالة المذكورة في وصفه إن وُجدت، وإلّا عنوان القناة بعد تنظيفه.
+const slugs = videos.map((v) => siteSlug(v.description)).filter(Boolean);
+const arts = slugs.length ? (await query(`*[_type=="article" && slug.current in $s && workflow=="published"]{"s": slug.current, title}`, { s: slugs })) || [] : [];
+for (const v of videos) v.siteTitle = arts.find((a) => a.s === siteSlug(v.description))?.title || cleanTitle(v.title) || v.title;
 
 async function thumb(id) {
   for (const size of ['maxresdefault', 'hqdefault']) {
@@ -36,8 +40,13 @@ async function thumb(id) {
 const muts = [], log = [];
 for (const v of videos) {
   const url = `https://www.youtube.com/watch?v=${v.id}`;
-  if (eps.some((e) => (e.youtubeUrl || '').includes(v.id))) continue;
-  const same = eps.find((e) => !e.youtubeUrl && norm(e.title) && norm(e.title) === norm(v.title));
+  const mine = eps.find((e) => (e.youtubeUrl || '').includes(v.id));
+  if (mine) {
+    // يُصحَّح العنوان الآلي فقط؛ ما عدّله الفريق بيده لا يُمسّ.
+    if (/^yt-/.test(mine._id) && (!mine.autoTitle || mine.title === mine.autoTitle) && mine.title !== v.siteTitle) { muts.push({ patch: { id: mine._id, set: { title: v.siteTitle, autoTitle: v.siteTitle } } }); log.push(`عنوان: ${v.siteTitle}`); }
+    continue;
+  }
+  const same = eps.find((e) => !e.youtubeUrl && norm(e.title) && (norm(e.title) === norm(v.title) || norm(e.title) === norm(v.siteTitle)));
   if (same) {
     muts.push({ patch: { id: same._id, set: { youtubeUrl: url } } });
     log.push(`رُبط: ${v.title}`);
@@ -45,7 +54,7 @@ for (const v of videos) {
   }
   const img = await thumb(v.id);
   muts.push({ createIfNotExists: {
-    _id: `yt-${v.id.replace(/[^\w-]/g, '')}`, _type: 'episode', mediaType: 'video', title: v.title,
+    _id: `yt-${v.id.replace(/[^\w-]/g, '')}`, _type: 'episode', mediaType: 'video', title: v.siteTitle, autoTitle: v.siteTitle,
     slug: { _type: 'slug', current: `video-${v.id.toLowerCase().replace(/[^a-z0-9-]/g, '')}` },
     description: v.description.split('\n').filter(Boolean).slice(0, 3).join(' ').slice(0, 400),
     youtubeUrl: url, publishedAt: v.published || new Date().toISOString(),

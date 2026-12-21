@@ -451,4 +451,9 @@ t('21/12: النظام يجلب نصّ البطاقات العليا في الط
   const n = readFileSync(new URL('../scripts/fetch-news.mjs', import.meta.url), 'utf8');
   assert.ok(n.includes("from './article-text.mjs'") && !n.includes('function articleText('));
 });
+t('21/12: النصّ في البطاقة: المحرّر يقرأ نصوص كلّ مصادر البطاقة ولا يتخطّى خبراً لأنّ مصدراً واحداً بلا نصّ', () => {
+  const q = readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8');
+  assert.ok(q.includes('THE TEXT IS IN THE CARD') && q.includes('Never skip a card because one outlet has no text'));
+  assert.ok(q.indexOf('THE TEXT IS IN THE CARD') < q.indexOf('0. BEFORE ANYTHING'));
+});
 

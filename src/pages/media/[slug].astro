@@ -11,8 +11,11 @@ const data = await getData();
 const e = data.episodes.find((x) => x.slug === Astro.params.slug || x.slug === dec(Astro.params.slug));
 if (!e) return Astro.rewrite('/404');
 const yt = youtubeId(e.youtubeUrl);
+// 21/12/2026: بيانات الفيديو المنظّمة، كي يعرض Google الفيديو في نتائج البحث وتبويب الفيديو.
+const ld = yt ? { '@context': 'https://schema.org', '@type': 'VideoObject', name: e.title, description: e.description || e.title, thumbnailUrl: [e.cover || `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`], uploadDate: e.publishedAt, embedUrl: `https://www.youtube-nocookie.com/embed/${yt}`, contentUrl: `https://www.youtube.com/watch?v=${yt}`, inLanguage: 'ar', publisher: { '@type': 'NewsMediaOrganization', name: 'AXIOM+' } } : null;
 ---
 <Base title={e.title} description={e.description} image={e.cover} active="/media/">
+  {ld && <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />}
   <section class="dark-band">
     <div class="wrap" style="padding-block:40px;display:flex;flex-direction:column;gap:20px;max-width:1000px">
       <nav class="crumbs sub" aria-label="مسار التصفّح"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><a href={`/media/?type=${e.mediaType}`}>{MEDIA_TYPES[e.mediaType]}</a></nav>

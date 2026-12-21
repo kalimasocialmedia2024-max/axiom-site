@@ -466,4 +466,13 @@ t('21/12: Google يعرف ما نغطّيه: المؤسّسة تعلن مناط�
   const s = readFileSync(new URL('../src/pages/[kind]/[slug].astro', import.meta.url), 'utf8');
   assert.ok(s.includes('contentLocation') && s.includes("from '../../lib/places.js'"));
 });
+const YT_ = await import('../scripts/youtube-rules.mjs');
+t('21/12: فيديوهات يوتيوب تصل وحدها إلى قسم الوسائط، والحلقة بالعنوان نفسه يُضاف إليها الفيديو، وللفيديو بيانات منظّمة', () => {
+  const v = YT_.parseFeed('<feed><entry><yt:videoId>abc123XYZ_-</yt:videoId><title>لماذا لا تتغيّر الحكومة ؟</title><published>2026-12-13T20:00:00+00:00</published><media:description>وصف</media:description></entry></feed>');
+  assert.equal(v.length, 1); assert.equal(v[0].id, 'abc123XYZ_-');
+  assert.equal(YT_.norm('لماذا لا تتغيّر الحكومة ؟'), YT_.norm('لماذا لا تتغير الحكومة؟'));
+  assert.equal(YT_.norm('استمع عبر AXIOM+ المقاتلون الأجانب في سوريا'), YT_.norm('المقاتلون الأجانب في سوريا'));
+  assert.match(readFileSync(new URL('../src/pages/media/[slug].astro', import.meta.url), 'utf8'), /VideoObject/);
+  assert.match(readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8'), /youtube-sync\.mjs/);
+});
 

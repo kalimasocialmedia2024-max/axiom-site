@@ -19,7 +19,7 @@ if (!channelId) {
 if (!channelId) { console.log('يوتيوب: تعذّر معرفة معرّف القناة.'); process.exit(0); }
 const xml = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, { headers: { 'User-Agent': UA } }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
 const videos = parseFeed(xml);
-const eps = (await query(`*[_type=="episode" && !(_id in path("drafts.**"))]{_id, title, autoTitle, youtubeUrl, "cover": defined(cover.asset)}`)) || [];
+const eps = (await query(`*[_type=="episode" && !(_id in path("drafts.**"))]{_id, title, autoTitle, youtubeUrl, "program": program._ref, "cover": defined(cover.asset)}`)) || [];
 // عنوان الفيديو على الموقع: عنوان المقالة المذكورة في وصفه إن وُجدت، وإلّا عنوان القناة بعد تنظيفه.
 const slugs = videos.map((v) => siteSlug(v.description)).filter(Boolean);
 const arts = slugs.length ? (await query(`*[_type=="article" && slug.current in $s && workflow=="published"]{"s": slug.current, title}`, { s: slugs })) || [] : [];
@@ -61,6 +61,27 @@ for (const v of videos) {
     ...(img ? { cover: { _type: 'image', asset: { _type: 'reference', _ref: img } } } : {}),
   } });
   log.push(`جديد: ${v.title}`);
+}
+// 21/12/2026 (الناشر: القناة ستنظّم فيديوهاتها في أقسام): كلّ قائمة تشغيل في القناة تصير "برنامجاً" في قسم
+// الوسائط على الموقع، وكلّ فيديو فيها يُنسب إلى برنامجه. ما يُضاف إلى القوائم في يوتيوب يظهر هنا وحده.
+const plPage = await fetch(`${HANDLE}/playlists`, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en' } }).then((r) => r.text()).catch(() => '');
+const plIds = [...new Set([...plPage.matchAll(/"playlistId":"((?:PL|OL)[\w-]{10,})"/g)].map((m) => m[1]))].slice(0, 20);
+const progs = (await query(`*[_type=="program"]{_id}`)) || [];
+let order = 10;
+for (const pl of plIds) {
+  const px = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${pl}`, { headers: { 'User-Agent': UA } }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+  const plTitle = cleanTitle((px.match(/<title>([^<]*)<\/title>/) || [])[1] || '');
+  if (!plTitle) continue;
+  const pid = `ytpl-${pl.replace(/[^\w-]/g, '')}`;
+  if (!progs.some((p) => p._id === pid)) { muts.push({ createIfNotExists: { _id: pid, _type: 'program', title: plTitle, slug: { _type: 'slug', current: `playlist-${pl.toLowerCase().replace(/[^a-z0-9-]/g, '')}` }, order: order } }); log.push(`برنامج: ${plTitle}`); }
+  order += 1;
+  for (const v of parseFeed(px)) {
+    const ep = eps.find((e) => (e.youtubeUrl || '').includes(v.id));
+    const id = ep?._id || `yt-${v.id.replace(/[^\w-]/g, '')}`;
+    // فيديو لم يُنشأ بعد (أقدم من خلاصة القناة) لا يُرقَّع، كي لا تفشل الدفعة كلّها.
+    if (!ep && !videos.some((x) => x.id === v.id)) continue;
+    if (!ep?.program) muts.push({ patch: { id, setIfMissing: { program: { _type: 'reference', _ref: pid } } } });
+  }
 }
 muts.push({ createOrReplace: { _id: 'youtube-state', _type: 'automationLog', at: new Date().toISOString(), channelId, videos: videos.length } });
 await mutate(muts);

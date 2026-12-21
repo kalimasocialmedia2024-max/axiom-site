@@ -487,4 +487,8 @@ t('21/12: «بودكاست AXIOM+» صار «شورت AXIOM+»: في دقيقة 
   const c = readFileSync(new URL('../src/lib/config.js', import.meta.url), 'utf8');
   assert.ok(c.includes("video: 'شورت'") && !c.includes("{ label: 'بودكاست'"));
 });
+t('21/12: قوائم تشغيل القناة تصير برامج في قسم الوسائط، وكلّ فيديو يُنسب إلى برنامجه', () => {
+  const s = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
+  assert.ok(s.includes('/playlists') && s.includes("_type: 'program'") && s.includes('playlist_id=') && s.includes("setIfMissing: { program:"));
+});
 

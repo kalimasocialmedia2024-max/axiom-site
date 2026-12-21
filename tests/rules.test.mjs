@@ -418,4 +418,12 @@ t('21/12: الالتزام: غياب المكتب الساعي، والدورة 
   const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
   assert.ok(m.includes('STEP 2e. DISCIPLINE'));
 });
+const { confirmedBreaking } = await import('../scripts/gate-rules.mjs');
+t('21/12: البوّابة تنشر العاجل الذي رصده نظام العاجل ولا تحجزه لمدير التحرير ساعة', () => {
+  const watch = ['مصر.. وفاة "الكينغ" محمد منير', 'توقيف قائد الجيش ومدير المخابرات السابقَين بملف انفجار بيروت'];
+  assert.ok(confirmedBreaking('السيسي ينعى الفنان محمد منير', watch));
+  assert.ok(confirmedBreaking('مذكرة توقيف بحق قائد الجيش الأسبق بملف انفجار مرفأ بيروت', watch));
+  assert.ok(!confirmedBreaking('غارة إسرائيلية على جنوب لبنان', watch));
+  assert.match(readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'), /a\.breaking && !confirmedBreaking\(a\.title, d\.watch/);
+});
 

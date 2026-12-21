@@ -29,3 +29,11 @@ export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
   }
   return r;
 }
+
+// 21/12/2026: خبر عاجل يطابق حدثاً في رصد العاجل (breaking-watch) مؤكَّد: كلمتان مميّزتان مشتركتان على الأقلّ (اسم علم غالباً).
+const STOP = new Set(['في', 'من', 'على', 'إلى', 'الى', 'عن', 'مع', 'بعد', 'قبل', 'عاجل', 'خبر', 'وفاة', 'رحيل', 'الفنان', 'الرئيس', 'وزير', 'قائد', 'السابق', 'السابقين', 'مصر', 'لبنان']);
+const words = (t) => String(t || '').replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/[^\u0621-\u064Aa-z0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/^ال/, ''));
+export function confirmedBreaking(title, watch) {
+  const A = new Set(words(title));
+  return (watch || []).some((w) => words(w).filter((x) => A.has(x)).length >= 2);
+}

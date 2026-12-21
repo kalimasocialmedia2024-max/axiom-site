@@ -1,4 +1,5 @@
 ---
+import { placeOf } from '../../lib/places.js';
 import Base from '../../layouts/Base.astro';
 import News from '../../components/templates/News.astro';
 import Analysis from '../../components/templates/Analysis.astro';
@@ -32,6 +33,8 @@ const ld = {
   mainEntityOfPage: url,
   articleSection: a.kind === 'news' ? sectionTitle(a.section) || undefined : KINDS[a.kind]?.label,
   keywords: (a.tags || []).join(', ') || undefined,
+  ...(placeOf(a.title, a.tags) ? { contentLocation: { '@type': 'Place', name: placeOf(a.title, a.tags) } } : {}),
+  ...((a.tags || []).length ? { about: a.tags.map((name) => ({ '@type': 'Thing', name })) } : {}),
   author: (a.authors || []).length ? a.authors.map((w) => ({ '@type': 'Person', name: w.name, url: new URL(`/writers/${w.slug}/`, SITE.url).href })) : [{ '@type': 'Organization', name: SITE.name, url: SITE.url }],
   publisher: { '@type': 'NewsMediaOrganization', name: SITE.name, logo: { '@type': 'ImageObject', url: new URL('/brand/logo-square.png', SITE.url).href } },
 };

@@ -456,4 +456,14 @@ t('21/12: النصّ في البطاقة: المحرّر يقرأ نصوص كل�
   assert.ok(q.includes('THE TEXT IS IN THE CARD') && q.includes('Never skip a card because one outlet has no text'));
   assert.ok(q.indexOf('THE TEXT IS IN THE CARD') < q.indexOf('0. BEFORE ANYTHING'));
 });
+const { placeOf } = await import('../src/lib/places.js');
+t('21/12: Google يعرف ما نغطّيه: المؤسّسة تعلن مناطقها وموضوعاتها، والخبر يعلن مكانه', () => {
+  assert.equal(placeOf('مذكرات توقيف بحق قهوجي في ملف انفجار مرفأ بيروت', []), 'لبنان');
+  assert.equal(placeOf('الأهلي يفوز', ['الدوري المصري']), 'مصر');
+  assert.equal(placeOf('خبر عامّ', []), '');
+  const b = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
+  assert.ok(b.includes('areaServed') && b.includes('knowsAbout'));
+  const s = readFileSync(new URL('../src/pages/[kind]/[slug].astro', import.meta.url), 'utf8');
+  assert.ok(s.includes('contentLocation') && s.includes("from '../../lib/places.js'"));
+});
 

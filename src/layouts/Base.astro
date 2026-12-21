@@ -60,6 +60,10 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
       '@type': 'NewsMediaOrganization',
       name: SITE.name,
       alternateName: ['أكسيوم بلس', 'AXIOM PLUS MEDIA', 'Axiom Plus'],
+      // 21/12/2026: ما نغطّيه ومن أين، كي يعرفه Google.
+      address: { '@type': 'PostalAddress', addressLocality: 'بيروت', addressCountry: 'LB' },
+      areaServed: ['لبنان', 'سوريا', 'فلسطين', 'الأردن', 'العراق', 'مصر', 'السعودية', 'الإمارات', 'قطر', 'الكويت', 'البحرين', 'عُمان', 'اليمن', 'السودان', 'ليبيا', 'تونس', 'الجزائر', 'المغرب'].map((name) => ({ '@type': 'Country', name })),
+      knowsAbout: ['أخبار لبنان', 'السياسة اللبنانية', 'الشرق الأوسط', 'الخليج العربي', 'مصر', 'إيران', 'الصين والعالم العربي', 'الاقتصاد', 'الرياضة العربية', 'الثقافة والفنّ', 'التحليل الجيوسياسي'],
       slogan: SITE.slogan,
       url: SITE.url + '/',
       logo: { '@type': 'ImageObject', url: new URL('/brand/logo-square.png', SITE.url).href, width: 512, height: 512 },

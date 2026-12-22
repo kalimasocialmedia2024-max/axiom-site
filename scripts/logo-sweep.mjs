@@ -12,7 +12,7 @@ const st = (await query(`*[_id=="logo-sweep-state"][0]{checked, unresolved}`)) |
 const checked = new Set(st.checked || []);
 const items = (await query(`*[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && defined(mainImage.asset) && coalesce(publishedAt,_createdAt) > $since
   && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0] | order(publishedAt desc){_id, title, "slug": slug.current, "ref": mainImage.asset._ref}`, { since })) || [];
-const todo = items.filter((a) => !isDigestSlug(a.slug) && !checked.has(a._id + ':' + a.ref)).slice(0, Number(process.env.LIMIT || 10));
+const todo = items.filter((a) => !isDigestSlug(a.slug) && !checked.has(a._id + ':' + a.ref)).slice(0, Number(process.env.LIMIT || 25));
 const unresolved = (st.unresolved || []).filter((u) => items.some((a) => a._id === u.id && a.ref === u.ref));
 let fixed = 0;
 for (const a of todo) {

@@ -18,7 +18,7 @@ const d = await query(`{
   "nohot": *[_id=="image-library"][0].noHotlinkDomains,
   "curated": *[_type=="archivePhoto" && note match "*بذوق*"].images[].asset._ref,
   "review": *[_type=="article" && kind=="news" && defined(publishedBy) && workflow=="review" && !(_id in path("drafts.**"))]{
-    _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, feedImage, "tagsN": count(tags), "ref": mainImage.asset._ref,
+    _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, sourceUrl, feedImage, "tagsN": count(tags), "ref": mainImage.asset._ref,
     "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "w": mainImage.asset->metadata.dimensions.width,
     "lead": array::join(body[_type=="block"][0].children[].text, ""), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
   "watch": *[_id=="breaking-watch"][0].items[].title,

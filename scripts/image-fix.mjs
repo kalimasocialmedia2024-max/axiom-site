@@ -16,7 +16,7 @@ export async function imageFixer({ query, env, badHosts, noHotlink = [], rejecte
   const since72 = new Date(Date.now() - 72 * 3600e3).toISOString();
   const [library, pool, used] = await Promise.all([
     query(LIB_Q),
-    query(`*[_type=="article" && _createdAt > $since36 && defined(feedImage)]{_id, title, source, feedImage}`, { since36 }),
+    query(`*[_type=="article" && _createdAt > $since36 && defined(feedImage)]{_id, title, source, sourceUrl, feedImage}`, { since36 }),
     query(`*[_type=="article" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since72 && defined(mainImage.asset)].mainImage.asset._ref`, { since72 }),
   ]);
   // صورة الفريق للشخص فقط (قاعدة الناشر): صور الأماكن والمؤسّسات والمواضيع لا تعبّر عن الحدث، وصورة الحدث نفسه أولى منها.
@@ -40,7 +40,7 @@ export async function imageFixer({ query, env, badHosts, noHotlink = [], rejecte
   // نسخة مرفوعة من صورة مصدر الخبر نفسه (أيّ منفذ مفتوح)، كي تعمل صورته على الموقع وعند المشاركة على منصّات التواصل
   // (18/12/2026: الرابط الخارجي يفشل حين يمنع منفذه الجلب). يعيد {mainImage, ref, w, credit, note} أو null، ولا يؤخّر النشر.
   async function copy(a) {
-    if (a.ref || !a.feedImage || no.has(a.feedImage) || !photoOk(a.feedImage, badHosts)) return null;
+    if (a.ref || !a.feedImage || no.has(a.feedImage) || !photoOk(a.feedImage, badHosts, a.sourceUrl)) return null;
     const credit = creditFor(a.source, a.feedImage);
     if (dry) return { dryUrl: a.feedImage, credit, note: `نسخة من صورة المصدر (${credit})` };
     try {
@@ -52,7 +52,7 @@ export async function imageFixer({ query, env, badHosts, noHotlink = [], rejecte
   // يعيد {mainImage, ref, w, credit, note} أو null.
   const fixFn = async function fix(a) {
     // (0) صورة مصدر الخبر نفسه من منفذ مفتوح لا تُعرض بالربط: تُرفع نسخة منها.
-    if (!a.ref && a.feedImage && !no.has(a.feedImage) && photoOk(a.feedImage, badHosts) && onHost(a.feedImage, noHotlink)) {
+    if (!a.ref && a.feedImage && !no.has(a.feedImage) && photoOk(a.feedImage, badHosts, a.sourceUrl) && onHost(a.feedImage, noHotlink)) {
       const credit = creditFor(a.source, a.feedImage);
       if (dry) return { dryUrl: a.feedImage, credit, note: `نسخة من صورة المصدر (${credit})` };
       try {
@@ -73,7 +73,7 @@ export async function imageFixer({ query, env, badHosts, noHotlink = [], rejecte
     const tried = new Set();
     for (let i = 0; i < 3; i++) {
       const m = bestMatch(a.title, (pool || []).filter((c) => c._id !== a._id && !no.has(c.feedImage) && !tried.has(c.feedImage)), badHosts);
-      if (!m || !photoOk(m.feedImage, badHosts)) break;
+      if (!m || !photoOk(m.feedImage, badHosts, m.sourceUrl)) break;
       tried.add(m.feedImage);
       const credit = creditFor(m.source, m.feedImage);
       if (dry) return { dryUrl: m.feedImage, credit, note: `صورة الحدث نفسه من ${credit}` };

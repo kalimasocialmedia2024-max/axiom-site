@@ -2,6 +2,7 @@
 // يُقرأ المنشور فقط (published): لا يظهر على الموقع إلا ما نشره رئيس التحرير.
 
 import { SECTIONS } from './config.js';
+import { stampedBySource } from './image-stamp.js';
 import { sampleData } from './sample.js';
 
 const env = (k) => (import.meta.env && import.meta.env[k]) || (typeof process !== 'undefined' ? process.env[k] : undefined);
@@ -40,7 +41,7 @@ export const ARTICLE = `{
 const LIST = `{
   _id, title, "slug": slug.current, kind, section, subtitle, excerpt,
   "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt,
-  readingMinutes, "bodyWords": length(string::split(pt::text(body), " ")), breaking, featured, source, researchTeam,
+  readingMinutes, "bodyWords": length(string::split(pt::text(body), " ")), breaking, featured, source, sourceUrl, researchTeam,
   "image": coalesce(mainImage{ "url": asset->url, alt, caption, credit }, select(defined(feedImage) => { "url": feedImage, "alt": "", "credit": source })),
   "feedImg": select(kind == "news" && (mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] || count(history[status == "image-guard"]) > 0) && defined(feedImage) && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0 => { "url": feedImage, "alt": "", "credit": source }),
   "authors": authors[]->${PERSON},
@@ -84,7 +85,8 @@ export function getData() {
 // غلاف موحّد لموجز الصحافة الإسرائيلية اليومي، فتظهر الصورة نفسها في كلّ مكان دون تعديل كلّ موجز.
 // غلاف الموجز: صورة الموجز نفسها (digest-cover في غرفة التحرير)، والملفّ الثابت احتياط فقط.
 const DIGEST_COVER = { url: 'https://axiomplusmedia.com/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
-const isDigest = (a) => (a.tags || []).includes('الصحافة الإسرائيلية') && /^موجز الصحافة الإسرائيلية/.test(a.title || '');
+// 22/12/2026: موجز اليوم نُشر بوسم "إسرائيل" وحده فلم يظهر في الصفحة الرئيسية. الموجز يُعرف بعنوانه أو برابطه، لا بالوسم وحده.
+export const isDigest = (a) => a?.kind === 'news' && (/^israeli-press-/.test(a.slug || '') || /^موجز الصحافة الإسرائيلية/.test(a.title || ''));
 // صورة المصدر تتقدّم دائماً على الصورة التعبيرية، فور النشر ومن دون انتظار حارس الصور.
 const BAD_FEED = /(screen-?shot|capture|miniature|^AR-\d{8}-|-CS(-\d+)?\.|logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking|card|infographic|thumbnail-?default)/i;
 // إن تعذّر تحميل صورة المصدر في المتصفّح (مواقع تمنع العرض من خارجها) تعود الصورة المرفوعة تلقائياً (fb).
@@ -105,7 +107,7 @@ const feedUrl = (u) => {
 };
 // يُفحص اسم الملفّ وحده: مسار العربي الجديد فيه "sites/default/files" ولا يعني صورة افتراضية.
 const fileName = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch { return String(u); } };
-const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(fileName(a.feedImg.url)) && !/\/overlay\//i.test(a.feedImg.url) ? feedUrl(a.feedImg.url) : null; return u ? { image: { ...a.feedImg, url: u, fb: a.image?.url } } : {}; };
+const feedFirst = (a) => { const u = a.feedImg?.url && !BAD_FEED.test(fileName(a.feedImg.url)) && !/\/overlay\//i.test(a.feedImg.url) && !stampedBySource(a.sourceUrl, a.feedImg.url) ? feedUrl(a.feedImg.url) : null; return u ? { image: { ...a.feedImg, url: u, fb: a.image?.url } } : {}; };
 // صور الخلاصات المصغّرة تُطلب بأصلها، وكلمة "ارشيف" المختصرة داخلياً تُعرض للقارئ "أرشيف".
 const bigImage = (u) => String(u).replace(/^http:\/\//, 'https://').replace(/(naharnet\.com\/images\/\d+\/)w\d+(\.\w+)/i, '$1original$2').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))(\?|$)/i, '$1$3');
 const tidyImg = (im) => (im ? { ...im, ...(im.url && !im.url.includes('cdn.sanity.io') ? { url: bigImage(im.url) } : {}), ...(im.credit ? { credit: String(im.credit).replace(/^ارشيف/, 'أرشيف') } : {}) } : im);
@@ -113,9 +115,9 @@ const withFeed = (a) => ({ ...a, ...feedFirst(a) });
 // 18/12/2026 (الناشر: "أخبار بصور عليها شعارات"): الصورة الخارجية المربوطة مباشرةً تمرّ بالفحص نفسه: لا موقع ممنوع،
 // ولا موقع لا تظهر صوره بالربط، ولا ملفّ شعار، ولا مسار يطبع الشعار (overlay هسبريس، branded في BBC). ما يسقط: بطاقة الموقع.
 export const LOGO_PATH = /\/(overlay|branded_[a-z]+)\//i;
-const outsideOk = (u) => !!feedUrl(u) && !BAD_FEED.test(fileName(u)) && !LOGO_PATH.test(u);
-const safeImage = (im) => (!im?.url || im.url.includes('cdn.sanity.io') || im.url.includes('axiomplusmedia.com') || outsideOk(im.url) ? im : (im.fb ? { ...im, url: im.fb } : null));
-export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(safeImage(a.image)), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] }); };
+const outsideOk = (u, src) => !!feedUrl(u) && !BAD_FEED.test(fileName(u)) && !LOGO_PATH.test(u) && !stampedBySource(src, u);
+const safeImage = (im, src) => (!im?.url || im.url.includes('cdn.sanity.io') || im.url.includes('axiomplusmedia.com') || outsideOk(im.url, src) ? im : (im.fb ? { ...im, url: im.fb } : null));
+export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(safeImage(a.image, a.sourceUrl)), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] }); };
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {

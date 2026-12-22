@@ -9,14 +9,14 @@ const onHost = (u, list) => { try { const h = new URL(u).hostname.toLowerCase();
 export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
   const r = [];
   const file = a.file || '', credit = (a.credit || '').trim();
-  if (!a.ref && !photoOk(a.feedImage, badHosts)) r.push('بلا صورة');
+  if (!a.ref && !photoOk(a.feedImage, badHosts, a.sourceUrl)) r.push('بلا صورة');
   if (/^fallback-/i.test(file)) r.push('صورة القسم العامّة');
   if (/^(ويكيميديا|wikimedia)/i.test(credit) && !a.curated) r.push('صورة ويكيميديا عامّة');
   if (/\.svg$/i.test(file) || /(^|[-_ ])logo([-_. ]|$)/i.test(file)) r.push('شعار مسطّح');
   if (a.ref && a.w && a.w < 500) r.push(`صورة صغيرة (${a.w}px)`);
-  if (!a.ref && a.feedImage && !photoOk(a.feedImage, badHosts)) r.push('صورة مصدر من موقع مستبعد');
-  if (!a.ref && a.feedImage && photoOk(a.feedImage, badHosts) && onHost(a.feedImage, noHotlink)) r.push('صورة مصدر تحتاج نسخة مرفوعة');
-  if (a.ref && a.feedImage && !photoOk(a.feedImage, badHosts) && !/^(صورة|ارشيف|أرشيف|شعار)/.test(credit)) r.push('صورة بعلامة مائية (نسخة من مصدر مستبعد)');
+  if (!a.ref && a.feedImage && !photoOk(a.feedImage, badHosts, a.sourceUrl)) r.push('صورة مصدر من موقع مستبعد');
+  if (!a.ref && a.feedImage && photoOk(a.feedImage, badHosts, a.sourceUrl) && onHost(a.feedImage, noHotlink)) r.push('صورة مصدر تحتاج نسخة مرفوعة');
+  if (a.ref && a.feedImage && !photoOk(a.feedImage, badHosts, a.sourceUrl) && !/^(صورة|ارشيف|أرشيف|شعار)/.test(credit)) r.push('صورة بعلامة مائية (نسخة من مصدر مستبعد)');
   if (badOpening(a.lead)) r.push('افتتاحية ممنوعة');
   if (!a.lead || a.lead.length < 60) r.push('جملة أولى ناقصة');
   if (!a.excerpt) r.push('بلا موجز');

@@ -5,7 +5,7 @@ import Card from '../components/Card.astro';
 import MostRead from '../components/MostRead.astro';
 import NewsRow from '../components/NewsRow.astro';
 import Ad from '../components/Ad.astro';
-import { getData, byKind, bySection, tagCounts, tagUrl, imageFirst } from '../lib/sanity.js';
+import { getData, byKind, bySection, tagCounts, tagUrl, imageFirst, isDigest } from '../lib/sanity.js';
 import { articleUrl, KINDS, SECTIONS, sectionTitle, sectionUrl } from '../lib/config.js';
 import { readingTime, authorNames } from '../lib/format.js';
 
@@ -49,7 +49,7 @@ const specials = pick([...byKind(A, 'special'), ...byKind(A, 'investigation')], 
 const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
 const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);
 const episodes = data.episodes.filter((e) => e.mediaType !== 'audio' && e.mediaType !== 'listen').slice(0, 3);
-const digest = A.find((a) => a.kind === 'news' && (a.tags || []).includes('الصحافة الإسرائيلية'));
+const digest = A.find(isDigest);
 // كلّ قسم: خبر رئيسي وخمسة أخبار، وفي أسفله زرّ واضح إلى بقيّة أخبار القسم.
 const MORE = { local: 'المزيد من أخبار لبنان', regional: 'المزيد من الأخبار العربية والدولية', economy: 'المزيد من أخبار الاقتصاد', health: 'المزيد من أخبار الصحّة', sports: 'المزيد من أخبار الرياضة', variety: 'المزيد من المنوّعات', asrar: 'المزيد من أسرار AXIOM+' };
 const regions = SECTIONS.filter((s) => s.slug !== 'world-press').map((s) => {

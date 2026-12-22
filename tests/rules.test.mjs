@@ -292,7 +292,7 @@ t('18/12: الموقع والمنصّات يعرضون المنشور وحده: 
 });
 t('18/12: الصورة المربوطة على الموقع تُفحص: لا هسبريس overlay ولا BBC branded ولا منفذ لا يظهر بالربط', () => {
   const s = readFileSync(new URL('../src/lib/sanity.js', import.meta.url), 'utf8');
-  assert.ok(s.includes('image: tidyImg(safeImage(a.image))') && s.includes('...(d.noHot || [])'));
+  assert.ok(s.includes('image: tidyImg(safeImage(a.image, a.sourceUrl))') && s.includes('...(d.noHot || [])'));
   const LOGO = /\/(overlay|branded_[a-z]+)\//i;
   assert.ok(LOGO.test('https://ichef.bbci.co.uk/news/1200/branded_arabic/6f75/live/x.jpg') && LOGO.test('https://i1.hespress.com/wp-content/overlay/2026/12/x.jpg'));
 });
@@ -533,4 +533,35 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
     const q = readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8');
     assert.ok(q.includes('TITLES AND EXCERPTS THAT GET CLICKS') && q.includes('120 to 160 characters') && q.includes('every desk'));
   });
+}
+
+// 22/12/2026 (الناشر: "صورة للزيدي عليها علامة آر تي"): صور RT في قسمي features وpress عليها شعار القناة.
+{
+  const { stampedBySource } = await import('../src/lib/image-stamp.js');
+  const H = await import('../scripts/image-hunt-rules.mjs');
+  const img = 'https://cdnv.russiatoday.com/media/pics/2026.12/original/6b29aeee4c59b741f7799999.png';
+  t('STAMP_ صورة RT من قسم التقارير المصوّرة مرفوضة', () => assert.equal(stampedBySource('https://rtarabic.com/features/1866277-x/', img), true));
+  t('STAMP_ صورة RT من قسم الصحافة مرفوضة', () => assert.equal(H.photoOk(img, [], 'https://rtarabic.com/press/1866084-x/'), false));
+  t('STAMP_ صورة خبر RT عادي مقبولة', () => assert.equal(H.photoOk(img, [], 'https://rtarabic.com/world/1865472-x/'), true));
+  t('STAMP_ الموقع لا يعرض صورة RT المربوطة من قسم features', () => {
+    const a = fix({ _id: 'x', kind: 'news', title: 't', slug: 's', sourceUrl: 'https://rtarabic.com/features/1-x/', image: { url: img, credit: 'RT' } });
+    assert.equal(a.image, null);
+  });
+}
+// 22/12/2026 (الناشر: "موجز الصحافة الإسرائيلية لم ينشر اليوم"): نُشر بوسم "إسرائيل" وحده فلم يظهر في الرئيسية.
+{
+  const { isDigest } = await import('../src/lib/sanity.js');
+  t('DIGEST_ الموجز يُعرف برابطه ولو نقص وسمه', () => assert.equal(isDigest({ kind: 'news', slug: 'israeli-press-2026-12-22', title: 'موجز الصحافة الإسرائيلية: الثلاثاء 22 ديسمبر', tags: ['إسرائيل'] }), true));
+  t('DIGEST_ خبر عن إسرائيل ليس موجزاً', () => assert.equal(isDigest({ kind: 'news', slug: 'israel-x', title: 'إسرائيل تعلن', tags: ['الصحافة الإسرائيلية'] }), false));
+  const idx = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  t('DIGEST_ الرئيسية تختار الموجز بـisDigest', () => assert.ok(idx.includes('A.find(isDigest)')));
+}
+// 22/12/2026 (الناشر: "أخبار دون صور"): خبر صورته من موقع لا تظهر صوره بالربط ولم تُرفع نسختها يعدّه صيّاد الصور بلا صورة.
+{
+  const hs = readFileSync(new URL('../scripts/image-hunt.mjs', import.meta.url), 'utf8');
+  t('HUNT_ صيّاد الصور يلتقط صور المواقع التي لا تظهر بالربط', () => assert.ok(hs.includes('|| onNoHot(a.feedImage)') && hs.includes('noHotlinkDomains')));
+  const mg = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  t('HUNT_ مدير التحرير لا ينشر خبراً صورته على موقع لا يظهر بالربط', () => assert.ok(mg.includes('does NOT count as an image')));
+  const rg = readFileSync(new URL('../editors/regional.md', import.meta.url), 'utf8');
+  t('DIGEST_ وسم الموجز إلزامي في تعليمات المكتب', () => assert.ok(rg.includes('tags MUST be exactly ["الصحافة الإسرائيلية","إسرائيل"]')));
 }

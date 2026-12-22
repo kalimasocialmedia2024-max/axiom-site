@@ -5,16 +5,19 @@ import { query, mutate, key } from './lib.mjs';
 import { bestMatch, photoOk, creditFor } from './image-hunt-rules.mjs';
 
 const DRY = process.env.DRY_RUN === '1';
+const onNoHot = (u) => { try { const h = new URL(u).hostname.toLowerCase(); return noHot.some((d) => h === d || h.endsWith('.' + d)); } catch { return false; } };
 const { SANITY_PROJECT_ID: P, SANITY_DATASET: D, SANITY_WRITE_TOKEN: TOK } = process.env;
-const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains}`)) || {};
+const lib = (await query(`*[_id=="image-library"][0]{excludedImageDomains,noHotlinkDomains}`)) || {};
 const bad = (lib.excludedImageDomains || []).map((d) => String(d).toLowerCase());
+const noHot = (lib.noHotlinkDomains || []).map((d) => String(d).toLowerCase());
 const since = new Date(Date.now() - 24 * 3600e3).toISOString(), since36 = new Date(Date.now() - 36 * 3600e3).toISOString();
 
 const targets = (await query(`*[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since && !defined(mainImage.asset) && !(slug.current match "israeli-press-*")
-  && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0]{_id, title, feedImage}`, { since })) || [];
-const need = targets.filter((a) => !photoOk(a.feedImage, bad));
+  && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0]{_id, title, feedImage, sourceUrl}`, { since })) || [];
+// 22/12/2026 (الناشر: "أخبار دون صور"): صورة المصدر من موقع لا تظهر صوره بالربط (UPI) ولم تُرفع نسختها: الموقع يعرض الخبر بلا صورة.
+const need = targets.filter((a) => !photoOk(a.feedImage, bad, a.sourceUrl) || onNoHot(a.feedImage));
 if (!need.length) { console.log('صيّاد الصور: لا خبر بلا صورة.'); process.exit(0); }
-const pool = (await query(`*[_type=="article" && _createdAt > $since36 && defined(feedImage)]{_id, title, source, feedImage}`, { since36 })) || [];
+const pool = (await query(`*[_type=="article" && _createdAt > $since36 && defined(feedImage)]{_id, title, source, sourceUrl, feedImage}`, { since36 })) || [];
 
 let done = 0;
 for (const a of need) {

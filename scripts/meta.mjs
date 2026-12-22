@@ -45,7 +45,7 @@ const items = await query(
     "pub": coalesce(publishedAt, _createdAt), "credit": mainImage.credit, "hasImg": defined(mainImage.asset),
     "checked": count(history[status == "image-checked"]) > 0,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0,
-    "img": select(mainImage.credit in ["صورة تعبيرية", "صورة توضيحية", "صورة أرشيفية"] && defined(feedImage) => feedImage, coalesce(mainImage.asset->url, feedImage))
+    "ref": mainImage.asset._ref, "img": mainImage.asset->url
   }`
 );
 
@@ -66,7 +66,19 @@ const seen = new Set(log.ids || []);
 // لأنّ فيسبوك وتيليغرام يحتفظان بالصورة الأولى. وأقصى انتظار 100 دقيقة.
 const STANDIN = ['صورة تعبيرية', 'صورة توضيحية', 'صورة أرشيفية'];
 // 17/12/2026: لا محرّر صور بعد اليوم (قرار الناشر)؛ الخبر الذي له صورة يُنشر فوراً، والذي بلا صورة ينتظر 30 دقيقة ليجد له صيّاد الصور صورة.
-const ready = (a) => a.checked || a.team || (a.kind && a.kind !== 'news') || a.hasImg || Date.now() - Date.parse(a.pub) > 30 * 60 * 1000;
+// 22/12/2026 (الناشر حذف منشور إنستغرام للزيدي عليه شعار): لا تُنشر صورة خبر على المنصّات قبل أن يفحصها كاشف الشعارات
+// (البوّابة أو كنّاس الشعارات يسجّلانها في logo-sweep-state.checked). وصورة المصدر المربوطة (feedImage) لا تُستعمل على المنصّات أبداً.
+// الخبر الذي لم تُفحص صورته بعد 45 دقيقة يُنشر بلا صورة (منشور رابط).
+const LS = (await query(`*[_id=="logo-sweep-state"][0]{checked, "bad": unresolved[].id}`)) || {};
+const cleared = new Set(LS.checked || []), badLogo = new Set(LS.bad || []);
+const digest = (a) => /^(israeli|world)-press-/.test(a.slug || '');
+const logoOk = (a) => a.kind !== 'news' || a.team || digest(a) || (a.ref && cleared.has(a._id + ':' + a.ref) && !badLogo.has(a._id));
+for (const a of items) if (a.img && !logoOk(a)) a.imgWait = true;
+const ready = (a) => {
+  const old = Date.now() - Date.parse(a.pub) > 45 * 60 * 1000;
+  if (a.imgWait) { if (!old) return false; a.img = null; }
+  return a.checked || a.team || (a.kind && a.kind !== 'news') || a.hasImg || Date.now() - Date.parse(a.pub) > 30 * 60 * 1000;
+};
 const unseen = items.filter((a) => !seen.has(a._id) && ready(a)).reverse();
 // أسلوب النشر (14 ديسمبر 2026، بحسب بيانات ناشري الأخبار):
 // - منشور الصورة مع الرابط في النصّ يجلب نقرات أكثر بكثير من منشور الرابط، فيُنشر كلّ ما له صورة كمنشور صورة،

@@ -4,7 +4,7 @@
 import { query, mutate } from './lib.mjs';
 import { gateReasons, confirmedBreaking, isDigestSlug, logoReason } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
-import { logoCheck, tryCrop } from './logo-fix.mjs';
+import { logoCheck, tryCrop, replaceImage } from './logo-fix.mjs';
 
 const IMG = /^(بلا صورة|صورة|شعار مسطّح)/;
 
@@ -28,7 +28,7 @@ const d = await query(`{
 }`, { since: new Date(Date.now() - 72 * 3600e3).toISOString(), since6: new Date(Date.now() - 6 * 3600e3).toISOString() });
 const curated = new Set(d.curated || []);
 const key = () => Math.random().toString(36).slice(2, 14);
-const muts = [], pubIds = [], log = [];
+const muts = [], pubIds = [], log = [], cleared = []; // cleared: صور فُحصت فلا شعار عليها، تقرؤها المنصّات قبل النشر
 let fix = null; // يُجهَّز عند أوّل خبر يحتاج صورة
 const badHosts = (d.lib || []).map(String);
 const noHotlink = (d.nohot || []).map(String);
@@ -58,9 +58,14 @@ for (const a of d.review || []) {
     const v = await logoCheck(seen);
     if (v?.overlay) {
       cropped = await tryCrop(seen, { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN });
-      if (!cropped) { reasons.push(logoReason(v.what)); if (fixed && !a.ref) fixed = null; }
+      if (!cropped) {
+        // قصّ تعذّر: تبديل فوري للصورة قبل أيّ حجز (الناشر، 22/12/2026).
+        const rep = await replaceImage({ ...a, ref: seen }, { query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink });
+        if (rep) { fixed = rep; cleared.push(a._id + ':' + rep.ref); } else { reasons.push(logoReason(v.what)); if (fixed && !a.ref) fixed = null; }
+      }
       else if (fixed) { fixed.mainImage = { ...fixed.mainImage, asset: { _type: 'reference', _ref: cropped.ref } }; fixed.note = (fixed.note ? fixed.note + '، ' : '') + `أُزيل شعار مطبوع بقصّ ${cropped.side}`; }
-    }
+      if (cropped) cleared.push(a._id + ':' + cropped.ref);
+    } else if (v) cleared.push(a._id + ':' + seen);
   }
   const ok = reasons.length === 0;
   if (fixed) muts.push({ patch: { id: a._id, set: { mainImage: fixed.mainImage } } });
@@ -71,6 +76,7 @@ for (const a of d.review || []) {
   if (ok) (d.recent ||= []).push({ _id: a._id, title: a.title }); // 21/12: مكرّر داخل الدفعة نفسها (نُشر خبران عن وفاة منير معاً)
   log.push(`${ok ? 'نُشر' : 'حُجز'} | ${a.desk || '-'} | ${a.title}${fixed ? ' | ' + fixed.note : ''}${ok ? '' : ' | ' + reasons.join('، ')}`);
 }
+if (cleared.length) muts.push({ createIfNotExists: { _id: 'logo-sweep-state', _type: 'automationLog', checked: [], unresolved: [] } }, { patch: { id: 'logo-sweep-state', setIfMissing: { checked: [] } } }, { patch: { id: 'logo-sweep-state', insert: { after: 'checked[-1]', items: cleared } } });
 if (muts.length) await mutate(muts);
 console.log(`البوّابة: ${(d.review || []).length} للمراجعة -> ${log.filter((l) => l.startsWith('نُشر')).length} نُشر، ${log.filter((l) => l.startsWith('حُجز')).length} حُجز.`);
 log.forEach((l) => console.log('  ' + l));

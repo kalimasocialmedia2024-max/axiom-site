@@ -595,9 +595,23 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const LF = await import('../scripts/logo-fix.mjs');
   t('NOLOGO_ القصّ يبدأ بالأسفل ثمّ الأعلى ثمّ كليهما ويحفظ العرض', () => { const r = LF.cropRects(1200, 630); assert.deepEqual(r.map((x) => x.side), ['الأسفل', 'الأعلى', 'الأعلى والأسفل']); assert.ok(r.every((x) => x.rect[2] === 1200 && x.rect[3] > 400)); });
   const gs = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
-  t('NOLOGO_ البوّابة تجرّب القصّ قبل الحجز', () => assert.ok(gs.indexOf('await tryCrop(seen') > gs.indexOf('await logoCheck(seen)') && gs.includes('if (!cropped) { reasons.push(logoReason(v.what))')));
+  t('NOLOGO_ البوّابة تجرّب القصّ قبل الحجز', () => assert.ok(gs.indexOf('await tryCrop(seen') > gs.indexOf('await logoCheck(seen)') && gs.includes('reasons.push(logoReason(v.what))')));
   const wf = readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8');
   t('NOLOGO_ كنّاس الشعارات يعمل بعد البوّابة', () => assert.ok(wf.includes('node scripts/logo-sweep.mjs')));
   const mg = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
   t('NOLOGO_ مدير التحرير يعالج ما لم يُزل بالقصّ', () => assert.ok(mg.includes('logo-sweep-state') && mg.includes('agency credit (AFP, Reuters...)')));
+}
+// 22/12/2026 (الناشر: "حذفت منشور إنستغرام للزيدي عليه لوغو... قصّ فوري وتبديل فوري"): المنصّات لا تنشر صورة لم يفحصها كاشف الشعارات،
+// ولا تستعمل صورة المصدر المربوطة؛ وما لا يُزال بالقصّ تُستبدل صورته فوراً في البوّابة والكنّاس.
+{
+  for (const f of ['meta', 'telegram']) {
+    const src = readFileSync(new URL(`../scripts/${f}.mjs`, import.meta.url), 'utf8');
+    t(`SOCIAL_ ${f}: الصورة لا تُنشر قبل فحص الشعارات، وبلا feedImage`, () => assert.ok(src.includes('cleared.has(a._id + \':\' + a.ref)') && src.includes('"img": mainImage.asset->url') && !src.includes('defined(feedImage) => feedImage')));
+  }
+  const gs = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+  t('SOCIAL_ البوّابة تستبدل الصورة قبل الحجز وتسجّل ما فحصته', () => assert.ok(gs.includes('await replaceImage(') && gs.includes("insert: { after: 'checked[-1]', items: cleared }")));
+  const sw = readFileSync(new URL('../scripts/logo-sweep.mjs', import.meta.url), 'utf8');
+  t('SOCIAL_ الكنّاس يستبدل ما لا يُزال بالقصّ', () => assert.ok(sw.includes('await replaceImage(a,')));
+  const tg = readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8');
+  t('SOCIAL_ كاشف الشعارات يعمل في مهمّة المنصّات قبل النشر', () => assert.ok(tg.indexOf('node scripts/logo-sweep.mjs') > 0 && tg.indexOf('node scripts/logo-sweep.mjs') < tg.indexOf('node scripts/meta.mjs') || !tg.includes('node scripts/meta.mjs')));
 }

@@ -2,6 +2,8 @@
 // الفحص بنموذج رؤية في axiom-studio (/api/logo-check). القصّ يجرّب حذف شريط من الأسفل أو الأعلى أو كليهما،
 // ثمّ يُعاد الفحص على الصورة المقصوصة، ولا تُقبل إلّا نظيفة وبعرض 500 بكسل على الأقلّ.
 import { assetUrl } from './gate-rules.mjs';
+import { imageFixer } from './image-fix.mjs';
+import { words, GENERIC } from './image-hunt-rules.mjs';
 
 const STUDIO = 'https://axiom-studio.kalimasocialmedia2024.workers.dev/api/logo-check?u=';
 
@@ -35,6 +37,29 @@ export async function tryCrop(ref, env) {
       const v = await logoCheck(doc._id);
       if (v && !v.overlay) return { ref: doc._id, w: doc.metadata?.dimensions?.width || w, side: c.side };
     } catch { /* نجرّب القصّ التالي */ }
+  }
+  return null;
+}
+
+// 22/12/2026 (الناشر: "قصّ فوري وتبديل فوري، لا يوجد خبر لا نستطيع إيجاد صورة له"): ما لا يُزال بالقصّ تُستبدل صورته فوراً:
+// (1) صورة الفريق للشخص، أو صورة الحدث نفسه من منفذ آخر (imageFixer)؛ (2) صورة سابقة على الموقع لموضوع الخبر نفسه
+// (كلمتان خاصّتان مشتركتان على الأقلّ في العنوان، أو كلمة واحدة طويلة في القسم نفسه). وكلّ بديل يُفحص بدوره.
+export async function replaceImage(a, { query, env, badHosts = [], noHotlink = [], skip = [] }) {
+  const bad = new Set([a.ref, ...skip].filter(Boolean));
+  try {
+    const fix = await imageFixer({ query, env, badHosts, noHotlink, rejected: [] });
+    const f = await fix({ ...a, ref: null });
+    if (f?.ref && !bad.has(f.ref)) { const v = await logoCheck(f.ref); if (v && !v.overlay) return f; if (v?.overlay) { const c = await tryCrop(f.ref, env); if (c) return { ...f, ref: c.ref, mainImage: { ...f.mainImage, asset: { _type: 'reference', _ref: c.ref } }, note: f.note + '، مقصوصة' }; } }
+  } catch (e) { console.error('  بديل imageFixer:', e.message); }
+  const mine = words(a.title).filter((w) => !GENERIC.has(w));
+  if (!mine.length) return null;
+  const since = new Date(Date.now() - 120 * 864e5).toISOString();
+  const pool = (await query(`*[_type=="article" && !(_id in path("drafts.**")) && workflow=="published" && _id != $id && defined(mainImage.asset) && coalesce(publishedAt,_createdAt) > $since] | order(publishedAt desc)[0...600]{title, section, "ref": mainImage.asset._ref, "w": mainImage.asset->metadata.dimensions.width}`, { id: a._id, since })) || [];
+  const scored = pool.filter((p) => !bad.has(p.ref) && (p.w || 0) >= 500).map((p) => { const B = new Set(words(p.title)); const sh = mine.filter((w) => B.has(w)); return { ...p, n: sh.length, long: sh.some((w) => w.length >= 5) }; })
+    .filter((p) => p.n >= 2 || (p.n === 1 && p.long && p.section === a.section)).sort((x, y) => y.n - x.n);
+  for (const p of scored.slice(0, 4)) {
+    const v = await logoCheck(p.ref);
+    if (v && !v.overlay) return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: p.ref }, credit: 'صورة أرشيفية' }, ref: p.ref, w: p.w, credit: 'صورة أرشيفية', note: `صورة أرشيفية لموضوع الخبر: ${p.title.slice(0, 60)}` };
   }
   return null;
 }

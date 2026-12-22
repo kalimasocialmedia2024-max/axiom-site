@@ -6,6 +6,10 @@ import { deskOf } from './triage-rules.mjs';
 
 const onHost = (u, list) => { try { const h = new URL(u).hostname.toLowerCase(); return list.some((d) => h === d || h.endsWith('.' + d)); } catch { return false; } };
 // noHotlink: منافذ مفتوحة لا تظهر صورها بالربط المباشر من موقعنا (17/12/2026): الخبر يحتاج نسخة مرفوعة.
+// 22/12/2026: رابط صورة Sanity من معرّف الأصل، لفحص الشعارات المطبوعة.
+export const assetUrl = (ref) => { const m = /^image-([a-f0-9]+)-(\d+x\d+)-(\w+)$/.exec(String(ref || '')); return m ? `https://cdn.sanity.io/images/9rw3viyf/production/${m[1]}-${m[2]}.${m[3]}` : null; };
+export const isDigestSlug = (s) => /^(israeli|world)-press-/.test(s || '');
+export const logoReason = (what) => ('شعار على الصورة' + (what ? ': ' + String(what).replace(/\s+/g, ' ').slice(0, 90) : '')).trim();
 export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
   const r = [];
   const file = a.file || '', credit = (a.credit || '').trim();

@@ -2,10 +2,15 @@
 // الخبر السليم يُنشر فوراً بتفويض مدير التحرير؛ وما فيه مشكلة أو يحتاج حكماً (عاجل، واجهة) يُحجز "held"
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
-import { gateReasons, confirmedBreaking } from './gate-rules.mjs';
+import { gateReasons, confirmedBreaking, isDigestSlug, logoReason, assetUrl } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
 
 const IMG = /^(بلا صورة|صورة|شعار مسطّح)/;
+const STUDIO = 'https://axiom-studio.kalimasocialmedia2024.workers.dev/api/logo-check?u=';
+async function logoCheck(ref) {
+  const u = assetUrl(ref); if (!u) return null;
+  try { const r = await fetch(STUDIO + encodeURIComponent(u), { signal: AbortSignal.timeout(25000) }); return r.ok ? await r.json() : null; } catch { return null; }
+}
 
 const now = new Date().toISOString();
 // 19/12/2026: GitHub كفّ عن إطلاق جدول "كلّ 5 دقائق" ثلاث ساعات، فصارت البوّابة تعمل أيضاً من مهمّة تيليغرام (كلّ ربع ساعة).
@@ -44,11 +49,18 @@ for (const a of d.review || []) {
   // 21/12 (الناشر): العاجل الذي رصده نظام العاجل (3 منافذ موثوقة على الأقلّ) مؤكَّد، فلا ينتظر مدير التحرير ساعة.
   if (a.breaking && !confirmedBreaking(a.title, d.watch || [], d.incoming || [])) reasons.push('عاجل: يقرّره مدير التحرير');
   if (a.featured) reasons.push('واجهة: يقرّرها مدير التحرير');
-  const ok = reasons.length === 0;
-  if (!fixed && a.kind === 'news' && !a.ref && a.feedImage) {
+  if (!fixed && a.kind === 'news' && !a.ref && a.feedImage && reasons.length === 0) {
     fix ||= await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink });
     fixed = await fix.copy(a); // 18/12: نسخة مرفوعة لكلّ خبر، فتعمل صورته على منصّات التواصل؛ فشلها لا يؤخّر النشر
   }
+  // 22/12/2026 (الناشر: "الشعارات واللوغوات تعود"): الصورة التي سيراها القارئ تُفحص بنموذج رؤية قبل النشر:
+  // شعار قناة أو وكالة أو علامة مائية أو شريط أخبار أو بطاقة مصمّمة = حجز لمدير التحرير. فشل الفحص لا يوقف النشر.
+  const seen = fixed?.ref || a.ref;
+  if (a.kind === 'news' && seen && !isDigestSlug(a.slug) && !curated.has(seen)) {
+    const v = await logoCheck(seen);
+    if (v?.overlay) { reasons.push(logoReason(v.what)); if (fixed && !a.ref) fixed = null; }
+  }
+  const ok = reasons.length === 0;
   if (fixed) muts.push({ patch: { id: a._id, set: { mainImage: fixed.mainImage } } });
   muts.push({ patch: { id: a._id, set: ok ? { workflow: 'published', publishedAt: now } : { workflow: 'held', gate: { _type: 'object', at: now, reasons } } } });
   muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });

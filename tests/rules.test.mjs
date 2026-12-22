@@ -579,3 +579,14 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const fn = readFileSync(new URL('../scripts/fetch-news.mjs', import.meta.url), 'utf8');
   t('WP_ موادّ الصحافة العالمية تبقى 30 ساعة للموجز', () => assert.ok(fn.includes('section == "world-press") && _createdAt < $ci')));
 }
+// 22/12/2026 (الناشر: "الشعارات واللوغوات تعود"): البوّابة تفحص الصورة التي سيراها القارئ بنموذج رؤية قبل النشر.
+{
+  const G2 = await import('../scripts/gate-rules.mjs');
+  t('LOGO_ رابط الصورة من معرّف الأصل', () => assert.equal(G2.assetUrl('image-9c32a274603386f9c410dd440d029c3a36b3766e-870x490-png'), 'https://cdn.sanity.io/images/9rw3viyf/production/9c32a274603386f9c410dd440d029c3a36b3766e-870x490.png'));
+  t('LOGO_ الموجزان لا يُفحصان (غلافاهما من تصميمنا)', () => assert.ok(G2.isDigestSlug('world-press-2026-12-23') && G2.isDigestSlug('israeli-press-2026-12-23') && !G2.isDigestSlug('israel-x')));
+  t('LOGO_ سبب الحجز يبدأ بـ"شعار على الصورة"', () => assert.ok(G2.logoReason('AFP in the bottom left corner').startsWith('شعار على الصورة: AFP')));
+  const gs = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+  t('LOGO_ البوّابة تفحص قبل قرار النشر، وبعد النسخة المرفوعة', () => assert.ok(gs.indexOf('await logoCheck(seen)') > gs.indexOf('fixed = await fix.copy(a)') && gs.indexOf('await logoCheck(seen)') < gs.indexOf('const ok = reasons.length === 0')));
+  const mg = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  t('LOGO_ مدير التحرير يعالج سبب "شعار على الصورة"', () => assert.ok(mg.includes('"شعار على الصورة"')));
+}

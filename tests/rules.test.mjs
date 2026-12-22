@@ -436,8 +436,9 @@ t('21/12: العاجل مؤكَّد بثلاثة مصادر في الوارد ب
   assert.match(readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'), /\(d\.recent \|\|= \[\]\)\.push/);
 });
 t('21/12: موجز الصحافة الإسرائيلية: يُكتب في أوّل دورة بعد 12:03 إن غاب، ويُرسل review لا incoming، والبوّابة لا تعدّه مكرّراً', () => {
-  const r = readFileSync(new URL('../editors/regional.md', import.meta.url), 'utf8');
-  assert.ok(r.includes('In EVERY run from 12:03') && r.includes('never leave it in "incoming"') && !r.includes('12:03 run only'));
+  // 22/12: الموجز انتقل إلى محرّر الصحافة العالمية (دورتان 12:07 و15:07، والثانية احتياطية)، والإقليمي احتياط ثالث بعد 16:03.
+  const r = readFileSync(new URL('../editors/world-press.md', import.meta.url), 'utf8');
+  assert.ok(r.includes('12:07 and 15:07') && r.includes('Never leave a digest in "incoming"') && r.includes('workflow "review"'));
   const { gateReasons } = GR_;
   const a = { _id: 'n', kind: 'news', slug: 'israeli-press-2026-12-21', title: 'موجز الصحافة الإسرائيلية: الاثنين 21 كانون الأول', excerpt: 'x', tagsN: 2, ref: 'image-c25d34696e78d542bfdfe3a9c95713d7d596f782-1280x542-jpg', w: 1280, lead: 'هآرتس: خبر', section: 'world-press', desk: 'regional' };
   const rs = gateReasons(a, [{ _id: 'o', title: 'موجز الصحافة الإسرائيلية: السبت 19 كانون الأول' }]);
@@ -562,6 +563,19 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('HUNT_ صيّاد الصور يلتقط صور المواقع التي لا تظهر بالربط', () => assert.ok(hs.includes('|| onNoHot(a.feedImage)') && hs.includes('noHotlinkDomains')));
   const mg = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
   t('HUNT_ مدير التحرير لا ينشر خبراً صورته على موقع لا يظهر بالربط', () => assert.ok(mg.includes('does NOT count as an image')));
+  const rg = readFileSync(new URL('../editors/world-press.md', import.meta.url), 'utf8');
+  t('DIGEST_ وسم الموجز إلزامي في تعليمات المكتب', () => assert.ok(rg.includes('tags exactly ["الصحافة الإسرائيلية","إسرائيل"]')));
+}
+// 22/12/2026 (الناشر): موجز الصحافة الإسرائيلية ينتقل إلى محرّر الصحافة العالمية، ومعه موجز يومي للصحافة العالمية عن المنطقة.
+{
+  const wp = readFileSync(new URL('../editors/world-press.md', import.meta.url), 'utf8');
   const rg = readFileSync(new URL('../editors/regional.md', import.meta.url), 'utf8');
-  t('DIGEST_ وسم الموجز إلزامي في تعليمات المكتب', () => assert.ok(rg.includes('tags MUST be exactly ["الصحافة الإسرائيلية","إسرائيل"]')));
+  t('WP_ محرّر الصحافة العالمية يكتب الموجزين برابطيهما ووسميهما', () => assert.ok(wp.includes('slug "israeli-press-<YYYY-MM-DD>"') && wp.includes('slug "world-press-<YYYY-MM-DD>"') && wp.includes('tags exactly ["الصحافة العالمية"]') && wp.includes('tags exactly ["الصحافة الإسرائيلية","إسرائيل"]')));
+  t('WP_ المحرّر الإقليمي لم يعد يكتب الموجز إلّا احتياطاً بعد 16:03', () => assert.ok(!rg.includes('write today\'s digest in this run, before your quota') && rg.includes('at or after 16:03')));
+  t('WP_ الموجز العالمي ليس مكرّراً بتشابه عنوانه اليومي', () => {
+    const r = gate.gateReasons({ title: 'موجز الصحافة العالمية: الأربعاء 23 كانون الأول', slug: 'world-press-2026-12-23', ref: 'image-x', w: 1600, credit: '', lead: 'أبرز ما كتبته الصحف العالمية الكبرى اليوم عن المنطقة، من إيران إلى غزة والخليج ولبنان وسوريا.', excerpt: 'x', tagsN: 2 }, [{ _id: 'y', title: 'موجز الصحافة العالمية: الثلاثاء 22 كانون الأول' }]);
+    assert.ok(!r.some((x) => x.startsWith('مكرّر')), r.join('، '));
+  });
+  const fn = readFileSync(new URL('../scripts/fetch-news.mjs', import.meta.url), 'utf8');
+  t('WP_ موادّ الصحافة العالمية تبقى 30 ساعة للموجز', () => assert.ok(fn.includes('section == "world-press") && _createdAt < $ci')));
 }

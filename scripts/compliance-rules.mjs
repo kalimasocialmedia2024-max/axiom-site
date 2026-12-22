@@ -5,6 +5,7 @@ export const DESKS = {
   regional: { name: 'محرّر العالم والمغرب العربي', every: 1, min: 3, sections: ['regional', 'world-press'] },
   other: { name: 'محرّر الأقسام', every: 1, min: 4, sections: ['economy', 'health', 'sports'] },
   variety: { name: 'محرّر المنوّعات', every: 8, min: 3, sections: ['variety'] }, // 18/12: ثلاث دورات نهاراً
+  'world-press': { name: 'محرّر الصحافة العالمية', every: 12, min: 0, sections: ['world-press'] }, // 22/12 (الناشر): الموجزان اليوميان، الإسرائيلي والعالمي
 };
 const STAND = ['صورة تعبيرية', 'صورة توضيحية', 'صورة أرشيفية'];
 const norm = (t) => String(t || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/[^ء-يa-z0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 2);

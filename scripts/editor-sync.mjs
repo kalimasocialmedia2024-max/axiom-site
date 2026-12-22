@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { query, mutate } from './lib.mjs';
 
 const DIR = new URL('../editors/', import.meta.url);
-const NAMES = { 'lebanon-1': 'محرّر المشرق (كلّ ساعة :43)', 'lebanon-2': 'محرّر الخليج ومصر (كلّ ساعة :13)', other: 'محرّر الأقسام: اقتصاد، صحّة، رياضة (:28)', variety: 'محرّر المنوّعات والأخبار الغريبة (10:53، 14:53، 18:53)', regional: 'محرّر العالم والمغرب العربي (:03)', photo: 'محرّر الصور', managing: 'مدير التحرير (كلّ ساعة، 24/7)', night: 'المحرّر الليلي (23:33-05:33)' };
+const NAMES = { 'lebanon-1': 'محرّر المشرق (كلّ ساعة :43)', 'lebanon-2': 'محرّر الخليج ومصر (كلّ ساعة :13)', other: 'محرّر الأقسام: اقتصاد، صحّة، رياضة (:28)', variety: 'محرّر المنوّعات والأخبار الغريبة (10:53، 14:53، 18:53)', regional: 'محرّر العالم والمغرب العربي (:03)', photo: 'محرّر الصور', managing: 'مدير التحرير (كلّ ساعة، 24/7)', night: 'المحرّر الليلي (23:33-05:33)', 'world-press': 'محرّر الصحافة العالمية: الموجزان اليوميان (12:07، 15:07)' };
 const quality = readFileSync(new URL('_quality.md', DIR), 'utf8').trim();
 const policy = readFileSync(new URL('_policy.md', DIR), 'utf8').trim();
 // جدول الأحداث المنتظرة (editors/_agenda.md): يُلحق بالسياسة لمكاتب الأخبار، وكلّ بند يسري في تاريخه فقط.

@@ -22,7 +22,7 @@ export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
   if (!a.excerpt) r.push('بلا موجز');
   if (!a.tagsN) r.push('بلا وسوم');
   // 21/12: موجز الصحافة الإسرائيلية يومي، وعنوانه يتكرّر بتغيّر التاريخ فقط: ليس مكرّراً.
-  const dup = /^israeli-press-/.test(a.slug || '') ? null : recent.find((p) => p._id !== a._id && (sameEvent(a.title, p.title) || sameNamedEvent(a.title, p.title)));
+  const dup = /^(israeli|world)-press-/.test(a.slug || '') ? null : recent.find((p) => p._id !== a._id && (sameEvent(a.title, p.title) || sameNamedEvent(a.title, p.title)));
   if (dup) r.push(`مكرّر: «${dup.title.slice(0, 60)}»`);
   if (a.desk && a.desk !== 'other' && ['lebanon-1', 'lebanon-2', 'regional'].includes(a.desk) && a.section !== 'economy') {
     const d = deskOf({ title: a.title, section: a.section });

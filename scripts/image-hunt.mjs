@@ -12,7 +12,7 @@ const bad = (lib.excludedImageDomains || []).map((d) => String(d).toLowerCase())
 const noHot = (lib.noHotlinkDomains || []).map((d) => String(d).toLowerCase());
 const since = new Date(Date.now() - 24 * 3600e3).toISOString(), since36 = new Date(Date.now() - 36 * 3600e3).toISOString();
 
-const targets = (await query(`*[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since && !defined(mainImage.asset) && !(slug.current match "israeli-press-*")
+const targets = (await query(`*[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && coalesce(publishedAt,_createdAt) > $since && !defined(mainImage.asset) && !(slug.current match "israeli-press-*") && !(slug.current match "world-press-*")
   && count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) == 0]{_id, title, feedImage, sourceUrl}`, { since })) || [];
 // 22/12/2026 (الناشر: "أخبار دون صور"): صورة المصدر من موقع لا تظهر صوره بالربط (UPI) ولم تُرفع نسختها: الموقع يعرض الخبر بلا صورة.
 const need = targets.filter((a) => !photoOk(a.feedImage, bad, a.sourceUrl) || onNoHot(a.feedImage));

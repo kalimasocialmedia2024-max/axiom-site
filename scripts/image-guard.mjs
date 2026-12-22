@@ -29,7 +29,7 @@ const okFeed = (u) => {
 };
 
 const items = await query(
-  `*[_type=="article" && kind=="news" && !(_id in path("drafts.**")) && defined(mainImage.asset) && coalesce(publishedAt,_createdAt) > $since && !(slug.current match "israeli-press-*")] | order(coalesce(publishedAt,_createdAt) asc){
+  `*[_type=="article" && kind=="news" && !(_id in path("drafts.**")) && defined(mainImage.asset) && coalesce(publishedAt,_createdAt) > $since && !(slug.current match "israeli-press-*") && !(slug.current match "world-press-*")] | order(coalesce(publishedAt,_createdAt) asc){
     _id, title, section, source, feedImage, "pub": coalesce(publishedAt,_createdAt), "credit": mainImage.credit, "ref": mainImage.asset._ref,
     "team": count(history[defined(by) && by != "هيئة التحرير" && !(by match "المصادر الآلية*")]) > 0 }`,
   { since }

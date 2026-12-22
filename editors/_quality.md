@@ -15,6 +15,7 @@ The site is live and the newsroom moves to a new phase: compliance with these in
    - Never a thumbnail: Naharnet /w140.jpeg -> /original.jpeg; drop WordPress -150x150 suffixes. Minimum width 500 px.
    - No photo used on two stories in the last 72 hours (except a team photo of the same person).
    - Full Arabic orthography in titles, excerpts and body: hamza and shadda.
+   - TITLES AND EXCERPTS THAT GET CLICKS (owner, 22/12/2026, every desk, not only Lebanon): Google shows our stories high and nobody clicks ("هل معبر العريضة مفتوح" at position 4.6, "برشلونة ضد ريال سرقسطة" at 6.3, zero clicks). Write the title in the words people type into Google: the main name, place or team FIRST, then the plain fact or the question it answers, at most 70 characters, no vague words ("تطوّرات"، "مستجدّات"، "في خطوة لافتة"). Examples: "معبر العريضة: هل هو مفتوح اليوم؟"، "برشلونة ضد ريال سرقسطة: النتيجة وأهداف المباراة"، "سعر صفيحة البنزين في لبنان اليوم"، "عون يوقّع مرسوم إحالة ملف ضهر البيدر". The excerpt is what Google shows under the title: 120 to 160 characters, its FIRST sentence gives the answer itself (open or closed, the score, the price, who decided what, when), then one detail; never a teaser and never a repeat of the title. Put the same names and place in the tags.
    - Body paragraphs use style "normal"; h2/h3/h4 only for short headings.
    - Never touch a story the human team edited (history "by" is not "هيئة التحرير").
    - Patches exactly as rule 9; after patching, query the story to confirm.

@@ -498,3 +498,35 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   assert.ok(a.includes("order: 'meanwhile'") && a.includes('بانتظار مراجعة الناشر') && !a.includes('youtube'));
 });
 
+
+// 22/12/2026 (Search Console): روابط 404 تُحوَّل إلى مكانها أو إلى أقرب خبر؛ وعناوين بلغة البحث لكلّ المكاتب.
+{
+  const { bestSlug, slugWords, normSlug } = await import('../src/lib/slug-match.js');
+  t('SLUG_ يحوّل الرابط المحذوف إلى خبر الحدث نفسه', () => {
+    const c = [{ slug: 'berri-dahr-al-baidar-judicial-council' }, { slug: 'marib-ballistic-missiles' }];
+    assert.equal(bestSlug('berri-dahr-albaydar-referral-20261210', c), null); // كلمات مختلفة الإملاء: لا تخمين
+    assert.equal(bestSlug('berri-dahr-baidar-referral-20261210', c)?.slug, 'berri-dahr-al-baidar-judicial-council');
+  });
+  t('SLUG_ لا يحوّل بكلمة واحدة مشتركة', () => {
+    assert.equal(bestSlug('houthi-riyadh-tower-attack', [{ slug: 'houthi-marib-missiles' }]), null);
+  });
+  t('SLUG_ يتجاهل الأرقام والكلمات العامّة', () => {
+    assert.deepEqual(slugWords('knesset-eisenkot-confidence-vote-2026'), ['knesset', 'eisenkot', 'confidence', 'vote']);
+  });
+  t('SLUG_ روابط الكتّاب بمسافات وأحرف كبيرة', () => {
+    assert.equal(normSlug('Imad Salam'), 'imad-salam'); assert.equal(normSlug('Farid Naser '), 'farid-naser'); assert.equal(normSlug('Lyal ghaleb'), 'lyal-ghaleb');
+  });
+  t('SLUG_ صفحة المادّة: تحويل 301 وأخبار بلا نوع وزرّ التعديل بلا رابط في الصفحة', () => {
+    const page = readFileSync(new URL('../src/pages/[kind]/[slug].astro', import.meta.url), 'utf8');
+    assert.ok(page.includes("Astro.redirect(u, 301)") && page.includes('bestSlug('));
+    assert.ok(!page.includes('href={`https://admin.axiomplusmedia.com/intent'), 'رابط اللوحة لا يُكتب في HTML');
+    assert.ok(readFileSync(new URL('../src/lib/sanity.js', import.meta.url), 'utf8').includes("|| !defined(kind)"));
+  });
+  t('SLUG_ robots يمنع cdn-cgi', () => {
+    assert.ok(readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8').includes('Disallow: /cdn-cgi/'));
+  });
+  t('TITLE_ قاعدة العنوان والوصف لكلّ المكاتب', () => {
+    const q = readFileSync(new URL('../editors/_quality.md', import.meta.url), 'utf8');
+    assert.ok(q.includes('TITLES AND EXCERPTS THAT GET CLICKS') && q.includes('120 to 160 characters') && q.includes('every desk'));
+  });
+}

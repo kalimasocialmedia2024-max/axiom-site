@@ -153,7 +153,22 @@ export function getArticle(kind, slugs) {
   if (!sanityEnabled) return getData().then((d) => d.articles.find((x) => x.kind === kind && slugs.includes(x.slug)) || null);
   const list = [...new Set(slugs.filter(Boolean))];
   return cached(`a:${kind}:${list.join('|')}`, TTL, () =>
-    query(`*[_type == "article" && kind == ${q(kind)} && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0] ${ARTICLE}`).then((a) => (a ? fix(a) : null)));
+    query(`*[_type == "article" && (kind == ${q(kind)}${kind === 'news' ? ' || !defined(kind)' : ''}) && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0] ${ARTICLE}`).then((a) => (a ? fix({ ...a, kind: a.kind || 'news' }) : null)));
+}
+
+// 22/12/2026: مادّة منشورة بالرابط نفسه تحت نوع آخر (رابط /news/ لملفّ خاصّ مثلاً)، ليُعاد التوجيه إليها.
+export function findBySlug(slugs) {
+  if (!sanityEnabled) return Promise.resolve(null);
+  const list = [...new Set(slugs.filter(Boolean))];
+  return cached(`fs:${list.join('|')}`, TTL, () =>
+    query(`*[_type == "article" && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0]{"slug": slug.current, kind}`));
+}
+// مرشّحون لأقرب خبر: الأخبار المنشورة التي يحمل رابطها إحدى كلمات الرابط القديم.
+export function slugCandidates(words) {
+  if (!sanityEnabled || !words.length) return Promise.resolve([]);
+  const cond = words.slice(0, 6).map((w) => `slug.current match ${q(w)}`).join(' || ');
+  return cached(`sc:${words.join('|')}`, TTL, () =>
+    query(`*[_type == "article" && (workflow == "published" || !defined(workflow)) && (${cond})] | order(publishedAt desc)[0...300]{"slug": slug.current, kind}`).then((r) => r || []));
 }
 
 // قائمة موادّ بحسب شرط (قسم، نوع، وسم، كاتب)، من الأرشيف كلّه لا من الأحدث فقط.

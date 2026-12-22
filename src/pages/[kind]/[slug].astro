@@ -6,7 +6,8 @@ import Analysis from '../../components/templates/Analysis.astro';
 import Opinion from '../../components/templates/Opinion.astro';
 import Investigation from '../../components/templates/Investigation.astro';
 import Study from '../../components/templates/Study.astro';
-import { getArticle } from '../../lib/sanity.js';
+import { getArticle, findBySlug, slugCandidates } from '../../lib/sanity.js';
+import { bestSlug, slugWords } from '../../lib/slug-match.js';
 import { getArchived } from '../../lib/archive.js';
 import { KINDS, SITE, articleUrl, sectionTitle, kindByPath } from '../../lib/config.js';
 
@@ -15,7 +16,15 @@ const kind = kindByPath(Astro.params.kind);
 let a = kind ? await getArticle(kind, [Astro.params.slug, dec(Astro.params.slug)]) : null;
 // الأخبار المنقولة القديمة تُنقل إلى الأرشيف (R2) وتُحذف من Sanity، ويبقى رابطها يعمل من الأرشيف.
 if ((!a || Astro.url.searchParams.has('archive-preview')) && kind === 'news') a = await getArchived(Astro.locals?.runtime?.env, dec(Astro.params.slug)).catch(() => null) || a;
-if (!a) return Astro.rewrite('/404');
+if (!a) {
+  // 22/12/2026 (Search Console: 13 رابطاً يعيد 404): الرابط القديم يُحوَّل نهائياً (301) إلى مكانه الصحيح أو إلى أقرب خبر منشور.
+  const here = Astro.url.pathname, slug = dec(Astro.params.slug);
+  const go = (t) => { const u = articleUrl({ ...t, kind: t.kind || 'news' }); return u !== here && encodeURI(u) !== here ? Astro.redirect(u, 301) : null; };
+  const same = await findBySlug([Astro.params.slug, slug]).catch(() => null);
+  if (same) { const r = go(same); if (r) return r; }
+  if (kind === 'news' || !kind) { const near = bestSlug(slug, await slugCandidates(slugWords(slug)).catch(() => [])); if (near) { const r = go(near); if (r) return r; } }
+  return Astro.rewrite('/404');
+}
 const url = new URL(articleUrl(a), SITE.url).href;
 // 18/12/2026 (الناشر: "المشاركة على مواقع التواصل غالباً لا تفتح صورة الخبر"): صورة المشاركة من Sanity أوّلاً
 // (الصورة المرفوعة، أو الاحتياطية fb حين يعرض الموقع صورة المصدر)، لأنّ منصّات التواصل لا ترجع إلى الاحتياط.
@@ -49,12 +58,13 @@ const T = { news: News, analysis: Analysis, opinion: Opinion, investigation: Inv
     {(a.tags || []).map((t) => <meta property="article:tag" content={t}>)}
   </Fragment>
   <T a={a} />
-  {!a.archived && <a id="edit-btn" class="edit-btn" hidden href={`https://admin.axiomplusmedia.com/intent/edit/id=${a._id.replace(/^drafts\./, '')};type=article/`} target="_blank" rel="noopener">تعديل</a>}
+  {/* 22/12/2026: الرابط يُبنى للفريق المسجَّل فقط، كي لا يزحف غوغل إلى صفحات اللوحة (163 رابطاً ممنوعاً في Search Console) */}
+  {!a.archived && <a id="edit-btn" class="edit-btn" hidden data-edit={a._id.replace(/^drafts\./, '')} target="_blank" rel="noopener nofollow">تعديل</a>}
   <script is:inline>
     // يظهر زرّ التعديل لعضو فريق العمل المسجَّل في Sanity فقط (جلسة اللوحة نفسها)؛ الزائر أو الحساب الموقوف لا يراه.
     fetch('https://9rw3viyf.api.sanity.io/v2021-06-07/users/me', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((u) => { if (u && (u.roles || []).some((r) => r.name !== 'viewer')) document.getElementById('edit-btn').hidden = false; })
+      .then((u) => { const b = document.getElementById('edit-btn'); if (b && u && (u.roles || []).some((r) => r.name !== 'viewer')) { b.href = 'https://admin.axiomplusmedia.com/intent/edit/id=' + b.dataset.edit + ';type=article/'; b.hidden = false; } })
       .catch(() => {});
   </script>
   <style>

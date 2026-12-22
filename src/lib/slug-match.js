@@ -12,7 +12,7 @@ export function bestSlug(slug, candidates) {
     const b = new Set(slugWords(c.slug)); if (!b.size) continue;
     let n = 0; for (const w of a) if (b.has(w)) n++;
     const s = n / Math.max(a.size, b.size);
-    if (n >= 2 && s >= 0.5 && s > score) { best = c; score = s; }
+    if (n >= 2 && s >= 0.6 && s > score) { best = c; score = s; }
   }
   return best;
 }

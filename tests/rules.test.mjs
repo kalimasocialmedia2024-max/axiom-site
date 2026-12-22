@@ -507,6 +507,10 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
     assert.equal(bestSlug('berri-dahr-albaydar-referral-20261210', c), null); // كلمات مختلفة الإملاء: لا تخمين
     assert.equal(bestSlug('berri-dahr-baidar-referral-20261210', c)?.slug, 'berri-dahr-al-baidar-judicial-council');
   });
+  t('SLUG_ لا يحوّل إلى خبر آخر في الملفّ نفسه (برّي ليس الخوري)', () => {
+    assert.equal(bestSlug('berri-dahr-albaydar-referral-20261210', [{ slug: 'lb-khoury-dahr-albeidar-referral' }]), null);
+    assert.equal(bestSlug('houthi-riyadh-tower-attack', [{ slug: 'riyadh-tower-houthi-attack-13-injured' }])?.slug, 'riyadh-tower-houthi-attack-13-injured');
+  });
   t('SLUG_ لا يحوّل بكلمة واحدة مشتركة', () => {
     assert.equal(bestSlug('houthi-riyadh-tower-attack', [{ slug: 'houthi-marib-missiles' }]), null);
   });

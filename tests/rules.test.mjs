@@ -590,3 +590,14 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const mg = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
   t('LOGO_ مدير التحرير يعالج سبب "شعار على الصورة"', () => assert.ok(mg.includes('"شعار على الصورة"')));
 }
+// 22/12/2026 (الناشر وافق): توقيع الوكالة الصغير (AFP، Reuters) شعار ممنوع؛ الشعار في طرف الصورة يُزال بالقصّ، وما لا يُزال يعالجه مدير التحرير.
+{
+  const LF = await import('../scripts/logo-fix.mjs');
+  t('NOLOGO_ القصّ يبدأ بالأسفل ثمّ الأعلى ثمّ كليهما ويحفظ العرض', () => { const r = LF.cropRects(1200, 630); assert.deepEqual(r.map((x) => x.side), ['الأسفل', 'الأعلى', 'الأعلى والأسفل']); assert.ok(r.every((x) => x.rect[2] === 1200 && x.rect[3] > 400)); });
+  const gs = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+  t('NOLOGO_ البوّابة تجرّب القصّ قبل الحجز', () => assert.ok(gs.indexOf('await tryCrop(seen') > gs.indexOf('await logoCheck(seen)') && gs.includes('if (!cropped) { reasons.push(logoReason(v.what))')));
+  const wf = readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8');
+  t('NOLOGO_ كنّاس الشعارات يعمل بعد البوّابة', () => assert.ok(wf.includes('node scripts/logo-sweep.mjs')));
+  const mg = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  t('NOLOGO_ مدير التحرير يعالج ما لم يُزل بالقصّ', () => assert.ok(mg.includes('logo-sweep-state') && mg.includes('agency credit (AFP, Reuters...)')));
+}

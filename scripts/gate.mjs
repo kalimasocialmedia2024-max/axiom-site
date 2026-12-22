@@ -2,15 +2,11 @@
 // الخبر السليم يُنشر فوراً بتفويض مدير التحرير؛ وما فيه مشكلة أو يحتاج حكماً (عاجل، واجهة) يُحجز "held"
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
-import { gateReasons, confirmedBreaking, isDigestSlug, logoReason, assetUrl } from './gate-rules.mjs';
+import { gateReasons, confirmedBreaking, isDigestSlug, logoReason } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
+import { logoCheck, tryCrop } from './logo-fix.mjs';
 
 const IMG = /^(بلا صورة|صورة|شعار مسطّح)/;
-const STUDIO = 'https://axiom-studio.kalimasocialmedia2024.workers.dev/api/logo-check?u=';
-async function logoCheck(ref) {
-  const u = assetUrl(ref); if (!u) return null;
-  try { const r = await fetch(STUDIO + encodeURIComponent(u), { signal: AbortSignal.timeout(25000) }); return r.ok ? await r.json() : null; } catch { return null; }
-}
 
 const now = new Date().toISOString();
 // 19/12/2026: GitHub كفّ عن إطلاق جدول "كلّ 5 دقائق" ثلاث ساعات، فصارت البوّابة تعمل أيضاً من مهمّة تيليغرام (كلّ ربع ساعة).
@@ -55,13 +51,20 @@ for (const a of d.review || []) {
   }
   // 22/12/2026 (الناشر: "الشعارات واللوغوات تعود"): الصورة التي سيراها القارئ تُفحص بنموذج رؤية قبل النشر:
   // شعار قناة أو وكالة أو علامة مائية أو شريط أخبار أو بطاقة مصمّمة = حجز لمدير التحرير. فشل الفحص لا يوقف النشر.
+  // والشعار في طرف الصورة يُزال بالقصّ أوّلاً، فلا يُحجز الخبر إلّا إن تعذّر.
   const seen = fixed?.ref || a.ref;
+  let cropped = null;
   if (a.kind === 'news' && seen && !isDigestSlug(a.slug) && !curated.has(seen)) {
     const v = await logoCheck(seen);
-    if (v?.overlay) { reasons.push(logoReason(v.what)); if (fixed && !a.ref) fixed = null; }
+    if (v?.overlay) {
+      cropped = await tryCrop(seen, { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN });
+      if (!cropped) { reasons.push(logoReason(v.what)); if (fixed && !a.ref) fixed = null; }
+      else if (fixed) { fixed.mainImage = { ...fixed.mainImage, asset: { _type: 'reference', _ref: cropped.ref } }; fixed.note = (fixed.note ? fixed.note + '، ' : '') + `أُزيل شعار مطبوع بقصّ ${cropped.side}`; }
+    }
   }
   const ok = reasons.length === 0;
   if (fixed) muts.push({ patch: { id: a._id, set: { mainImage: fixed.mainImage } } });
+  else if (cropped) { muts.push({ patch: { id: a._id, set: { 'mainImage.asset': { _type: 'reference', _ref: cropped.ref } } } }); fixed = { note: `أُزيل شعار مطبوع بقصّ ${cropped.side}` }; }
   muts.push({ patch: { id: a._id, set: ok ? { workflow: 'published', publishedAt: now } : { workflow: 'held', gate: { _type: 'object', at: now, reasons } } } });
   muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });
   muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: ok ? 'gate-approved' : 'gate-held', by: 'هيئة التحرير', at: now, ...(ok ? (fixed ? { note: fixed.note } : {}) : { note: reasons.join('، ') }) }] } } });

@@ -6,6 +6,7 @@ import { imageFixer } from './image-fix.mjs';
 import { words, GENERIC } from './image-hunt-rules.mjs';
 
 const STUDIO = 'https://axiom-studio.kalimasocialmedia2024.workers.dev/api/logo-check?u=';
+const PICK = 'https://axiom-studio.kalimasocialmedia2024.workers.dev/api/pick-image';
 
 export async function logoCheck(ref) {
   const u = assetUrl(ref); if (!u) return null;
@@ -55,9 +56,15 @@ export async function replaceImage(a, { query, env, badHosts = [], noHotlink = [
   if (!mine.length) return null;
   const since = new Date(Date.now() - 120 * 864e5).toISOString();
   const pool = (await query(`*[_type=="article" && !(_id in path("drafts.**")) && workflow=="published" && _id != $id && defined(mainImage.asset) && coalesce(publishedAt,_createdAt) > $since] | order(publishedAt desc)[0...600]{title, section, "ref": mainImage.asset._ref, "w": mainImage.asset->metadata.dimensions.width}`, { id: a._id, since })) || [];
-  const scored = pool.filter((p) => !bad.has(p.ref) && (p.w || 0) >= 500).map((p) => { const B = new Set(words(p.title)); const sh = mine.filter((w) => B.has(w)); return { ...p, n: sh.length, long: sh.some((w) => w.length >= 5) }; })
-    .filter((p) => p.n >= 2 || (p.n === 1 && p.long && p.section === a.section)).sort((x, y) => y.n - x.n);
-  for (const p of scored.slice(0, 4)) {
+  // مرشّحون بالكلمات المشتركة، ثمّ يختار نموذج لغوي ما يناسب فعلاً (الشخص نفسه أو المكان نفسه أو الحدث نفسه)، أو لا شيء.
+  // 22/12/2026: المطابقة بالكلمات وحدها وضعت صورة مورينيو على خبر شركة سعودية بسبب كلمة "ريال".
+  const cands = pool.filter((p) => !bad.has(p.ref) && (p.w || 0) >= 500).map((p) => { const B = new Set(words(p.title)); return { ...p, n: mine.filter((w) => B.has(w)).length }; })
+    .filter((p) => p.n >= 1).sort((x, y) => y.n - x.n || (x.section === a.section ? -1 : 1)).slice(0, 12);
+  if (!cands.length) return null;
+  let pick = -1;
+  try { const r = await fetch(PICK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: a.title, candidates: cands.map((c) => c.title) }), signal: AbortSignal.timeout(30000) }); pick = r.ok ? (await r.json()).pick : -1; } catch { pick = -1; }
+  const p = cands[pick];
+  if (p) {
     const v = await logoCheck(p.ref);
     if (v && !v.overlay) return { mainImage: { _type: 'image', asset: { _type: 'reference', _ref: p.ref }, credit: 'صورة أرشيفية' }, ref: p.ref, w: p.w, credit: 'صورة أرشيفية', note: `صورة أرشيفية لموضوع الخبر: ${p.title.slice(0, 60)}` };
   }

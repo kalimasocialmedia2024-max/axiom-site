@@ -615,3 +615,8 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const tg = readFileSync(new URL('../.github/workflows/telegram.yml', import.meta.url), 'utf8');
   t('SOCIAL_ كاشف الشعارات يعمل في مهمّة المنصّات قبل النشر', () => assert.ok(tg.indexOf('node scripts/logo-sweep.mjs') > 0 && tg.indexOf('node scripts/logo-sweep.mjs') < tg.indexOf('node scripts/meta.mjs') || !tg.includes('node scripts/meta.mjs')));
 }
+// 22/12/2026: المطابقة بالكلمات وحدها وضعت صورة مورينيو على خبر شركة سعودية (كلمة "ريال"): الصورة الأرشيفية لا تُختار إلّا بحكم نموذج لغوي.
+{
+  const lf = readFileSync(new URL('../scripts/logo-fix.mjs', import.meta.url), 'utf8');
+  t('PICK_ الصورة الأرشيفية البديلة يختارها النموذج، ولا شيء إن تعذّر', () => assert.ok(lf.includes('/api/pick-image') && lf.includes('const p = cands[pick];') && !lf.includes('p.n >= 2 || (p.n === 1')));
+}

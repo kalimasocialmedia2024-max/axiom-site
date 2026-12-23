@@ -118,7 +118,7 @@ export async function articleD1(db, kind, slugs) {
   if (!list.length) return null;
   const kindCond = kind === 'news' ? `(kind='news' OR kind IS NULL)` : `kind=?`;
   const args = kind === 'news' ? list : [kind, ...list];
-  const row = await db.prepare(`SELECT data FROM docs WHERE type='article' AND is_draft=0 AND (workflow='published' OR workflow IS NULL) AND ${kindCond} AND slug IN (${list.map(() => '?').join(',')}) LIMIT 1`).bind(...args).first();
+  const row = await db.prepare(`SELECT data FROM docs WHERE type='article' AND is_draft=0 AND (workflow='published' OR workflow IS NULL) AND ${kindCond} AND slug IN (${list.map(() => '?').join(',')}) ORDER BY julianday(published_at) DESC LIMIT 1`).bind(...args).first(); // رابطان متطابقان: الأحدث
   if (!row) return null;
   const a = JSON.parse(row.data);
   const W = await writers(db);

@@ -664,3 +664,14 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('MIRROR_ المزامنة تقرأ من CDN العامّة ولا تكتب في Sanity', () => assert.ok(m.includes('apicdn.sanity.io') && !/mutate|SANITY_WRITE_TOKEN|Authorization/.test(m) && m.includes('env?.NEWSROOM')));
   t('MIRROR_ حماية الحذف: لا حذف إن بدت القراءة ناقصة', () => assert.ok(m.includes('gone.length < have.length / 4')));
 }
+// 23/12/2026 (الناشر: "غرفة تحرير بقدر عالٍ من الاحترافية"): حسابات وصلاحيات غرفة التحرير.
+{
+  const A = await import('../src/lib/nr/auth.js');
+  const h = await A.hashPassword('Axiom2026news');
+  t('NR_ كلمة المرور تُحفظ مجزّأة وتُتحقّق', async () => { assert.ok(h.hash.length === 64 && !h.hash.includes('Axiom')); assert.ok(await A.verifyPassword({ pass_hash: h.hash, pass_salt: h.salt }, 'Axiom2026news')); assert.ok(!(await A.verifyPassword({ pass_hash: h.hash, pass_salt: h.salt }, 'wrong-pass-1'))); });
+  t('NR_ شرط كلمة المرور: 10 أحرف وأرقام وحروف', () => assert.ok(A.passwordOk('abcdefgh12') && !A.passwordOk('short1') && !A.passwordOk('abcdefghijk') && !A.passwordOk('1234567890')));
+  t('NR_ الصلاحيات: الكاتب لا ينشر، ورئيس التحرير يدير الفريق، والموقوف لا شيء', () => assert.ok(!A.can({ role: 'writer', active: 1 }, 'publish') && A.can({ role: 'chief', active: 1 }, 'team') && !A.can({ role: 'owner', active: 0 }, 'publish') && !A.can({ role: 'chief', active: 1 }, 'team_owner')));
+  t('NR_ الكوكي خاصّة بالغرفة وآمنة', () => { const c = A.sessionCookie('a'.repeat(64)); assert.ok(/HttpOnly/.test(c) && /Secure/.test(c) && /Path=\/newsroom/.test(c)); });
+  const mw = readFileSync(new URL('../src/middleware.js', import.meta.url), 'utf8');
+  t('NR_ صفحات الغرفة لا تُحفظ في الحافّة', () => assert.ok(mw.includes("startsWith('/newsroom')") && mw.includes('private, no-store')));
+}

@@ -1,0 +1,90 @@
+---
+import Shell from '../../../components/nr/Shell.astro';
+import { guard } from '../../../lib/nr/guard.js';
+import { can, log, sameOrigin } from '../../../lib/nr/auth.js';
+import { getDoc, revisions, bodyBlocks, imgUrl, STATES, deskLabel, sectionLabel, kindLabel, time, ago } from '../../../lib/nr/data.js';
+import { KINDS } from '../../../lib/config.js';
+const g = await guard(Astro);
+if (g.redirect) return g.redirect;
+const { db, user } = g;
+const id = decodeURIComponent(Astro.params.id || '');
+let flash = '';
+if (db && Astro.request.method === 'POST' && sameOrigin(Astro.request) && can(user, 'comment')) {
+  const f = await Astro.request.formData();
+  const body = String(f.get('comment') || '').trim().slice(0, 2000);
+  const resolve = f.get('resolve');
+  if (resolve) { await db.prepare('UPDATE comments SET resolved=1 WHERE id=? AND doc_id=?').bind(Number(resolve), id).run(); flash = 'عُلّمت الملاحظة منتهية.'; }
+  else if (body) { await db.prepare('INSERT INTO comments(doc_id,user_id,body,created_at) VALUES(?,?,?,?)').bind(id, user.id, body, new Date().toISOString()).run(); await log(db, user.id, 'comment', id); flash = 'أُضيفت الملاحظة.'; }
+}
+const a = db ? await getDoc(db, id) : null;
+if (!a) return new Response('غير موجود', { status: 404 });
+const [revs, comments] = await Promise.all([
+  revisions(db, id),
+  db.prepare(`SELECT c.*, u.name FROM comments c LEFT JOIN users u ON u.id=c.user_id WHERE c.doc_id=? ORDER BY c.created_at`).bind(id).all().then((r) => r.results || []),
+]);
+const blocks = bodyBlocks(a.body);
+const wf = a.workflow || 'published';
+const path = a.kind === 'news' ? 'news' : (KINDS[a.kind]?.path || a.kind);
+const siteUrl = a.slug?.current ? `/${path}/${a.slug.current}/` : '';
+const reasons = a.gate?.reasons || [];
+---
+<Shell title={a.title || 'مادّة'} user={user} active={wf}>
+  <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px">
+    <div style="flex:1;min-width:280px">
+      <div class="meta" style="margin-bottom:6px"><span class={`pill ${STATES[wf]?.tone || 'grey'}`}>{STATES[wf]?.label || wf}</span><span>{kindLabel(a.kind)}</span><span>{sectionLabel(a.section)}</span><span>{deskLabel(a.publishedBy)}</span></div>
+      <h1 style="font-size:22px;line-height:1.6">{a.title}</h1>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {siteUrl && wf === 'published' && <a class="btn" href={siteUrl} target="_blank" rel="noopener">على الموقع ↗</a>}
+      <a class="btn" href={`https://admin.axiomplusmedia.com/structure/intent/edit/id=${encodeURIComponent(a._id)}`} target="_blank" rel="noopener">تحرير ↗</a>
+    </div>
+  </div>
+  {flash && <div class="ok">{flash}</div>}
+  {wf === 'held' && reasons.length > 0 && <div class="err"><b>أسباب الحجز:</b> {reasons.join('، ')}</div>}
+  <div class="grid2">
+    <article class="card" style="font-family:'Noto Naskh Arabic','IBM Plex Sans Arabic',serif;font-size:17px;line-height:2">
+      {a.mainImage?.asset?._ref && <img src={imgUrl(a.mainImage.asset._ref, 900)} alt="" style="width:100%;border-radius:10px;margin-bottom:6px" />}
+      {a.mainImage?.credit && <div class="meta" style="margin-bottom:12px">{a.mainImage.credit}</div>}
+      {a.excerpt && <p style="font-weight:600;color:#333">{a.excerpt}</p>}
+      {blocks.map((b) => b.t === 'img' ? <img src={imgUrl(b.ref, 900)} alt="" style="width:100%;border-radius:8px" />
+        : b.t === 'li' ? <p style="margin:6px 0;padding-right:16px;border-right:3px solid #eee">• {b.text}</p>
+        : b.t === 'quote' ? <blockquote style="border-right:3px solid #cc0000;margin:12px 0;padding:4px 14px;color:#444">{b.text}</blockquote>
+        : /^h/.test(b.t) ? <h3 style="font-family:var(--f-head);font-size:18px">{b.text}</h3>
+        : b.t === 'p' ? <p>{b.text}</p> : null)}
+    </article>
+    <aside style="display:flex;flex-direction:column;gap:18px">
+      <section class="card">
+        <h2>البيانات</h2>
+        <table class="tbl">
+          <tr><th>النشر</th><td>{time(a.publishedAt)}</td></tr>
+          <tr><th>آخر تعديل</th><td>{time(a._updatedAt)}</td></tr>
+          <tr><th>المصدر</th><td>{a.source || '—'}{a.sourceUrl && <> · <a href={a.sourceUrl} target="_blank" rel="noopener" style="color:#cc0000">الأصل ↗</a></>}</td></tr>
+          <tr><th>الوسوم</th><td>{(a.tags || []).join('، ') || '—'}</td></tr>
+          <tr><th>عاجل / واجهة</th><td>{a.breaking ? 'عاجل' : '—'} / {a.featured ? 'واجهة' : '—'}</td></tr>
+        </table>
+      </section>
+      <section class="card">
+        <h2>ملاحظات الفريق</h2>
+        {comments.length === 0 && <p class="meta">لا ملاحظات بعد.</p>}
+        {comments.map((c) => (
+          <div style={`border-top:1px solid var(--nr-line);padding:10px 0;${c.resolved ? 'opacity:.5' : ''}`}>
+            <div class="meta"><b style="color:#16161a">{c.name || '—'}</b><span>{ago(c.created_at)}</span>{c.resolved ? <span class="pill green">منتهية</span> : null}</div>
+            <div style="white-space:pre-wrap">{c.body}</div>
+            {!c.resolved && can(user, 'comment') && <form method="post"><input type="hidden" name="resolve" value={c.id} /><button class="btn" style="padding:3px 10px;font-size:12px;margin-top:4px">تمّت</button></form>}
+          </div>
+        ))}
+        {can(user, 'comment') && (
+          <form method="post" style="margin-top:10px">
+            <div class="field"><textarea name="comment" rows="3" placeholder="ملاحظة للفريق على هذه المادّة…" required></textarea></div>
+            <button class="btn primary" type="submit">إضافة ملاحظة</button>
+          </form>
+        )}
+      </section>
+      <section class="card">
+        <h2>سجلّ المادّة</h2>
+        {(a.history || []).slice().reverse().slice(0, 12).map((h) => <div class="meta" style="border-top:1px solid var(--nr-line);padding:6px 0"><span class={`pill ${STATES[h.status]?.tone || 'grey'}`}>{STATES[h.status]?.label || h.status}</span><span>{h.by}</span><span>{time(h.at)}</span></div>)}
+        {revs.length > 0 && <p class="meta" style="margin-top:8px">{revs.length} نسخة محفوظة في القاعدة.</p>}
+      </section>
+    </aside>
+  </div>
+</Shell>

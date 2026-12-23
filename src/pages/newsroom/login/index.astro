@@ -1,0 +1,39 @@
+---
+import Shell from '../../../components/nr/Shell.astro';
+import { verifyPassword, createSession, sessionCookie, currentUser, tooManyAttempts, log, sameOrigin } from '../../../lib/nr/auth.js';
+const db = Astro.locals?.runtime?.env?.NEWSROOM;
+const url = new URL(Astro.request.url);
+const nextRaw = url.searchParams.get('next') || '/newsroom/';
+const next = nextRaw.startsWith('/newsroom') ? nextRaw : '/newsroom/';
+let error = '';
+if (db && Astro.request.method === 'GET' && await currentUser(db, Astro.request)) return Astro.redirect(next);
+if (db && Astro.request.method === 'POST') {
+  if (!sameOrigin(Astro.request)) return new Response('forbidden', { status: 403 });
+  const f = await Astro.request.formData();
+  const email = String(f.get('email') || '').trim().toLowerCase();
+  const pw = String(f.get('password') || '');
+  if (await tooManyAttempts(db, email)) error = 'محاولات كثيرة. أعد المحاولة بعد ربع ساعة.';
+  else {
+    const user = await db.prepare('SELECT * FROM users WHERE email=? AND active=1').bind(email).first();
+    if (user && await verifyPassword(user, pw)) {
+      const token = await createSession(db, user.id, Astro.request.headers.get('user-agent') || '');
+      await log(db, user.id, 'login');
+      return new Response(null, { status: 303, headers: { Location: next, 'Set-Cookie': sessionCookie(token) } });
+    }
+    await log(db, user?.id || null, 'login_failed', null, email);
+    error = 'البريد أو كلمة المرور غير صحيحة.';
+  }
+}
+---
+<Shell title="الدخول" bare>
+  <form class="auth" method="post">
+    <div class="auth-logo"><img src="/brand/logo.png" alt="AXIOM+" /></div>
+    <h1>غرفة التحرير</h1>
+    {!db && <div class="err">غرفة التحرير غير متاحة الآن.</div>}
+    {error && <div class="err">{error}</div>}
+    <div class="field"><label for="e">البريد الإلكتروني</label><input id="e" name="email" type="email" required autocomplete="username" dir="ltr" /></div>
+    <div class="field"><label for="p">كلمة المرور</label><input id="p" name="password" type="password" required autocomplete="current-password" dir="ltr" /></div>
+    <button class="btn primary" type="submit">دخول</button>
+    <p class="meta" style="margin-top:14px;justify-content:center">نسيت كلمة المرور؟ اطلب رابطاً جديداً من المالك أو رئيس التحرير.</p>
+  </form>
+</Shell>

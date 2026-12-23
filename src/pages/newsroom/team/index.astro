@@ -1,0 +1,104 @@
+---
+import Shell from '../../../components/nr/Shell.astro';
+import { guard } from '../../../lib/nr/guard.js';
+import { ROLES, can, createInvite, log, randomToken, sameOrigin } from '../../../lib/nr/auth.js';
+import { ago } from '../../../lib/nr/data.js';
+const g = await guard(Astro);
+if (g.redirect) return g.redirect;
+const { db, user } = g;
+if (!can(user, 'team')) return Astro.redirect('/newsroom/');
+const isOwner = user.role === 'owner';
+const assignable = Object.entries(ROLES).filter(([k]) => isOwner || ROLES[k].rank < ROLES.chief.rank);
+const origin = new URL(Astro.request.url).origin;
+let flash = '', error = '', link = '', linkFor = '';
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData();
+  const act = String(f.get('act') || '');
+  const target = f.get('id') ? await db.prepare('SELECT * FROM users WHERE id=?').bind(String(f.get('id'))).first() : null;
+  const mayTouch = (t) => t && t.id !== user.id && (isOwner || ROLES[t.role].rank < ROLES.chief.rank);
+  if (act === 'add') {
+    const name = String(f.get('name') || '').trim().slice(0, 80);
+    const email = String(f.get('email') || '').trim().toLowerCase();
+    const role = String(f.get('role') || 'editor');
+    if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) error = 'الاسم والبريد مطلوبان.';
+    else if (!assignable.some(([k]) => k === role)) error = 'لا يحقّ لك منح هذا الدور.';
+    else if (await db.prepare('SELECT 1 FROM users WHERE email=?').bind(email).first()) error = 'هذا البريد مسجّل من قبل.';
+    else {
+      const id = 'u_' + randomToken(8);
+      await db.prepare('INSERT INTO users(id,email,name,role,active,created_at,created_by) VALUES(?,?,?,?,1,?,?)').bind(id, email, name, role, new Date().toISOString(), user.id).run();
+      link = `${origin}/newsroom/invite/${await createInvite(db, id, 'invite')}/`; linkFor = name;
+      await log(db, user.id, 'user_added', null, `${name} · ${ROLES[role].label}`);
+    }
+  } else if (act === 'role' && mayTouch(target)) {
+    const role = String(f.get('role') || '');
+    if (assignable.some(([k]) => k === role)) { await db.prepare('UPDATE users SET role=? WHERE id=?').bind(role, target.id).run(); await log(db, user.id, 'role_changed', null, `${target.name} ← ${ROLES[role].label}`); flash = `صار ${target.name}: ${ROLES[role].label}.`; }
+  } else if (act === 'toggle' && mayTouch(target)) {
+    const on = target.active ? 0 : 1;
+    await db.batch([db.prepare('UPDATE users SET active=? WHERE id=?').bind(on, target.id), ...(on ? [] : [db.prepare('DELETE FROM sessions WHERE user_id=?').bind(target.id)])]);
+    await log(db, user.id, on ? 'user_enabled' : 'user_disabled', null, target.name); flash = on ? `أُعيد تفعيل ${target.name}.` : `أُوقف حساب ${target.name} وأُخرج من كلّ الجلسات.`;
+  } else if (act === 'reset' && (mayTouch(target) || target?.id === user.id)) {
+    link = `${origin}/newsroom/invite/${await createInvite(db, target.id, 'reset')}/`; linkFor = target.name;
+    await log(db, user.id, 'reset_link', null, target.name);
+  } else if (act) error = 'لا يحقّ لك هذا الإجراء.';
+}
+const users = (await db.prepare('SELECT * FROM users ORDER BY active DESC, created_at').all()).results || [];
+---
+<Shell title="الفريق والصلاحيات" user={user} active="team">
+  <h1>الفريق والصلاحيات</h1>
+  <p class="lead">أضف أعضاء الفريق وحدّد دور كلّ منهم. كلّ عضو يضع كلمة مروره بنفسه من رابط التفعيل.</p>
+  {flash && <div class="ok">{flash}</div>}
+  {error && <div class="err">{error}</div>}
+  {link && (
+    <div class="note">
+      <b>رابط التفعيل لـ{linkFor}</b> (صالح 7 أيّام، ولمرّة واحدة). أرسله إليه عبر واتساب أو البريد:
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="lnk" value={link} readonly dir="ltr" style="flex:1;font:inherit;padding:8px;border:1px solid #e3d3a0;border-radius:8px" /><button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('lnk').value);this.textContent='نُسخ ✓'">نسخ</button></div>
+    </div>
+  )}
+  <div class="grid2">
+    <section class="card">
+      <h2>أعضاء الفريق ({users.filter((u) => u.active).length})</h2>
+      <table class="tbl">
+        <thead><tr><th>الاسم</th><th>الدور</th><th>آخر دخول</th><th></th></tr></thead>
+        <tbody>
+          {users.map((u) => (
+            <tr style={u.active ? '' : 'opacity:.5'}>
+              <td><b>{u.name}</b><div class="meta" dir="ltr" style="justify-content:flex-end">{u.email}</div>{!u.pass_hash && <span class="pill amber">لم يفعّل حسابه</span>}</td>
+              <td>
+                {(u.id !== user.id && (isOwner || ROLES[u.role].rank < ROLES.chief.rank)) ? (
+                  <form method="post" style="display:flex;gap:6px"><input type="hidden" name="act" value="role" /><input type="hidden" name="id" value={u.id} />
+                    <select name="role" onchange="this.form.submit()" style="font:inherit;border:1px solid var(--nr-line);border-radius:8px;padding:4px 8px">{assignable.map(([k, r]) => <option value={k} selected={u.role === k}>{r.label}</option>)}</select></form>
+                ) : <span class="pill grey">{ROLES[u.role]?.label}</span>}
+              </td>
+              <td class="meta">{u.last_login ? ago(u.last_login) : '—'}</td>
+              <td style="white-space:nowrap">
+                {(u.id === user.id || isOwner || ROLES[u.role].rank < ROLES.chief.rank) && <form method="post" style="display:inline"><input type="hidden" name="act" value="reset" /><input type="hidden" name="id" value={u.id} /><button class="btn" style="padding:4px 10px;font-size:13px">{u.pass_hash ? 'رابط كلمة مرور' : 'رابط تفعيل'}</button></form>}
+                {u.id !== user.id && (isOwner || ROLES[u.role].rank < ROLES.chief.rank) && <form method="post" style="display:inline"><input type="hidden" name="act" value="toggle" /><input type="hidden" name="id" value={u.id} /><button class="btn" style="padding:4px 10px;font-size:13px">{u.active ? 'إيقاف' : 'تفعيل'}</button></form>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+    <aside style="display:flex;flex-direction:column;gap:18px">
+      <form class="card" method="post">
+        <h2>إضافة عضو</h2>
+        <input type="hidden" name="act" value="add" />
+        <div class="field"><label>الاسم</label><input name="name" required maxlength="80" /></div>
+        <div class="field"><label>البريد الإلكتروني</label><input name="email" type="email" required dir="ltr" /></div>
+        <div class="field"><label>الدور</label><select name="role">{assignable.filter(([k]) => k !== 'owner').map(([k, r]) => <option value={k} selected={k === 'editor'}>{r.label}</option>)}</select></div>
+        <button class="btn primary" type="submit">إضافة وإنشاء رابط التفعيل</button>
+      </form>
+      <section class="card">
+        <h2>ما يحقّ لكلّ دور</h2>
+        <table class="tbl">
+          <tr><th>المالك</th><td>كلّ شيء، ومنه إدارة رؤساء التحرير.</td></tr>
+          <tr><th>رئيس التحرير</th><td>النشر والحجز وإدارة الفريق (عدا المالك ورؤساء التحرير).</td></tr>
+          <tr><th>محرّر</th><td>تحرير كلّ الموادّ والحجز وإرسالها للنشر.</td></tr>
+          <tr><th>مدقّق لغوي</th><td>تحرير النصوص والملاحظات، بلا نشر.</td></tr>
+          <tr><th>كاتب</th><td>كتابة موادّه وإرسالها للمراجعة.</td></tr>
+          <tr><th>مشاهد</th><td>الاطّلاع فقط.</td></tr>
+        </table>
+      </section>
+    </aside>
+  </div>
+</Shell>

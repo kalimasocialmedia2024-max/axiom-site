@@ -1,0 +1,23 @@
+---
+import Shell from '../../../components/nr/Shell.astro';
+import { guard } from '../../../lib/nr/guard.js';
+import { time } from '../../../lib/nr/data.js';
+const g = await guard(Astro);
+if (g.redirect) return g.redirect;
+const { db, user } = g;
+const L = { login: 'دخل', login_failed: 'محاولة دخول فاشلة', comment: 'أضاف ملاحظة', user_added: 'أضاف عضواً', role_changed: 'غيّر دوراً', user_disabled: 'أوقف حساباً', user_enabled: 'فعّل حساباً', reset_link: 'أنشأ رابط كلمة مرور', account_activated: 'فعّل حسابه', password_reset: 'غيّر كلمة مروره' };
+const rows = (await db.prepare(`SELECT a.*, u.name, json_extract(d.data,'$.title') AS title FROM activity a LEFT JOIN users u ON u.id=a.user_id LEFT JOIN docs d ON d.id=a.doc_id ORDER BY a.at DESC LIMIT 200`).all()).results || [];
+---
+<Shell title="سجلّ النشاط" user={user} active="activity">
+  <h1>سجلّ النشاط</h1>
+  <p class="lead">كلّ ما يجري في غرفة التحرير، بالاسم والوقت.</p>
+  <section class="card">
+    <table class="tbl">
+      <thead><tr><th>الوقت</th><th>العضو</th><th>الإجراء</th><th>التفاصيل</th></tr></thead>
+      <tbody>
+        {rows.length === 0 && <tr><td colspan="4" class="empty">لا نشاط بعد.</td></tr>}
+        {rows.map((r) => <tr><td class="meta">{time(r.at)}</td><td>{r.name || '—'}</td><td>{L[r.action] || r.action}</td><td>{r.title ? <a href={`/newsroom/doc/${encodeURIComponent(r.doc_id)}/`} style="color:#cc0000">{r.title}</a> : (r.action === 'login_failed' ? '' : r.detail || '')}</td></tr>)}
+      </tbody>
+    </table>
+  </section>
+</Shell>

@@ -1,0 +1,77 @@
+---
+import Shell from '../../components/nr/Shell.astro';
+import { guard } from '../../lib/nr/guard.js';
+import { counts, list, deskActivity, syncInfo, imgUrl, deskLabel, sectionLabel, ago } from '../../lib/nr/data.js';
+const g = await guard(Astro);
+if (g.redirect) return g.redirect;
+const { db, user } = g;
+const [c, held, review, latest, desks, sync] = db ? await Promise.all([
+  counts(db), list(db, { state: 'held', limit: 8 }), list(db, { state: 'review', limit: 8 }), list(db, { state: 'published', limit: 10 }), deskActivity(db), syncInfo(db),
+]) : [{}, [], [], [], [], {}];
+const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Beirut' }));
+const greet = hour < 12 ? 'صباح الخير' : 'مساء الخير';
+const reasonsOf = (r) => { try { return (typeof r === 'string' ? JSON.parse(r) : r || []).join('، '); } catch { return String(r || ''); } };
+---
+<Shell title="لوحة اليوم" user={user} active="home">
+  <h1>{greet}، {user?.name?.split(' ')[0]}</h1>
+  <p class="lead">ما يجري في غرفة التحرير خلال آخر 24 ساعة.</p>
+  {g.down && <div class="err">قاعدة غرفة التحرير غير متاحة الآن.</div>}
+  <div class="grid4">
+    <a class="card stat green" href="/newsroom/list/?state=published"><b>{c.pub24 || 0}</b><span>منشور في 24 ساعة ({c.news24 || 0} خبراً، {c.views24 || 0} رأياً وتحليلاً)</span></a>
+    <a class="card stat amber" href="/newsroom/list/?state=review"><b>{c.review || 0}</b><span>بانتظار البوّابة</span></a>
+    <a class="card stat red" href="/newsroom/list/?state=held"><b>{c.held || 0}</b><span>محجوز يحتاج قراراً</span></a>
+    <div class="card stat"><b>{(c.pub_all || 0).toLocaleString('ar-LB')}</b><span>مجموع المنشور في الأرشيف</span></div>
+  </div>
+  <div class="grid2">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <section class="card">
+        <h2>المحجوز: يحتاج قراراً</h2>
+        <div class="rows">
+          {held.length === 0 && <div class="empty">لا شيء محجوز الآن.</div>}
+          {held.map((a) => (
+            <a class="row" href={`/newsroom/doc/${encodeURIComponent(a.id)}/`}>
+              <span class="thumb" style={a.img ? `background-image:url(${imgUrl(a.img, 160)})` : ''}></span>
+              <span><span class="t">{a.title}</span><span class="reason">{reasonsOf(a.reasons)}</span></span>
+              <span class="meta">{deskLabel(a.desk)}<br />{ago(a.updated_at)}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+      <section class="card">
+        <h2>آخر المنشور</h2>
+        <div class="rows">
+          {latest.map((a) => (
+            <a class="row" href={`/newsroom/doc/${encodeURIComponent(a.id)}/`}>
+              <span class="thumb" style={a.img ? `background-image:url(${imgUrl(a.img, 160)})` : ''}></span>
+              <span><span class="t">{a.title}</span><span class="meta"><span>{sectionLabel(a.section)}</span><span>{deskLabel(a.desk)}</span></span></span>
+              <span class="meta">{ago(a.published_at)}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <section class="card">
+        <h2>بانتظار البوّابة</h2>
+        <div class="rows">
+          {review.length === 0 && <div class="empty">لا شيء ينتظر.</div>}
+          {review.map((a) => (
+            <a class="row" style="grid-template-columns:1fr auto" href={`/newsroom/doc/${encodeURIComponent(a.id)}/`}>
+              <span class="t">{a.title}</span><span class="meta">{ago(a.updated_at)}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+      <section class="card">
+        <h2>المكاتب في 24 ساعة</h2>
+        <table class="tbl">
+          <thead><tr><th>المكتب</th><th>منشور</th><th>آخر نشر</th></tr></thead>
+          <tbody>
+            {desks.map((d) => <tr><td>{deskLabel(d.desk)}</td><td><b>{d.n}</b></td><td class="meta">{ago(d.last)}</td></tr>)}
+          </tbody>
+        </table>
+      </section>
+      <p class="meta">آخر تحديث للقاعدة: {ago(sync.lastRun)}</p>
+    </div>
+  </div>
+</Shell>

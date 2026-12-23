@@ -1,0 +1,149 @@
+---
+// غرفة تحرير AXIOM+: الإطار العامّ (شريط جانبي، شريط علوي، منطقة العمل).
+import { ROLES, can } from '../../lib/nr/auth.js';
+const { title = 'غرفة التحرير', user = null, active = '', bare = false } = Astro.props;
+const nav = [
+  { href: '/newsroom/', key: 'home', label: 'لوحة اليوم', icon: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10' },
+  { href: '/newsroom/list/?state=review', key: 'review', label: 'بانتظار البوّابة', icon: 'M12 8v4l3 2M12 3a9 9 0 100 18 9 9 0 000-18z' },
+  { href: '/newsroom/list/?state=held', key: 'held', label: 'المحجوز', icon: 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z' },
+  { href: '/newsroom/list/?state=published', key: 'published', label: 'المنشور', icon: 'M5 13l4 4L19 7' },
+  { href: '/newsroom/list/?state=published&kind=views', key: 'views', label: 'الرأي والتحليل', icon: 'M4 6h16M4 12h10M4 18h7' },
+  { href: '/newsroom/activity/', key: 'activity', label: 'سجلّ النشاط', icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4' },
+];
+const admin = [{ href: '/newsroom/team/', key: 'team', label: 'الفريق والصلاحيات', icon: 'M17 20h5v-2a3 3 0 00-5.4-1.8M9 20H2v-2a3 3 0 015.4-1.8M15 7a3 3 0 11-6 0 3 3 0 016 0z' }];
+---
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{title} | غرفة تحرير AXIOM+</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class={bare ? 'nr bare' : 'nr'}>
+  {bare ? <slot /> : (
+    <div class="nr-app">
+      <aside class="nr-side" id="nrSide">
+        <a class="nr-brand" href="/newsroom/"><img src="/brand/logo.png" alt="AXIOM+" /><span>غرفة التحرير</span></a>
+        <nav>
+          {nav.map((n) => (
+            <a href={n.href} class={active === n.key ? 'on' : ''}><svg viewBox="0 0 24 24"><path d={n.icon} /></svg>{n.label}</a>
+          ))}
+          {can(user, 'team') && <div class="nr-sep">الإدارة</div>}
+          {can(user, 'team') && admin.map((n) => (
+            <a href={n.href} class={active === n.key ? 'on' : ''}><svg viewBox="0 0 24 24"><path d={n.icon} /></svg>{n.label}</a>
+          ))}
+        </nav>
+        <div class="nr-side-foot"><a href="/" target="_blank" rel="noopener">الموقع ↗</a></div>
+      </aside>
+      <div class="nr-main">
+        <header class="nr-top">
+          <button class="nr-burger" type="button" aria-label="القائمة" onclick="document.getElementById('nrSide').classList.toggle('open')">☰</button>
+          <form class="nr-search" action="/newsroom/list/" method="get">
+            <input type="hidden" name="state" value="all" />
+            <input name="q" type="search" placeholder="ابحث في العناوين والملخّصات…" autocomplete="off" />
+          </form>
+          {user && (
+            <div class="nr-user">
+              <span class="nr-avatar">{(user.name || '?').trim().slice(0, 1)}</span>
+              <span class="nr-uname">{user.name}<small>{ROLES[user.role]?.label}</small></span>
+              <a class="nr-out" href="/newsroom/logout/">خروج</a>
+            </div>
+          )}
+        </header>
+        <main class="nr-body"><slot /></main>
+      </div>
+    </div>
+  )}
+  <style is:global>
+    :root { --nr-ink: #16161a; --nr-sub: #6b6b76; --nr-line: #e7e7ec; --nr-bg: #f6f6f8; --nr-card: #fff; --nr-red: #cc0000; --nr-side: #111114;
+      --nr-green: #1a7f4b; --nr-amber: #b26a00; --nr-grey: #6b6b76; --f-ui: 'IBM Plex Sans Arabic', system-ui, sans-serif; --f-head: 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', sans-serif; }
+    * { box-sizing: border-box; }
+    body.nr { margin: 0; background: var(--nr-bg); color: var(--nr-ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.7; }
+    .nr a { color: inherit; text-decoration: none; }
+    .nr-app { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+    .nr-side { background: var(--nr-side); color: #d9d9df; padding: 18px 14px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; }
+    .nr-brand { display: flex; flex-direction: column; gap: 6px; padding: 4px 8px 14px; border-bottom: 1px solid #26262c; }
+    .nr-brand img { height: 34px; width: auto; align-self: flex-start; object-fit: contain; object-position: right; }
+    .nr-brand span { font-family: var(--f-head); font-weight: 700; font-size: 13px; color: #9a9aa5; }
+    .nr-side nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+    .nr-side nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; font-weight: 500; font-size: 14.5px; }
+    .nr-side nav a:hover { background: #1c1c21; color: #fff; }
+    .nr-side nav a.on { background: var(--nr-red); color: #fff; }
+    .nr-side svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .nr-sep { font-size: 12px; color: #77777f; padding: 14px 10px 4px; font-weight: 600; }
+    .nr-side-foot { font-size: 13px; color: #8a8a94; padding: 0 10px; }
+    .nr-main { min-width: 0; display: flex; flex-direction: column; }
+    .nr-top { display: flex; align-items: center; gap: 16px; padding: 12px 28px; background: var(--nr-card); border-bottom: 1px solid var(--nr-line); position: sticky; top: 0; z-index: 5; }
+    .nr-burger { display: none; border: 0; background: none; font-size: 22px; cursor: pointer; }
+    .nr-search { flex: 1; max-width: 560px; }
+    .nr-search input { width: 100%; border: 1px solid var(--nr-line); background: var(--nr-bg); border-radius: 10px; padding: 9px 14px; font: inherit; }
+    .nr-search input:focus { outline: 2px solid #f1c4c4; border-color: var(--nr-red); background: #fff; }
+    .nr-user { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; }
+    .nr-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--nr-red); color: #fff; display: grid; place-items: center; font-weight: 700; }
+    .nr-uname { display: flex; flex-direction: column; line-height: 1.3; font-weight: 600; font-size: 14px; }
+    .nr-uname small { color: var(--nr-sub); font-weight: 500; font-size: 12px; }
+    .nr-out { font-size: 13px; color: var(--nr-sub); border: 1px solid var(--nr-line); padding: 5px 12px; border-radius: 8px; }
+    .nr-out:hover { color: var(--nr-red); border-color: var(--nr-red); }
+    .nr-body { padding: 26px 28px 60px; max-width: 1400px; width: 100%; }
+    .nr h1 { font-family: var(--f-head); font-size: 24px; margin: 0 0 4px; }
+    .nr .lead { color: var(--nr-sub); margin: 0 0 22px; }
+    .card { background: var(--nr-card); border: 1px solid var(--nr-line); border-radius: 14px; padding: 18px 20px; }
+    .card h2 { font-family: var(--f-head); font-size: 16px; margin: 0 0 12px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .grid2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; }
+    .stat { display: flex; flex-direction: column; gap: 2px; }
+    .stat b { font-size: 30px; font-family: var(--f-head); line-height: 1.3; }
+    .stat span { color: var(--nr-sub); font-size: 13.5px; }
+    .stat.red b { color: var(--nr-red); } .stat.amber b { color: var(--nr-amber); } .stat.green b { color: var(--nr-green); }
+    .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; white-space: nowrap; }
+    .pill.green { background: #e6f4ec; color: var(--nr-green); } .pill.amber { background: #fdf1de; color: var(--nr-amber); }
+    .pill.red { background: #fde7e7; color: var(--nr-red); } .pill.grey { background: #eeeef2; color: var(--nr-grey); }
+    .rows { display: flex; flex-direction: column; }
+    .row { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 11px 4px; border-top: 1px solid var(--nr-line); }
+    .row:first-child { border-top: 0; }
+    .row:hover { background: #fafafb; }
+    .thumb { width: 64px; height: 44px; border-radius: 6px; background: #ececf0 center/cover no-repeat; }
+    .row .t { font-weight: 600; line-height: 1.55; }
+    .meta { color: var(--nr-sub); font-size: 12.5px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .reason { color: var(--nr-red); font-size: 12.5px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--nr-line); background: #fff; padding: 8px 16px; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+    .btn:hover { border-color: #c9c9d2; }
+    .btn.primary { background: var(--nr-red); border-color: var(--nr-red); color: #fff; }
+    .btn.primary:hover { background: #a30000; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filters select, .filters input, .field input, .field select, .field textarea { font: inherit; border: 1px solid var(--nr-line); border-radius: 9px; padding: 8px 12px; background: #fff; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tabs a { padding: 7px 14px; border-radius: 9px; border: 1px solid var(--nr-line); background: #fff; font-weight: 600; font-size: 14px; }
+    .tabs a.on { background: var(--nr-ink); color: #fff; border-color: var(--nr-ink); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-weight: 600; font-size: 14px; }
+    .note { background: #fff8e6; border: 1px solid #f3dfa8; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
+    .ok { background: #e9f6ef; border: 1px solid #bfe3cf; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
+    .err { background: #fde9e9; border: 1px solid #f3c0c0; color: #8a0000; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
+    table.tbl { width: 100%; border-collapse: collapse; }
+    .tbl th, .tbl td { text-align: right; padding: 10px 8px; border-top: 1px solid var(--nr-line); font-size: 14px; vertical-align: middle; }
+    .tbl th { color: var(--nr-sub); font-weight: 600; font-size: 13px; border-top: 0; }
+    .empty { color: var(--nr-sub); padding: 30px; text-align: center; }
+    body.bare { display: grid; place-items: center; min-height: 100vh; background: #0f0f12; }
+    .auth { width: min(420px, 92vw); background: #fff; border-radius: 16px; padding: 30px 28px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    .auth-logo { background: #111114; border-radius: 12px; padding: 16px; margin-bottom: 14px; text-align: center; }
+    .auth-logo img { height: 36px; width: auto; }
+    .auth h1 { text-align: center; font-size: 18px; margin-bottom: 18px; color: #555; }
+    .auth .btn { width: 100%; justify-content: center; padding: 11px; }
+    @media (max-width: 980px) {
+      .nr-app { grid-template-columns: 1fr; }
+      .nr-side { position: fixed; inset: 0 0 0 auto; width: 260px; transform: translateX(100%); transition: transform .2s; z-index: 20; }
+      .nr-side.open { transform: none; }
+      .nr-burger { display: block; }
+      .grid4 { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; }
+      .nr-body { padding: 18px 14px 50px; } .nr-uname { display: none; }
+    }
+  </style>
+</body>
+</html>

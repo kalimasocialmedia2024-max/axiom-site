@@ -1,0 +1,52 @@
+---
+import Shell from '../../../components/nr/Shell.astro';
+import { guard } from '../../../lib/nr/guard.js';
+import { list, STATES, DESKS, imgUrl, deskLabel, sectionLabel, kindLabel, ago } from '../../../lib/nr/data.js';
+import { SECTIONS } from '../../../lib/config.js';
+const g = await guard(Astro);
+if (g.redirect) return g.redirect;
+const { db, user } = g;
+const u = new URL(Astro.request.url);
+const p = Object.fromEntries(['state', 'q', 'section', 'kind', 'desk', 'page'].map((k) => [k, u.searchParams.get(k) || '']));
+const state = p.state || 'published';
+const page = Math.max(1, Number(p.page) || 1);
+const rows = db ? await list(db, { state, q: p.q, section: p.section, kind: p.kind, desk: p.desk, limit: 40, offset: (page - 1) * 40 }) : [];
+const qs = (o) => '?' + new URLSearchParams(Object.entries({ ...p, ...o }).filter(([, v]) => v)).toString();
+const active = p.kind === 'views' ? 'views' : (STATES[state] ? state : '');
+const reasonsOf = (r) => { try { return (typeof r === 'string' ? JSON.parse(r) : r || []).join('، '); } catch { return ''; } };
+---
+<Shell title={STATES[state]?.label || 'البحث'} user={user} active={active}>
+  <h1>{p.q ? `نتائج البحث: ${p.q}` : (p.kind === 'views' ? 'الرأي والتحليل' : (STATES[state]?.label || 'كلّ الموادّ'))}</h1>
+  <p class="lead">{rows.length === 40 ? 'أوّل 40 مادّة، والمزيد في الصفحة التالية.' : `${rows.length} مادّة.`}</p>
+  <div class="tabs">
+    {['published', 'review', 'held', 'all'].map((s) => <a class={state === s ? 'on' : ''} href={qs({ state: s, page: '' })}>{STATES[s]?.label || 'الكلّ'}</a>)}
+  </div>
+  <form class="filters" method="get">
+    <input type="hidden" name="state" value={state} />
+    <input name="q" type="search" value={p.q} placeholder="كلمة في العنوان أو الملخّص" />
+    <select name="section"><option value="">كلّ الأقسام</option>{SECTIONS.map((s) => <option value={s.slug} selected={p.section === s.slug}>{s.title}</option>)}</select>
+    <select name="kind"><option value="">كلّ الأنواع</option><option value="news" selected={p.kind === 'news'}>أخبار</option><option value="views" selected={p.kind === 'views'}>رأي وتحليل وخاصّ</option></select>
+    <select name="desk"><option value="">كلّ المكاتب</option>{Object.entries(DESKS).map(([k, v]) => <option value={k} selected={p.desk === k}>{v}</option>)}</select>
+    <button class="btn" type="submit">تصفية</button>
+  </form>
+  <section class="card">
+    <div class="rows">
+      {rows.length === 0 && <div class="empty">لا موادّ مطابقة.</div>}
+      {rows.map((a) => (
+        <a class="row" href={`/newsroom/doc/${encodeURIComponent(a.id)}/`}>
+          <span class="thumb" style={a.img ? `background-image:url(${imgUrl(a.img, 160)})` : ''}></span>
+          <span>
+            <span class="t">{a.title}</span>
+            {a.workflow === 'held' && <span class="reason">{reasonsOf(a.reasons)}</span>}
+            <span class="meta"><span>{kindLabel(a.kind)}</span><span>{sectionLabel(a.section)}</span><span>{deskLabel(a.desk)}</span>{a.breaking ? <span class="pill red">عاجل</span> : null}{a.featured ? <span class="pill amber">واجهة</span> : null}</span>
+          </span>
+          <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class={`pill ${STATES[a.workflow]?.tone || 'grey'}`}>{STATES[a.workflow]?.label || a.workflow || 'منشور'}</span><span class="meta">{ago(a.published_at || a.updated_at)}</span></span>
+        </a>
+      ))}
+    </div>
+  </section>
+  <div style="display:flex;gap:10px;margin-top:14px">
+    {page > 1 && <a class="btn" href={qs({ page: String(page - 1) })}>→ السابق</a>}
+    {rows.length === 40 && <a class="btn" href={qs({ page: String(page + 1) })}>التالي ←</a>}
+  </div>
+</Shell>

@@ -1,0 +1,44 @@
+---
+import Shell from '../../../components/nr/Shell.astro';
+import { findInvite, hashPassword, passwordOk, createSession, sessionCookie, log, sha256, sameOrigin, ROLES } from '../../../lib/nr/auth.js';
+const db = Astro.locals?.runtime?.env?.NEWSROOM;
+const { token } = Astro.params;
+const inv = db ? await findInvite(db, token) : null;
+let error = '';
+if (inv && Astro.request.method === 'POST') {
+  if (!sameOrigin(Astro.request)) return new Response('forbidden', { status: 403 });
+  const f = await Astro.request.formData();
+  const pw = String(f.get('password') || ''), pw2 = String(f.get('password2') || '');
+  if (pw !== pw2) error = 'كلمتا المرور غير متطابقتين.';
+  else if (!passwordOk(pw)) error = 'كلمة المرور 10 أحرف على الأقلّ، وفيها أرقام وحروف.';
+  else {
+    const { hash, salt } = await hashPassword(pw);
+    await db.batch([
+      db.prepare('UPDATE users SET pass_hash=?, pass_salt=? WHERE id=?').bind(hash, salt, inv.user_id),
+      db.prepare('UPDATE invites SET used_at=? WHERE token_hash=?').bind(new Date().toISOString(), await sha256(token)),
+      db.prepare('DELETE FROM sessions WHERE user_id=?').bind(inv.user_id),
+    ]);
+    await log(db, inv.user_id, inv.purpose === 'reset' ? 'password_reset' : 'account_activated');
+    const s = await createSession(db, inv.user_id, Astro.request.headers.get('user-agent') || '');
+    return new Response(null, { status: 303, headers: { Location: '/newsroom/', 'Set-Cookie': sessionCookie(s) } });
+  }
+}
+---
+<Shell title="تفعيل الحساب" bare>
+  <form class="auth" method="post">
+    <div class="auth-logo"><img src="/brand/logo.png" alt="AXIOM+" /></div>
+    {!inv ? (
+      <><h1>الرابط غير صالح</h1><div class="err">انتهت صلاحية هذا الرابط أو استُعمل من قبل. اطلب رابطاً جديداً من المالك أو رئيس التحرير.</div><a class="btn" href="/newsroom/login/">صفحة الدخول</a></>
+    ) : (
+      <>
+        <h1>أهلاً {inv.name}</h1>
+        <p class="meta" style="justify-content:center;margin:-10px 0 16px">{inv.email} · {ROLES[inv.role]?.label}</p>
+        {error && <div class="err">{error}</div>}
+        <div class="field"><label for="p">كلمة المرور الجديدة</label><input id="p" name="password" type="password" required minlength="10" autocomplete="new-password" dir="ltr" /></div>
+        <div class="field"><label for="p2">أعد كتابتها</label><input id="p2" name="password2" type="password" required minlength="10" autocomplete="new-password" dir="ltr" /></div>
+        <button class="btn primary" type="submit">حفظ والدخول</button>
+        <p class="meta" style="margin-top:12px">10 أحرف على الأقلّ، وفيها أرقام وحروف.</p>
+      </>
+    )}
+  </form>
+</Shell>

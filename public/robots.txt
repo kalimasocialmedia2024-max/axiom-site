@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /search
 Disallow: /api/
+Disallow: /newsroom/
 Disallow: /cdn-cgi/
 
 Sitemap: https://axiomplusmedia.com/sitemap.xml

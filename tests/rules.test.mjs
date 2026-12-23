@@ -649,3 +649,12 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const idx = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
   t('SPECIAL_ أحدث خاصّ لا يُستبعد من قسمه بمنع التكرار', () => assert.ok(/const invLead = imageFirst\(/.test(idx) && !/const invLead = pick\(/.test(idx)));
 }
+// 23/12/2026 (الناشر: "نحن بحاجة إلى الاستقلالية"): النسخة المستقلّة لغرفة التحرير في D1 وR2.
+{
+  const { docRow, assetRow, r2KeyFor } = await import('../scripts/mirror-rules.mjs');
+  const r = docRow({ _id: 'drafts.x1', _type: 'article', slug: { current: 's' }, kind: 'news', section: 'local', workflow: 'incoming', publishedAt: 'p', _createdAt: 'c', _updatedAt: 'u', _rev: 'r', title: 'ع' });
+  t('MIRROR_ المسوّدة تُعلَّم وكلّ الحقول تُحفظ كاملة', () => assert.ok(r.length === 12 && r[2] === 1 && r[3] === 's' && JSON.parse(r[11]).title === 'ع'));
+  t('MIRROR_ الوثيقة المنشورة ليست مسوّدة', () => assert.equal(docRow({ _id: 'x1', _type: 'article' })[2], 0));
+  t('MIRROR_ صفّ الصورة يحمل الأبعاد', () => { const a = assetRow({ _id: 'image-a-10x20-jpg', _type: 'sanity.imageAsset', url: 'u', mimeType: 'image/jpeg', metadata: { dimensions: { width: 10, height: 20 } } }); assert.ok(a[1] === 'image' && a[5] === 10 && a[6] === 20); });
+  t('MIRROR_ مفتاح R2 من اسم ملفّ Sanity', () => assert.equal(r2KeyFor('image-a', 'https://cdn.sanity.io/images/9rw3viyf/production/abc-10x20.jpg'), 'media/abc-10x20.jpg'));
+}

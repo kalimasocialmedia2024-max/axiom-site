@@ -28,7 +28,7 @@ const admin = [{ href: '/newsroom/team/', key: 'team', label: 'الفريق وا
   {bare ? <slot /> : (
     <div class="nr-app">
       <aside class="nr-side" id="nrSide">
-        <a class="nr-brand" href="/newsroom/"><img src="/brand/logo.png" alt="AXIOM+" /><span>غرفة التحرير</span></a>
+        <a class="nr-brand" href="/newsroom/"><img src="/brand/logo-mark.png" alt="AXIOM+" /><span>غرفة التحرير</span></a>
         <nav>
           {nav.map((n) => (
             <a href={n.href} class={active === n.key ? 'on' : ''}><svg viewBox="0 0 24 24"><path d={n.icon} /></svg>{n.label}</a>
@@ -68,7 +68,7 @@ const admin = [{ href: '/newsroom/team/', key: 'team', label: 'الفريق وا
     .nr-app { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
     .nr-side { background: var(--nr-side); color: #d9d9df; padding: 18px 14px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; }
     .nr-brand { display: flex; flex-direction: column; gap: 6px; padding: 4px 8px 14px; border-bottom: 1px solid #26262c; }
-    .nr-brand img { height: 34px; width: auto; align-self: flex-start; object-fit: contain; object-position: right; }
+    .nr-brand img { height: 26px; width: auto; align-self: flex-start; object-fit: contain; object-position: right; }
     .nr-brand span { font-family: var(--f-head); font-weight: 700; font-size: 13px; color: #9a9aa5; }
     .nr-side nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
     .nr-side nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; font-weight: 500; font-size: 14.5px; }
@@ -132,8 +132,9 @@ const admin = [{ href: '/newsroom/team/', key: 'team', label: 'الفريق وا
     .empty { color: var(--nr-sub); padding: 30px; text-align: center; }
     body.bare { display: grid; place-items: center; min-height: 100vh; background: #0f0f12; }
     .auth { width: min(420px, 92vw); background: #fff; border-radius: 16px; padding: 30px 28px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
-    .auth-logo { background: #111114; border-radius: 12px; padding: 16px; margin-bottom: 14px; text-align: center; }
-    .auth-logo img { height: 36px; width: auto; }
+    .auth-logo { background: #111114; border-radius: 12px; padding: 18px 16px 14px; margin-bottom: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .auth-logo img { height: 34px; width: auto; }
+    .auth-logo span { font-family: var(--f-head); font-weight: 700; font-size: 17px; color: #cc0000; }
     .auth h1 { text-align: center; font-size: 18px; margin-bottom: 18px; color: #555; }
     .auth .btn { width: 100%; justify-content: center; padding: 11px; }
     @media (max-width: 980px) {

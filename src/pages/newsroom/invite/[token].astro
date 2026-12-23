@@ -26,7 +26,7 @@ if (inv && Astro.request.method === 'POST') {
 ---
 <Shell title="تفعيل الحساب" bare>
   <form class="auth" method="post">
-    <div class="auth-logo"><img src="/brand/logo.png" alt="AXIOM+" /></div>
+    <div class="auth-logo"><img src="/brand/logo-mark.png" alt="AXIOM+" /><span>غرفة التحرير</span></div>
     {!inv ? (
       <><h1>الرابط غير صالح</h1><div class="err">انتهت صلاحية هذا الرابط أو استُعمل من قبل. اطلب رابطاً جديداً من المالك أو رئيس التحرير.</div><a class="btn" href="/newsroom/login/">صفحة الدخول</a></>
     ) : (

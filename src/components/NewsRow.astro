@@ -1,13 +1,18 @@
 ---
-// صفّ "موجز اليوم": أحدث موجز للصحافة الإسرائيلية، وطقس المدن العربية، والعملات والأسواق.
+// صفّ "موجز اليوم": أحدث موجزَي الصحافة العالمية والإسرائيلية، وطقس المدن العربية، والعملات والأسواق.
 // الطقس والأسعار تُملآن في المتصفّح من خدمات مجانية مع ذاكرة مؤقّتة، فلا تُبطئ تحميل الصفحة.
 // أيقونات الطقس مرسومة بخطّ واحد (مستوحاة من Lucide)، والأعلام من flag-icons عبر jsDelivr.
 // العمودان مضغوطان في شبكة من عمودين كي لا يتجاوز ارتفاعهما عمود الموجز.
 import { articleUrl } from '../lib/config.js';
 import { tagUrl } from '../lib/sanity.js';
-const { digest } = Astro.props;
-const i = digest ? digest.title.indexOf(':') : -1;
-const cover = digest?.image?.url ? (digest.image.url.includes('cdn.sanity.io') ? `${digest.image.url}?w=900&q=90&auto=format` : digest.image.url) : '';
+const { digest, wdigest } = Astro.props;
+// 23/12/2026: موجزان في العمود نفسه، العالمي ثمّ الإسرائيلي، لكلّ منهما غلافه ورابط أرشيفه.
+const coverOf = (d) => (d?.image?.url ? (d.image.url.includes('cdn.sanity.io') ? `${d.image.url}?w=700&q=90&auto=format` : d.image.url) : '');
+const dateOf = (d) => { const i = d.title.indexOf(':'); return i > 0 ? d.title.slice(i + 1).trim() : ''; };
+const digests = [
+  wdigest && { d: wdigest, name: 'الصحافة العالمية', tag: 'الصحافة العالمية' },
+  digest && { d: digest, name: 'الصحافة الإسرائيلية', tag: 'الصحافة الإسرائيلية' },
+].filter(Boolean);
 const lead = ['بيروت', 33.89, 35.5];
 const cities = [lead, ['طرابلس', 34.44, 35.83], ['دمشق', 33.51, 36.29], ['عمّان', 31.95, 35.93], ['القاهرة', 30.04, 31.24], ['بغداد', 33.31, 44.36], ['الرياض', 24.71, 46.68]];
 const FLAG = (c) => `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/1x1/${c}.svg`;
@@ -21,14 +26,20 @@ const fx = [
 ];
 ---
 <div class="nrow">
-  {digest && (
-    <section class="nr-col nr-digest" aria-label="موجز الصحافة الإسرائيلية">
-      <div class="h-sec"><h2>موجز الصحافة الإسرائيلية</h2></div>
-      <a class="nr-card" href={articleUrl(digest)}>
-        {cover && <img src={cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />}
-        <h3 class="kufi">{i > 0 ? <>{digest.title.slice(0, i + 1)} <span class="nr-date">{digest.title.slice(i + 1).trim()}</span></> : digest.title}</h3>
-      </a>
-      <a class="nr-more" href={tagUrl('الصحافة الإسرائيلية')}>الموجزات السابقة ←</a>
+  {digests.length > 0 && (
+    <section class="nr-col nr-digest" aria-label="موجز الصحافة">
+      <div class="h-sec"><h2>موجز الصحافة</h2></div>
+      <div class={'nr-dg' + (digests.length > 1 ? ' two' : '')}>
+        {digests.map((x) => (
+          <div class="nr-dgi">
+            <a class="nr-card" href={articleUrl(x.d)}>
+              {coverOf(x.d) && <img src={coverOf(x.d)} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />}
+              <h3 class="kufi">{x.name} <span class="nr-date">{dateOf(x.d)}</span></h3>
+            </a>
+            <a class="nr-more" href={tagUrl(x.tag)}>الموجزات السابقة ←</a>
+          </div>
+        ))}
+      </div>
     </section>
   )}
 
@@ -170,6 +181,11 @@ const fx = [
   .nr-card h3 { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.6; }
   .nr-date { color: var(--accent); font-weight: 800; }
   .nr-more { font-size: 14px; font-weight: 700; color: var(--accent); }
+  .nr-dg { display: grid; gap: 18px; }
+  .nr-dg.two { grid-template-columns: 1fr 1fr; }
+  .nr-dgi { display: flex; flex-direction: column; gap: 8px; }
+  .nr-dg.two .nr-card h3 { font-size: 15px; line-height: 1.5; }
+  .nr-dg.two .nr-more { font-size: 13px; }
 
   /* البند الرئيسي: أيقونة، ثمّ الاسم والوصف، ثمّ الرقم الكبير في الطرف */
   .nr-lead { display: flex; align-items: center; gap: 14px; height: 68px; padding: 4px 0 16px; border-bottom: 1px solid var(--line); }

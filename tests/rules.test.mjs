@@ -620,3 +620,11 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const lf = readFileSync(new URL('../scripts/logo-fix.mjs', import.meta.url), 'utf8');
   t('PICK_ الصورة الأرشيفية البديلة يختارها النموذج، ولا شيء إن تعذّر', () => assert.ok(lf.includes('/api/pick-image') && lf.includes('const p = cands[pick];') && !lf.includes('p.n >= 2 || (p.n === 1')));
 }
+// 23/12/2026 (الناشر: "لا أرى موجز الصحافة العالمية"): الرئيسية تعرض الموجزين معاً.
+{
+  const { isWorldDigest } = await import('../src/lib/sanity.js');
+  t('WDIGEST_ الموجز العالمي يُعرف برابطه أو عنوانه', () => assert.ok(isWorldDigest({ kind: 'news', slug: 'world-press-2026-12-23', title: 'x' }) && isWorldDigest({ kind: 'news', slug: 'x', title: 'موجز الصحافة العالمية: الأربعاء' }) && !isWorldDigest({ kind: 'news', slug: 'israeli-press-2026-12-23', title: 'موجز الصحافة الإسرائيلية' })));
+  const idx = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  const nr = readFileSync(new URL('../src/components/NewsRow.astro', import.meta.url), 'utf8');
+  t('WDIGEST_ الرئيسية تمرّر الموجزين إلى صفّ الموجز', () => assert.ok(idx.includes('A.find(isWorldDigest)') && idx.includes('wdigest={wdigest}') && nr.includes("tag: 'الصحافة العالمية'")));
+}

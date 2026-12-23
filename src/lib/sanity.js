@@ -86,6 +86,8 @@ export function getData() {
 // غلاف الموجز: صورة الموجز نفسها (digest-cover في غرفة التحرير)، والملفّ الثابت احتياط فقط.
 const DIGEST_COVER = { url: 'https://axiomplusmedia.com/brand/israeli-press-cover.jpg', alt: 'موجز الصحافة الإسرائيلية من AXIOM+', caption: '', credit: '' };
 // 22/12/2026: موجز اليوم نُشر بوسم "إسرائيل" وحده فلم يظهر في الصفحة الرئيسية. الموجز يُعرف بعنوانه أو برابطه، لا بالوسم وحده.
+// 23/12/2026 (الناشر: "لا أرى موجز الصحافة العالمية"): الموجز العالمي يُعرض في الرئيسية إلى جانب الإسرائيلي.
+export const isWorldDigest = (a) => a?.kind === 'news' && (/^world-press-/.test(a.slug || '') || /^موجز الصحافة العالمية/.test(a.title || ''));
 export const isDigest = (a) => a?.kind === 'news' && (/^israeli-press-/.test(a.slug || '') || /^موجز الصحافة الإسرائيلية/.test(a.title || ''));
 // صورة المصدر تتقدّم دائماً على الصورة التعبيرية، فور النشر ومن دون انتظار حارس الصور.
 const BAD_FEED = /(screen-?shot|capture|miniature|^AR-\d{8}-|-CS(-\d+)?\.|logo|default|placeholder|no-?image|share-?image|social-?share|banner|watermark|breaking|card|infographic|thumbnail-?default)/i;

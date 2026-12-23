@@ -5,7 +5,7 @@ import Card from '../components/Card.astro';
 import MostRead from '../components/MostRead.astro';
 import NewsRow from '../components/NewsRow.astro';
 import Ad from '../components/Ad.astro';
-import { getData, byKind, bySection, tagCounts, tagUrl, imageFirst, isDigest } from '../lib/sanity.js';
+import { getData, byKind, bySection, tagCounts, tagUrl, imageFirst, isDigest, isWorldDigest } from '../lib/sanity.js';
 import { articleUrl, KINDS, SECTIONS, sectionTitle, sectionUrl } from '../lib/config.js';
 import { readingTime, authorNames } from '../lib/format.js';
 
@@ -50,6 +50,7 @@ const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
 const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);
 const episodes = data.episodes.filter((e) => e.mediaType !== 'audio' && e.mediaType !== 'listen').slice(0, 3);
 const digest = A.find(isDigest);
+const wdigest = A.find(isWorldDigest);
 // كلّ قسم: خبر رئيسي وخمسة أخبار، وفي أسفله زرّ واضح إلى بقيّة أخبار القسم.
 const MORE = { local: 'المزيد من أخبار لبنان', regional: 'المزيد من الأخبار العربية والدولية', economy: 'المزيد من أخبار الاقتصاد', health: 'المزيد من أخبار الصحّة', sports: 'المزيد من أخبار الرياضة', variety: 'المزيد من المنوّعات', asrar: 'المزيد من أسرار AXIOM+' };
 const regions = SECTIONS.filter((s) => s.slug !== 'world-press').map((s) => {
@@ -301,8 +302,8 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
     </div>
   )}
 
-  {digest && (
-    <div class="wrap" style="padding-top:56px"><NewsRow digest={digest} /></div>
+  {(digest || wdigest) && (
+    <div class="wrap" style="padding-top:56px"><NewsRow digest={digest} wdigest={wdigest} /></div>
   )}
 
   <div class="wrap" style="padding-top:56px"><Ad w={970} h={90} /></div>

@@ -9,6 +9,19 @@ const onHost = (u, list) => { try { const h = new URL(u).hostname.toLowerCase();
 // 22/12/2026: رابط صورة Sanity من معرّف الأصل، لفحص الشعارات المطبوعة.
 export const assetUrl = (ref) => { const m = /^image-([a-f0-9]+)-(\d+x\d+)-(\w+)$/.exec(String(ref || '')); return m ? `https://cdn.sanity.io/images/9rw3viyf/production/${m[1]}-${m[2]}.${m[3]}` : null; };
 export const isDigestSlug = (s) => /^(israeli|world)-press-/.test(s || '');
+// 23/12/2026 (الناشر: "ألم تقل الصحافة العالمية ولا الإسرائيلية شيئاً عن لبنان؟"): موجز يُغفل لبنان
+// وفي موادّ يومه من صحفه ما يخصّ لبنان يُحجز لمدير التحرير كي يُضاف إليه.
+export const IL_SRC = ['هآرتس', 'تايمز أوف إسرائيل', 'جيروزاليم بوست', 'يديعوت أحرونوت', 'يسرائيل هيوم', 'معاريف', 'i24'];
+export const WORLD_SRC = ['نيويورك تايمز', 'واشنطن بوست', 'الغارديان', 'لوموند', 'فايننشال تايمز', 'فورين بوليسي', 'فورين أفيرز', 'وول ستريت جورنال', 'الإيكونوميست', 'المونيتور', 'ساوث تشاينا مورنينغ بوست', 'بوليتيكو', 'تاس', 'دير شبيغل'];
+export const LEB_RE = /لبنان|لبناني|بيروت|حزب الله|الليطاني|يونيفيل|Leban|Beirut|Hezbollah|Hizbullah|Liban|Beyrouth|Hezbollah|UNIFIL|Litani/i;
+export function lebanonGap(a, bodyText = '', items = []) {
+  const m = /^(israeli|world)-press-/.exec(a?.slug || '');
+  if (!m || LEB_RE.test(bodyText || '')) return null;
+  const list = m[1] === 'israeli' ? IL_SRC : WORLD_SRC;
+  const hits = items.filter((x) => LEB_RE.test(x.title || '') && list.some((s) => String(x.source || '').startsWith(s)));
+  if (!hits.length) return null;
+  return 'الموجز أغفل لبنان، وفي صحفه اليوم ' + hits.length + ' مادّة عنه، منها: ' + hits.slice(0, 2).map((x) => x.source + ': ' + String(x.title).slice(0, 70)).join(' | ');
+}
 export const logoReason = (what) => ('شعار على الصورة' + (what ? ': ' + String(what).replace(/\s+/g, ' ').slice(0, 90) : '')).trim();
 export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
   const r = [];

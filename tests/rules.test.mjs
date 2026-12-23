@@ -628,3 +628,14 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const nr = readFileSync(new URL('../src/components/NewsRow.astro', import.meta.url), 'utf8');
   t('WDIGEST_ الرئيسية تمرّر الموجزين إلى صفّ الموجز', () => assert.ok(idx.includes('A.find(isWorldDigest)') && idx.includes('wdigest={wdigest}') && nr.includes("tag: 'الصحافة العالمية'")));
 }
+// 23/12/2026 (الناشر: "ألم تقل الصحافة العالمية ولا الإسرائيلية شيئاً عن لبنان؟"): الموجز لا يُغفل لبنان.
+{
+  const { lebanonGap } = await import('../scripts/gate-rules.mjs');
+  const items = [{ title: 'IDF Officials Plan to Scale Back Army\'s Presence in Southern Lebanon', source: 'هآرتس' }, { title: 'Judge Issues Arrest Warrants Over 2020 Beirut Port Explosion', source: 'نيويورك تايمز' }];
+  t('LEBGAP_ موجز إسرائيلي بلا لبنان وفي هآرتس مادّة عنه يُحجز', () => assert.ok(lebanonGap({ slug: 'israeli-press-2026-12-23' }, 'غزة وإيران فقط', items)));
+  t('LEBGAP_ موجز عالمي بلا لبنان وفي نيويورك تايمز مادّة عنه يُحجز', () => assert.ok(lebanonGap({ slug: 'world-press-2026-12-23' }, 'إيران والعراق', items)));
+  t('LEBGAP_ موجز يذكر لبنان يمرّ', () => assert.equal(lebanonGap({ slug: 'israeli-press-2026-12-23' }, 'هآرتس: الجيش يقلّص وجوده في جنوب لبنان', items), null));
+  t('LEBGAP_ لا موادّ عن لبنان في صحفه = لا حجز', () => assert.equal(lebanonGap({ slug: 'world-press-2026-12-23' }, 'إيران', [items[0]]), null));
+  t('LEBGAP_ الخبر العادي لا يخضع للقاعدة', () => assert.equal(lebanonGap({ slug: 'some-news' }, 'إيران', items), null));
+  t('LEBGAP_ تعليمات المحرّر تفرض لبنان أوّلاً', () => assert.ok(readFileSync(new URL('../editors/world-press.md', import.meta.url), 'utf8').includes('LEBANON FIRST')));
+}

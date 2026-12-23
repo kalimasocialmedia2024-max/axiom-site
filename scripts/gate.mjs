@@ -2,7 +2,7 @@
 // الخبر السليم يُنشر فوراً بتفويض مدير التحرير؛ وما فيه مشكلة أو يحتاج حكماً (عاجل، واجهة) يُحجز "held"
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
-import { gateReasons, confirmedBreaking, isDigestSlug, logoReason } from './gate-rules.mjs';
+import { gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
 import { logoCheck, tryCrop, replaceImage } from './logo-fix.mjs';
 
@@ -21,11 +21,12 @@ const d = await query(`{
   "review": *[_type=="article" && kind=="news" && defined(publishedBy) && workflow=="review" && !(_id in path("drafts.**"))]{
     _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, sourceUrl, feedImage, "tagsN": count(tags), "ref": mainImage.asset._ref,
     "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "w": mainImage.asset->metadata.dimensions.width,
-    "lead": array::join(body[_type=="block"][0].children[].text, ""), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
+    "lead": array::join(body[_type=="block"][0].children[].text, ""), "bodyText": select(slug.current match "*-press-*" => pt::text(body)), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
   "watch": *[_id=="breaking-watch"][0].items[].title,
   "incoming": *[_type=="article" && _createdAt > $since6]{title, source},
+  "leb": *[_type=="article" && _createdAt > $since24 && (title match "Leban*" || title match "Hezbollah" || title match "Beirut" || title match "Liban" || title match "لبنان" || title match "حزب الله" || title match "بيروت")]{title, source},
   "recent": *[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && publishedAt > $since]{_id, title}
-}`, { since: new Date(Date.now() - 72 * 3600e3).toISOString(), since6: new Date(Date.now() - 6 * 3600e3).toISOString() });
+}`, { since: new Date(Date.now() - 72 * 3600e3).toISOString(), since6: new Date(Date.now() - 6 * 3600e3).toISOString(), since24: new Date(Date.now() - 26 * 3600e3).toISOString() });
 const curated = new Set(d.curated || []);
 const key = () => Math.random().toString(36).slice(2, 14);
 const muts = [], pubIds = [], log = [], cleared = []; // cleared: صور فُحصت فلا شعار عليها، تقرؤها المنصّات قبل النشر
@@ -45,6 +46,7 @@ for (const a of d.review || []) {
   // 21/12 (الناشر): العاجل الذي رصده نظام العاجل (3 منافذ موثوقة على الأقلّ) مؤكَّد، فلا ينتظر مدير التحرير ساعة.
   if (a.breaking && !confirmedBreaking(a.title, d.watch || [], d.incoming || [])) reasons.push('عاجل: يقرّره مدير التحرير');
   if (a.featured) reasons.push('واجهة: يقرّرها مدير التحرير');
+  { const g = lebanonGap(a, a.bodyText, d.leb || []); if (g) reasons.push(g); }
   if (!fixed && a.kind === 'news' && !a.ref && a.feedImage && reasons.length === 0) {
     fix ||= await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink });
     fixed = await fix.copy(a); // 18/12: نسخة مرفوعة لكلّ خبر، فتعمل صورته على منصّات التواصل؛ فشلها لا يؤخّر النشر

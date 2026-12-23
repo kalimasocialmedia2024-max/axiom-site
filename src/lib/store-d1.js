@@ -18,6 +18,9 @@ export function assetUrl(ref) {
 const refOf = (o) => o?.asset?._ref || null;
 const def = (v) => v !== undefined && v !== null;
 const nn = (v) => (v === undefined ? null : v);
+// 24/12/2026: الوسوم تُسطَّح دائماً إلى قائمة نصوص (كائن {people, places, topics} أسقط الصفحة الرئيسية)
+export const tagsOf = (t) => (Array.isArray(t) ? t : t && typeof t === 'object' ? Object.values(t).flat() : typeof t === 'string' ? t.split(/[,،]/) : [])
+  .map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean);
 
 // pt::text: نصّ الكتل مفصولاً بسطرين
 export function ptText(body) {
@@ -50,7 +53,7 @@ export function listItem(a, W) {
     _id: a._id, title: nn(a.title), slug: nn(a.slug?.current), kind: nn(a.kind), section: nn(a.section), subtitle: nn(a.subtitle), excerpt: nn(a.excerpt),
     publishedAt: nn(a.publishedAt ?? a._createdAt), updatedAt: nn(a._updatedAt),
     readingMinutes: nn(a.readingMinutes), bodyWords: words(a.body), breaking: nn(a.breaking), featured: nn(a.featured), source: nn(a.source), sourceUrl: nn(a.sourceUrl), researchTeam: nn(a.researchTeam),
-    image: image(a), feedImg: feedImg(a), authors: authorsOf(a, W), tags: nn(a.tags),
+    image: image(a), feedImg: feedImg(a), authors: authorsOf(a, W), tags: tagsOf(a.tags),
   };
 }
 export function fullArticle(a, W, A) {
@@ -67,7 +70,7 @@ export function fullArticle(a, W, A) {
     context: nn(a.context), summary: nn(a.summary), pullQuote: nn(a.pullQuote), methodology: nn(a.methodology), keyFindings: nn(a.keyFindings),
     recommendations: nn(a.recommendations), pages: nn(a.pages), citation: nn(a.citation), researchTeam: nn(a.researchTeam),
     pdf: assetUrl(pdfRef), pdfSize: pdfRef ? nn(A.get(pdfRef)?.size) : null, englishUrl: nn(a.englishUrl),
-    image: image(a), feedImg: feedImg(a), authors: authorsOf(a, W), tags: nn(a.tags), body,
+    image: image(a), feedImg: feedImg(a), authors: authorsOf(a, W), tags: tagsOf(a.tags), body,
   };
 }
 
@@ -172,7 +175,7 @@ export async function indexD1(db) {
   return (rows.results || []).map((r) => ({
     title: r.title, slug: r.slug, kind: r.kind, section: r.section, excerpt: r.excerpt, subtitle: r.subtitle,
     publishedAt: r.published_at || r.created_at, updatedAt: r.updated_at,
-    tags: r.tags ? JSON.parse(r.tags) : [],
+    tags: tagsOf(r.tags ? JSON.parse(r.tags) : []),
     authors: r.authors ? JSON.parse(r.authors).map((x) => { const w = W.get(x?._ref); return w ? { name: nn(w.name), slug: nn(w.slug?.current) } : null; }) : [],
   }));
 }

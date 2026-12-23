@@ -730,3 +730,7 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('TAGS_ الوسوم نصّاً أو فارغة لا تُسقط الموقع', () => assert.ok(tagList('لبنان، سوريا').length === 2 && tagList(null).length === 0 && tagList(['أ', '', 3]).length === 1));
   t('TAGS_ البوّابة تسطّح الوسوم قبل النشر', () => assert.deepEqual(flatTags({ places: ['أوروبا'], topics: ['التكنولوجيا'] }), ['أوروبا', 'التكنولوجيا']));
 }
+{
+  const { tagsOf } = await import('../src/lib/store-d1.js');
+  t('TAGS_ القراءة من القاعدة المستقلّة تسطّح الوسوم أيضاً', () => assert.deepEqual(tagsOf({ people: ['أ'], topics: ['ب'] }), ['أ', 'ب']));
+}

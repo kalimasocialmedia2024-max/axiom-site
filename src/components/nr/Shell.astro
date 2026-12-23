@@ -23,7 +23,7 @@ const admin = [{ href: '/newsroom/team/', key: 'team', label: 'الفريق وا
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body class={bare ? 'nr bare' : 'nr'}>
   {bare ? <slot /> : (
@@ -63,7 +63,7 @@ const admin = [{ href: '/newsroom/team/', key: 'team', label: 'الفريق وا
   )}
   <style is:global>
     :root { --nr-ink: #16161a; --nr-sub: #6b6b76; --nr-line: #e7e7ec; --nr-bg: #f6f6f8; --nr-card: #fff; --nr-red: #cc0000; --nr-side: #111114;
-      --nr-green: #1a7f4b; --nr-amber: #b26a00; --nr-grey: #6b6b76; --f-ui: 'IBM Plex Sans Arabic', system-ui, sans-serif; --f-head: 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', sans-serif; }
+      --nr-green: #1a7f4b; --nr-amber: #b26a00; --nr-grey: #6b6b76; --f-ui: 'IBM Plex Sans Arabic', system-ui, sans-serif; --f-head: 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', sans-serif; --f-read: 'Noto Naskh Arabic', 'IBM Plex Sans Arabic', serif; }
     * { box-sizing: border-box; }
     body.nr { margin: 0; background: var(--nr-bg); color: var(--nr-ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.7; }
     .nr a { color: inherit; text-decoration: none; }

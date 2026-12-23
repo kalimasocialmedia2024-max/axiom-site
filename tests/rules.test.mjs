@@ -702,3 +702,12 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const mr = readFileSync(new URL('../src/lib/mirror.js', import.meta.url), 'utf8');
   t('NRW_ المزامنة لا تكتب فوق ما عُدّل في الغرفة', () => assert.ok(mr.includes("json_extract(docs.data,'$.nrEdited') IS NOT 1")));
 }
+// 23/12/2026 (الناشر: "الألوان، فقرة صغيرة، فقرة افتتاحية كما في Sanity، خطوط الموقع، معاينة، صورة الكاتب"):
+{
+  const PT = await import('../src/lib/nr/pt.js');
+  const h = PT.ptToHtml([{ _type: 'block', style: 'lead', children: [{ text: 'افتتاح' }] }, { _type: 'block', style: 'small', children: [{ text: 'صغير' }] },
+    { _type: 'block', style: 'normal', markDefs: [{ _key: 'f', _type: 'footnote', text: 'مرجع' }], children: [{ text: 'أحمر', marks: ['c-red'] }, { text: 'ظلّ', marks: ['mark'] }, { text: 'هامش', marks: ['f'] }, { text: 'ت', marks: ['underline'] }] }]);
+  t('NRS_ الفقرة الافتتاحية والصغيرة والألوان والتظليل والهامش والتسطير في المحرّر', () => assert.ok(h.includes('<p class="lead">') && h.includes('<p class="small">') && h.includes('pt-c-red') && h.includes('pt-mark') && h.includes('data-note="مرجع"') && h.includes('<u>ت</u>')));
+  const ed = readFileSync(new URL('../src/pages/newsroom/edit/[id].astro', import.meta.url), 'utf8');
+  t('NRS_ المحرّر بخطّ القراءة نفسه في الموقع، وفيه المعاينة واختيار الكاتب', () => assert.ok(ed.includes('font-family: var(--f-read)') && ed.includes('/newsroom/preview/') && ed.includes('add-author')));
+}

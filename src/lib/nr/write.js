@@ -4,6 +4,7 @@ import { key } from './pt.js';
 import { SECTIONS, KINDS } from '../config.js';
 
 const KIND_KEYS = ['news', ...Object.keys(KINDS).filter((k) => k !== 'news')];
+const lines = (v) => { const a = (Array.isArray(v) ? v : String(v || '').split('\n')).map((x) => String(x).trim().slice(0, 400)).filter(Boolean).slice(0, 20); return a.length ? a : undefined; };
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 export function slugify(title, id) {
@@ -50,11 +51,19 @@ export async function saveArticle(db, user, input) {
     body: Array.isArray(f.body) ? f.body : prev.body || [],
     breaking: !!f.breaking, featured: !!f.featured,
     source: clean(f.source, 80) || prev.source || 'AXIOM+',
+    authors: Array.isArray(f.authors) ? f.authors.filter((x) => /^[\w.-]+$/.test(String(x))).slice(0, 6).map((r) => ({ _type: 'reference', _ref: String(r), _key: key() })) : prev.authors,
+    context: f.context !== undefined ? (String(f.context || '').trim().slice(0, 2000) || undefined) : prev.context,
+    researchTeam: f.researchTeam !== undefined ? (clean(f.researchTeam, 300) || undefined) : prev.researchTeam,
+    methodology: f.methodology !== undefined ? (String(f.methodology || '').trim().slice(0, 4000) || undefined) : prev.methodology,
+    summary: f.summary !== undefined ? lines(f.summary) : prev.summary,
+    keyFindings: f.keyFindings !== undefined ? lines(f.keyFindings) : prev.keyFindings,
+    recommendations: f.recommendations !== undefined ? lines(f.recommendations) : prev.recommendations,
+    editorNote: f.editorNote !== undefined ? (String(f.editorNote || '').trim().slice(0, 2000) || undefined) : prev.editorNote,
     sourceUrl: clean(f.sourceUrl, 500) || undefined,
     _updatedAt: now, _rev: key(),
     nrEdited: true, // عُدّلت في غرفة التحرير المستقلّة: المزامنة من Sanity لا تكتب فوقها
   };
-  if (f.image?.ref) doc.mainImage = { _type: 'image', asset: { _type: 'reference', _ref: String(f.image.ref) }, ...(f.image.credit ? { credit: clean(f.image.credit, 120) } : {}), ...(f.image.caption ? { caption: clean(f.image.caption, 200) } : {}) };
+  if (f.image?.ref) doc.mainImage = { _type: 'image', asset: { _type: 'reference', _ref: String(f.image.ref) }, ...(f.image.credit ? { credit: clean(f.image.credit, 120) } : {}), ...(f.image.caption ? { caption: clean(f.image.caption, 200) } : {}), ...(f.image.alt ? { alt: clean(f.image.alt, 200) } : {}) };
   else if (f.image === null) delete doc.mainImage;
   if (!doc.slug?.current) doc.slug = { _type: 'slug', current: slugify(title, id) };
   for (const k of Object.keys(doc)) if (doc[k] === undefined) delete doc[k];

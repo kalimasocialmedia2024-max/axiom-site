@@ -1,0 +1,37 @@
+---
+// معاينة المادّة كما ستظهر على الموقع تماماً: القالب نفسه والخطوط نفسها، قبل النشر.
+import Base from '../../../layouts/Base.astro';
+import News from '../../../components/templates/News.astro';
+import Analysis from '../../../components/templates/Analysis.astro';
+import Opinion from '../../../components/templates/Opinion.astro';
+import Investigation from '../../../components/templates/Investigation.astro';
+import Study from '../../../components/templates/Study.astro';
+import { guard } from '../../../lib/nr/guard.js';
+import { fix } from '../../../lib/sanity.js';
+import { fullArticle } from '../../../lib/store-d1.js';
+import { STATES } from '../../../lib/nr/data.js';
+const g = await guard(Astro);
+if (g.redirect) return g.redirect;
+const { db } = g;
+const id = decodeURIComponent(Astro.params.id || '');
+const row = await db.prepare('SELECT data FROM docs WHERE id=?').bind(id).first();
+if (!row) return new Response('غير موجود', { status: 404 });
+const doc = JSON.parse(row.data);
+const W = new Map(((await db.prepare(`SELECT data FROM docs WHERE type='writer' AND is_draft=0`).all()).results || []).map((r) => { const w = JSON.parse(r.data); return [w._id, w]; }));
+const a = fix({ ...fullArticle({ ...doc, publishedAt: doc.publishedAt || new Date().toISOString() }, W, new Map()), kind: doc.kind || 'news' });
+const T = { news: News, analysis: Analysis, opinion: Opinion, investigation: Investigation, special: Investigation, study: Study }[a.kind] || News;
+const wf = doc.workflow || 'draft';
+---
+<Base title={`معاينة: ${a.title}`} description={a.excerpt} noindex>
+  <div class="pv-bar">
+    <span>معاينة: هكذا ستظهر المادّة على الموقع</span>
+    <span class="pv-st">{STATES[wf]?.label || wf}</span>
+    <a href={`/newsroom/edit/${encodeURIComponent(id)}/`}>← العودة إلى التحرير</a>
+  </div>
+  <T a={a} />
+  <style>
+    .pv-bar { position: sticky; top: 0; z-index: 100; display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; background: #111114; color: #fff; padding: 10px 16px; font: 600 14px var(--f-ui); }
+    .pv-bar .pv-st { background: #cc0000; padding: 2px 10px; border-radius: 99px; font-size: 12px; }
+    .pv-bar a { color: #ffb3b3; text-decoration: underline; }
+  </style>
+</Base>

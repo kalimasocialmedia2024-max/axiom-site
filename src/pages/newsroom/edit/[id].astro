@@ -4,6 +4,7 @@ import { guard } from '../../../lib/nr/guard.js';
 import { getDoc, imgUrl, STATES } from '../../../lib/nr/data.js';
 import { allowedActions } from '../../../lib/nr/write.js';
 import { ptToHtml } from '../../../lib/nr/pt.js';
+import { assetUrl } from '../../../lib/store-d1.js';
 import { SECTIONS, KINDS } from '../../../lib/config.js';
 const g = await guard(Astro);
 if (g.redirect) return g.redirect;
@@ -15,26 +16,45 @@ if (!a) return new Response('غير موجود', { status: 404 });
 const actions = allowedActions(user, isNew ? null : a);
 const wf = a.workflow || 'draft';
 const kinds = [['news', 'خبر'], ...Object.entries(KINDS).filter(([k]) => k !== 'news').map(([k, v]) => [k, v.label])];
-const img = a.mainImage?.asset?._ref ? { ref: a.mainImage.asset._ref, url: imgUrl(a.mainImage.asset._ref, 900), credit: a.mainImage.credit || '', caption: a.mainImage.caption || '' } : null;
+const img = a.mainImage?.asset?._ref ? { ref: a.mainImage.asset._ref, url: imgUrl(a.mainImage.asset._ref, 900), credit: a.mainImage.credit || '', caption: a.mainImage.caption || '', alt: a.mainImage.alt || '' } : null;
+const writers = ((await db.prepare(`SELECT id, json_extract(data,'$.name') name, json_extract(data,'$.role') role, json_extract(data,'$.photo.asset._ref') photo FROM docs WHERE type='writer' AND is_draft=0 ORDER BY name`).all()).results || [])
+  .map((w) => ({ id: w.id, name: (w.name || '').trim(), role: w.role || '', photo: w.photo ? assetUrl(w.photo) + '?w=96&h=96&fit=crop' : '' }));
+const chosen = (a.authors || []).map((r) => r?._ref).filter(Boolean);
 const LABEL = { save: 'حفظ', submit: 'إرسال للمراجعة', publish: 'نشر', hold: 'حجز', unpublish: 'سحب من النشر' };
+const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
 ---
-<Shell title={isNew ? 'مادّة جديدة' : `تحرير: ${a.title}`} user={user} active="">
+<Shell title={isNew ? 'مادّة جديدة' : `تحرير: ${a.title}`} user={user} active="" naskh>
   <div class="note">وضع التجربة: ما يُحفظ هنا محفوظ في قاعدة AXIOM+ المستقلّة، ويظهر على الموقع عند اكتمال الانتقال من Sanity.</div>
   <div class="ed">
     <div class="ed-main card">
       <input id="f-title" class="ed-title" placeholder="العنوان" value={a.title || ''} maxlength="200" />
-      <input id="f-subtitle" class="ed-sub" placeholder="عنوان فرعي (اختياري)" value={a.subtitle || ''} maxlength="300" />
-      <textarea id="f-excerpt" class="ed-ex" rows="2" placeholder="الملخّص: جملة الخبر الأولى كما تظهر في Google ومنصّات التواصل (120 إلى 160 حرفاً)" maxlength="400">{a.excerpt || ''}</textarea>
+      <input id="f-subtitle" class="ed-sub" placeholder="العنوان الفرعي (للتحليل والتحقيق والخاصّ والدراسة)" value={a.subtitle || ''} maxlength="300" />
+      <textarea id="f-excerpt" class="ed-ex" rows="2" placeholder="المقتطف: سطران يظهران في البطاقات وGoogle ومنصّات التواصل (120 إلى 160 حرفاً)" maxlength="600">{a.excerpt || ''}</textarea>
       <div class="meta" id="ex-count" style="margin:-6px 0 10px"></div>
       <div class="ed-bar" role="toolbar">
-        <button type="button" data-cmd="p" title="فقرة">¶</button>
-        <button type="button" data-cmd="h2" title="عنوان داخلي">ع</button>
-        <button type="button" data-cmd="bold" title="عريض"><b>B</b></button>
-        <button type="button" data-cmd="italic" title="مائل"><i>I</i></button>
-        <button type="button" data-cmd="ul" title="قائمة">•</button>
-        <button type="button" data-cmd="ol" title="قائمة مرقّمة">1.</button>
-        <button type="button" data-cmd="quote" title="اقتباس">❝</button>
+        <select id="blk" title="نوع الفقرة">
+          <option value="p">فقرة</option><option value="lead">فقرة كبيرة (افتتاحية)</option><option value="small">فقرة صغيرة</option>
+          <option value="h2">عنوان محور</option><option value="h3">عنوان فرعي</option><option value="h4">عنوان صغير</option><option value="quote">اقتباس بارز</option>
+        </select>
+        <span class="sep"></span>
+        <button type="button" data-cmd="bold" title="غامق"><b>غ</b></button>
+        <button type="button" data-cmd="italic" title="مائل"><i>م</i></button>
+        <button type="button" data-cmd="underline" title="تسطير"><u>ت</u></button>
+        <button type="button" data-cmd="strike" title="شطب"><s>ش</s></button>
+        <button type="button" data-cmd="big" title="تكبير">A+</button>
+        <button type="button" data-cmd="small" title="تصغير">A-</button>
+        <span class="sep"></span>
+        <button type="button" data-cmd="c-red" title="أحمر" class="dot" style="color:#D0021B">●</button>
+        <button type="button" data-cmd="c-blue" title="أزرق" class="dot" style="color:#1F5FAD">●</button>
+        <button type="button" data-cmd="c-green" title="أخضر" class="dot" style="color:#1E7D4F">●</button>
+        <button type="button" data-cmd="c-gray" title="رمادي" class="dot" style="color:#6b6b74">●</button>
+        <button type="button" data-cmd="mark" title="تظليل أصفر"><mark style="background:#FFE58A;padding:0 4px">ظ</mark></button>
+        <button type="button" data-cmd="clear" title="إزالة التنسيق">⌫</button>
+        <span class="sep"></span>
+        <button type="button" data-cmd="ul" title="نقاط">•</button>
+        <button type="button" data-cmd="ol" title="ترقيم">1.</button>
         <button type="button" data-cmd="link" title="رابط">🔗</button>
+        <button type="button" data-cmd="fn" title="هامش">¹</button>
         <button type="button" data-cmd="img" title="صورة داخل النصّ">🖼</button>
         <span class="meta" id="wc" style="margin-inline-start:auto"></span>
       </div>
@@ -44,6 +64,7 @@ const LABEL = { save: 'حفظ', submit: 'إرسال للمراجعة', publish: 
       <section class="card">
         <div class="meta" style="margin-bottom:10px">الحالة: <span class={`pill ${STATES[wf]?.tone || 'grey'}`}>{STATES[wf]?.label || wf}</span></div>
         <div class="ed-actions">
+          <button type="button" class="btn" id="preview">معاينة</button>
           {actions.map((x) => <button type="button" class={`btn ${x === 'publish' ? 'primary' : ''}`} data-act={x}>{LABEL[x]}</button>)}
         </div>
         <div id="msg" class="meta" style="margin-top:10px"></div>
@@ -52,79 +73,157 @@ const LABEL = { save: 'حفظ', submit: 'إرسال للمراجعة', publish: 
         <div class="field"><label>النوع</label><select id="f-kind">{kinds.map(([k, l]) => <option value={k} selected={a.kind === k}>{l}</option>)}</select></div>
         <div class="field"><label>القسم</label><select id="f-section"><option value="">—</option>{SECTIONS.map((s) => <option value={s.slug} selected={a.section === s.slug}>{s.title}</option>)}</select></div>
         <div class="field"><label>الوسوم <span class="meta">(مفصولة بفاصلة)</span></label><input id="f-tags" value={(a.tags || []).join('، ')} /></div>
-        <label class="chk"><input type="checkbox" id="f-breaking" checked={!!a.breaking} /> عاجل</label>
-        <label class="chk"><input type="checkbox" id="f-featured" checked={!!a.featured} /> في الواجهة</label>
+        <label class="chk" data-k="news"><input type="checkbox" id="f-breaking" checked={!!a.breaking} /> عاجل</label>
+        <label class="chk"><input type="checkbox" id="f-featured" checked={!!a.featured} /> في واجهة الصفحة الرئيسية</label>
+      </section>
+      <section class="card">
+        <h2>الكاتب أو الكتّاب</h2>
+        <div id="authors" class="authors"></div>
+        <select id="add-author"><option value="">+ إضافة كاتب…</option>{writers.map((w) => <option value={w.id}>{w.name}</option>)}</select>
       </section>
       <section class="card">
         <h2>الصورة الرئيسية</h2>
         <div id="img-box" class="img-box">{img ? <img src={img.url} alt="" /> : <span class="meta">لا صورة</span>}</div>
         <input type="file" id="img-file" accept="image/jpeg,image/png,image/webp" hidden />
         <div style="display:flex;gap:8px;margin:10px 0"><button type="button" class="btn" id="img-pick">رفع صورة</button><button type="button" class="btn" id="img-clear">إزالة</button></div>
-        <div class="field"><label>حقوق الصورة</label><input id="f-credit" value={img?.credit || ''} placeholder="مثلاً: AFP" /></div>
-        <div class="field"><label>تعليق الصورة</label><input id="f-caption" value={img?.caption || ''} /></div>
+        <div class="field"><label>مصدر الصورة</label><input id="f-credit" value={img?.credit || ''} placeholder="مثلاً: AFP" /></div>
+        <div class="field"><label>التعليق</label><input id="f-caption" value={img?.caption || ''} /></div>
+        <div class="field"><label>وصف الصورة للقرّاء بالصوت</label><input id="f-alt" value={img?.alt || ''} /></div>
       </section>
       <section class="card">
-        <div class="field"><label>المصدر</label><input id="f-source" value={a.source || 'AXIOM+'} /></div>
-        <div class="field"><label>رابط المصدر</label><input id="f-sourceUrl" value={a.sourceUrl || ''} dir="ltr" /></div>
+        <h2>عناصر القالب</h2>
+        <div class="field" data-k="news"><label>المصدر (الجهة أو الوكالة)</label><input id="f-source" value={a.source || 'AXIOM+'} /></div>
+        <div class="field" data-k="news"><label>رابط الخبر الأصليّ</label><input id="f-sourceUrl" value={a.sourceUrl || ''} dir="ltr" /></div>
+        <div class="field" data-k="news"><label>سياق الخبر</label><textarea id="f-context" rows="3">{a.context || ''}</textarea></div>
+        <div class="field" data-k="analysis"><label>الخلاصة <span class="meta">(نقطة في كلّ سطر)</span></label><textarea id="f-summary" rows="4">{joinLines(a.summary)}</textarea></div>
+        <div class="field" data-k="investigation special"><label>فريق التحقيق</label><input id="f-researchTeam" value={a.researchTeam || ''} /></div>
+        <div class="field" data-k="investigation special"><label>منهجية التحقيق</label><textarea id="f-methodology" rows="4">{a.methodology || ''}</textarea></div>
+        <div class="field" data-k="study"><label>أبرز الخلاصات <span class="meta">(سطر لكلّ خلاصة)</span></label><textarea id="f-keyFindings" rows="4">{joinLines(a.keyFindings)}</textarea></div>
+        <div class="field" data-k="study"><label>التوصيات <span class="meta">(سطر لكلّ توصية)</span></label><textarea id="f-recommendations" rows="4">{joinLines(a.recommendations)}</textarea></div>
+        <div class="field"><label>ملاحظات التحرير للكاتب</label><textarea id="f-editorNote" rows="3">{a.editorNote || ''}</textarea></div>
         {!isNew && <a class="meta" href={`/newsroom/doc/${encodeURIComponent(id)}/`}>← صفحة المادّة والملاحظات والسجلّ</a>}
       </section>
     </aside>
   </div>
-  <script type="application/json" id="ed-data" set:html={JSON.stringify({ id: isNew ? null : id, img })}></script>
+  <script type="application/json" id="ed-data" set:html={JSON.stringify({ id: isNew ? null : id, img, writers, chosen })}></script>
   <style>
-    .ed { display: grid; grid-template-columns: 1fr 320px; gap: 18px; align-items: start; }
-    .ed-main { padding: 22px 26px; }
-    .ed-title { width: 100%; border: 0; font-family: var(--f-head); font-size: 26px; font-weight: 800; padding: 4px 0; outline: none; }
-    .ed-sub { width: 100%; border: 0; font-size: 18px; color: #444; padding: 4px 0 10px; outline: none; border-bottom: 1px solid var(--nr-line); }
-    .ed-ex { width: 100%; border: 1px solid var(--nr-line); border-radius: 10px; font: inherit; padding: 10px 12px; margin: 14px 0 10px; resize: vertical; background: #fafafb; }
+    .ed { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
+    .ed-main { padding: 26px 34px; }
+    .ed-title { width: 100%; border: 0; font-family: var(--f-head); font-size: 30px; font-weight: 800; line-height: 1.5; padding: 4px 0; outline: none; color: #111; }
+    .ed-sub { width: 100%; border: 0; font-family: var(--f-read); font-size: 20px; color: #444; padding: 4px 0 12px; outline: none; border-bottom: 1px solid var(--nr-line); }
+    .ed-ex { width: 100%; border: 1px solid var(--nr-line); border-radius: 10px; font-family: var(--f-ui); font-size: 15px; padding: 10px 12px; margin: 14px 0 10px; resize: vertical; background: #fafafb; }
     .ed-bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; position: sticky; top: 62px; background: #fff; padding: 8px 0; border-bottom: 1px solid var(--nr-line); z-index: 2; }
-    .ed-bar button { min-width: 36px; height: 34px; border: 1px solid var(--nr-line); background: #fff; border-radius: 8px; cursor: pointer; font: inherit; }
-    .ed-bar button:hover { border-color: var(--nr-red); color: var(--nr-red); }
-    .ed-body { min-height: 420px; outline: none; font-family: 'Noto Naskh Arabic', 'IBM Plex Sans Arabic', serif; font-size: 18px; line-height: 2.05; padding: 14px 2px; }
-    .ed-body h2 { font-family: var(--f-head); font-size: 20px; margin: 18px 0 6px; }
-    .ed-body blockquote { border-right: 3px solid var(--nr-red); margin: 12px 0; padding: 2px 14px; color: #444; }
-    .ed-body figure { margin: 14px 0; } .ed-body figure img { max-width: 100%; border-radius: 8px; } .ed-body figcaption { font-size: 13px; color: var(--nr-sub); }
-    .ed-body .nr-raw { background: #f3f3f6; border-radius: 8px; padding: 8px; color: var(--nr-sub); font-size: 13px; }
-    .ed-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 72px; }
+    .ed-bar button { min-width: 34px; height: 34px; border: 1px solid var(--nr-line); background: #fff; border-radius: 8px; cursor: pointer; font: 600 14px var(--f-ui); }
+    .ed-bar button:hover { border-color: var(--nr-red); }
+    .ed-bar .dot { font-size: 18px; }
+    .ed-bar select { height: 34px; border: 1px solid var(--nr-line); border-radius: 8px; font: inherit; padding: 0 8px; }
+    .ed-bar .sep { width: 1px; height: 22px; background: var(--nr-line); margin: 0 4px; }
+    /* النصّ بخطوط الموقع ومقاساته كما يظهر منشوراً */
+    .ed-body { min-height: 460px; outline: none; font-family: var(--f-read); font-size: 20px; line-height: 2.1; color: #26262b; padding: 18px 2px; display: flex; flex-direction: column; gap: 18px; }
+    .ed-body > * { margin: 0; }
+    .ed-body p.lead { font-size: 23px; font-weight: 600; line-height: 1.95; color: #16161a; }
+    .ed-body p.small { font-size: 16px; color: #6b6b74; }
+    .ed-body h2 { font-family: var(--f-head); font-weight: 800; font-size: 24px; color: #111; }
+    .ed-body h3 { font-family: var(--f-head); font-weight: 700; font-size: 20px; color: #111; }
+    .ed-body h4 { font-family: var(--f-head); font-weight: 700; font-size: 18px; color: #111; }
+    .ed-body blockquote { padding: 8px 0; border-block: 2px solid #CC0000; font-weight: 700; font-size: 26px; line-height: 1.8; text-align: center; color: #111; }
+    .ed-body ul, .ed-body ol { padding-right: 22px; font-size: 19px; line-height: 2; }
+    .ed-body strong { font-weight: 700; color: #111; }
+    .ed-body a { color: #CC0000; text-decoration: underline; }
+    .ed-body .pt-big { font-size: 1.22em; font-weight: 600; } .ed-body .pt-small { font-size: .85em; }
+    .ed-body .pt-c-red { color: #D0021B; } .ed-body .pt-c-blue { color: #1F5FAD; } .ed-body .pt-c-green { color: #1E7D4F; } .ed-body .pt-c-gray { color: #6b6b74; }
+    .ed-body .pt-mark { background: #FFE58A; color: #111; padding: 0 3px; border-radius: 2px; }
+    .ed-body .pt-fn { border-bottom: 2px dotted #CC0000; cursor: help; } .ed-body .pt-fn::after { content: '¹'; color: #CC0000; font-size: .7em; vertical-align: super; }
+    .ed-body figure { margin: 0; cursor: pointer; } .ed-body figure img { max-width: 100%; border-radius: 8px; display: block; } .ed-body figcaption { font: 13px var(--f-ui); color: var(--nr-sub); margin-top: 6px; }
+    .ed-body .nr-raw { background: #f3f3f6; border-radius: 8px; padding: 8px; color: var(--nr-sub); font: 13px var(--f-ui); }
+    .ed-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 72px; max-height: calc(100vh - 84px); overflow: auto; padding-bottom: 10px; }
     .ed-actions { display: flex; flex-wrap: wrap; gap: 8px; } .ed-actions .btn { flex: 1 1 auto; justify-content: center; }
     .chk { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-top: 6px; }
     .img-box { border: 1px dashed var(--nr-line); border-radius: 10px; min-height: 120px; display: grid; place-items: center; overflow: hidden; background: #fafafb; }
     .img-box img { width: 100%; display: block; }
-    .field select, .field input { width: 100%; }
-    @media (max-width: 980px) { .ed { grid-template-columns: 1fr; } .ed-side { position: static; } }
+    .field select, .field input, .field textarea, #add-author { width: 100%; font: inherit; border: 1px solid var(--nr-line); border-radius: 9px; padding: 8px 12px; background: #fff; }
+    .authors { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .author { display: flex; align-items: center; gap: 10px; border: 1px solid var(--nr-line); border-radius: 10px; padding: 6px 8px; }
+    .author img, .author .ph { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #eee; flex: none; display: grid; place-items: center; font-weight: 700; color: #999; }
+    .author b { display: block; font-size: 14px; } .author small { color: var(--nr-sub); font-size: 12px; }
+    .author button { margin-inline-start: auto; border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--nr-sub); }
+    [data-k].off { display: none; }
+    @media (max-width: 1100px) { .ed { grid-template-columns: 1fr; } .ed-side { position: static; max-height: none; } }
   </style>
   <script>
     import { domToPt } from '../../../lib/nr/pt.js';
     const $ = (s) => document.getElementById(s);
     const data = JSON.parse($('ed-data').textContent);
-    let img = data.img, dirty = false;
+    let img = data.img, dirty = false, authors = [...data.chosen];
     const body = $('f-body');
     const msg = (t, err) => { $('msg').textContent = t; $('msg').style.color = err ? '#cc0000' : ''; };
+    const touch = () => { dirty = true; count(); };
     const count = () => {
-      const n = (body.innerText.trim().match(/\S+/g) || []).length; $('wc').textContent = `${n} كلمة`;
+      const n = (body.innerText.trim().match(/\S+/g) || []).length; $('wc').textContent = `${n} كلمة · ${Math.max(1, Math.round(n / 220))} د قراءة`;
       const e = $('f-excerpt').value.length; $('ex-count').textContent = `${e} حرفاً` + (e && (e < 120 || e > 160) ? ' (الأفضل بين 120 و160)' : '');
     };
-    body.addEventListener('input', () => { dirty = true; count(); });
-    ['f-title', 'f-subtitle', 'f-excerpt', 'f-tags', 'f-credit', 'f-caption', 'f-source', 'f-sourceUrl'].forEach((i) => $(i).addEventListener('input', () => { dirty = true; count(); }));
+    body.addEventListener('input', touch);
+    document.querySelectorAll('.ed-side input, .ed-side textarea, .ed-main input, .ed-main textarea').forEach((el) => el.addEventListener('input', touch));
     count();
-    // شريط الأدوات
-    const block = (tag) => document.execCommand('formatBlock', false, tag);
+    // الحقول بحسب نوع المادّة، كما في قوالب الموقع
+    const kindFields = () => { const k = $('f-kind').value; document.querySelectorAll('[data-k]').forEach((el) => el.classList.toggle('off', !el.dataset.k.split(' ').includes(k))); };
+    $('f-kind').addEventListener('change', () => { kindFields(); touch(); });
+    kindFields();
+    // الكتّاب
+    const W = new Map(data.writers.map((w) => [w.id, w]));
+    const drawAuthors = () => {
+      $('authors').innerHTML = authors.map((id) => { const w = W.get(id) || { name: id, role: '' }; return `<div class="author">${w.photo ? `<img src="${w.photo}" alt="">` : `<span class="ph">${(w.name || '?')[0]}</span>`}<span><b>${w.name}</b><small>${w.role || ''}</small></span><button type="button" data-rm="${id}" title="إزالة">×</button></div>`; }).join('') || '<span class="meta">بلا كاتب: تُنسب المادّة إلى AXIOM+</span>';
+      $('authors').querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { authors = authors.filter((x) => x !== b.dataset.rm); drawAuthors(); touch(); }));
+    };
+    $('add-author').onchange = (e) => { const v = e.target.value; if (v && !authors.includes(v)) authors.push(v); e.target.value = ''; drawAuthors(); touch(); };
+    drawAuthors();
+    // أدوات التنسيق
+    const curBlock = () => { let n = getSelection().anchorNode; while (n && n.parentNode !== body) n = n.parentNode; return n && n.nodeType === 1 ? n : null; };
+    const wrap = (cls, tag = 'span') => {
+      const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed) return msg('حدّد النصّ أوّلاً.', true);
+      const r = sel.getRangeAt(0); const frag = r.extractContents();
+      if (cls.startsWith('pt-c-')) frag.querySelectorAll('span[class^="pt-c-"]').forEach((s) => s.replaceWith(...s.childNodes));
+      const el = document.createElement(tag); if (cls) el.className = cls; el.appendChild(frag); r.insertNode(el);
+      sel.removeAllRanges(); const nr = document.createRange(); nr.selectNodeContents(el); sel.addRange(nr);
+    };
+    $('blk').onchange = (e) => {
+      body.focus(); const v = e.target.value;
+      const tag = { p: 'P', lead: 'P', small: 'P', h2: 'H2', h3: 'H3', h4: 'H4', quote: 'BLOCKQUOTE' }[v];
+      document.execCommand('formatBlock', false, tag);
+      const b = curBlock(); if (b) { b.classList.remove('lead', 'small'); if (v === 'lead' || v === 'small') b.classList.add(v); }
+      touch();
+    };
+    document.addEventListener('selectionchange', () => {
+      const b = curBlock(); if (!b) return;
+      const t = b.tagName.toLowerCase();
+      $('blk').value = t === 'p' ? (b.classList.contains('lead') ? 'lead' : b.classList.contains('small') ? 'small' : 'p') : t === 'blockquote' ? 'quote' : (['h2', 'h3', 'h4'].includes(t) ? t : 'p');
+    });
     document.querySelectorAll('.ed-bar [data-cmd]').forEach((b) => b.addEventListener('mousedown', (e) => {
       e.preventDefault();
       const c = b.dataset.cmd;
-      if (c === 'p') block('P'); else if (c === 'h2') block('H2'); else if (c === 'quote') block('BLOCKQUOTE');
-      else if (c === 'bold') document.execCommand('bold'); else if (c === 'italic') document.execCommand('italic');
+      if (c === 'bold') document.execCommand('bold'); else if (c === 'italic') document.execCommand('italic');
+      else if (c === 'underline') document.execCommand('underline'); else if (c === 'strike') document.execCommand('strikeThrough');
+      else if (c === 'big' || c === 'small' || c.startsWith('c-')) wrap('pt-' + c);
+      else if (c === 'mark') wrap('pt-mark', 'mark');
+      else if (c === 'clear') { const s = getSelection(); if (!s.isCollapsed) document.execCommand('insertText', false, s.toString()); }
       else if (c === 'ul') document.execCommand('insertUnorderedList'); else if (c === 'ol') document.execCommand('insertOrderedList');
-      else if (c === 'link') { const u = prompt('الرابط:'); if (u) document.execCommand('createLink', false, u); }
+      else if (c === 'link') { if (getSelection().isCollapsed) return msg('حدّد نصّ الرابط أوّلاً.', true); const u = prompt('الرابط (https://…):'); if (u) document.execCommand('createLink', false, u); }
+      else if (c === 'fn') { if (getSelection().isCollapsed) return msg('حدّد الكلمة التي يتعلّق بها الهامش.', true); const t = prompt('نصّ الهامش (المؤلّف، العنوان، الناشر، السنة، الصفحة):'); if (t) { wrap('pt-fn'); const s = getSelection().anchorNode; const el = (s.nodeType === 1 ? s : s.parentElement).closest('.pt-fn'); if (el) el.dataset.note = t; } }
       else if (c === 'img') { pickFor = 'inline'; $('img-file').click(); }
-      dirty = true;
+      touch();
     }));
-    // لصق نصّ خالص فقط، كي لا تدخل تنسيقات المواقع الأخرى
+    // تعليق الصورة الداخلية ومصدرها بالنقر عليها
+    body.addEventListener('click', (e) => {
+      const f = e.target.closest('figure'); if (!f) return;
+      const cap = prompt('تعليق الصورة:', f.dataset.caption || ''); if (cap === null) return;
+      const cr = prompt('مصدر الصورة:', f.dataset.credit || ''); if (cr === null) return;
+      f.dataset.caption = cap; f.dataset.credit = cr; f.querySelector('figcaption').textContent = [cap, cr].filter(Boolean).join(' · '); touch();
+    });
     body.addEventListener('paste', (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t); });
     // الصور
     let pickFor = 'main';
     $('img-pick').onclick = () => { pickFor = 'main'; $('img-file').click(); };
-    $('img-clear').onclick = () => { img = null; $('img-box').innerHTML = '<span class="meta">لا صورة</span>'; dirty = true; };
+    $('img-clear').onclick = () => { img = null; $('img-box').innerHTML = '<span class="meta">لا صورة</span>'; touch(); };
     $('img-file').onchange = async (e) => {
       const file = e.target.files[0]; e.target.value = '';
       if (!file) return;
@@ -134,35 +233,45 @@ const LABEL = { save: 'حفظ', submit: 'إرسال للمراجعة', publish: 
       if (r.error) return msg(r.error, true);
       msg('');
       if (pickFor === 'main') { img = { ref: r.ref, url: r.url }; $('img-box').innerHTML = `<img src="${r.url}" alt="">`; }
-      else { body.focus(); document.execCommand('insertHTML', false, `<figure contenteditable="false" data-ref="${r.ref}" data-caption=""><img src="${r.url}" alt=""><figcaption></figcaption></figure><p><br></p>`); }
-      dirty = true;
+      else { body.focus(); document.execCommand('insertHTML', false, `<figure contenteditable="false" data-ref="${r.ref}" data-caption="" data-credit=""><img src="${r.url}" alt=""><figcaption></figcaption></figure><p><br></p>`); }
+      touch();
     };
-    // الحفظ والانتقال بين المراحل
+    // الحفظ والمعاينة والانتقال بين المراحل
+    const fields = () => ({
+      title: $('f-title').value, subtitle: $('f-subtitle').value, excerpt: $('f-excerpt').value,
+      kind: $('f-kind').value, section: $('f-section').value, tags: $('f-tags').value,
+      breaking: $('f-breaking').checked, featured: $('f-featured').checked,
+      source: $('f-source').value, sourceUrl: $('f-sourceUrl').value, context: $('f-context').value,
+      summary: $('f-summary').value, researchTeam: $('f-researchTeam').value, methodology: $('f-methodology').value,
+      keyFindings: $('f-keyFindings').value, recommendations: $('f-recommendations').value, editorNote: $('f-editorNote').value,
+      authors, body: domToPt(body),
+      image: img ? { ref: img.ref, credit: $('f-credit').value, caption: $('f-caption').value, alt: $('f-alt').value } : null,
+    });
+    const send = async (action, reason = '') => {
+      document.querySelectorAll('.ed-actions .btn').forEach((x) => (x.disabled = true));
+      msg('جارٍ الحفظ…');
+      const r = await fetch('/newsroom/api/save/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id, action, reason, fields: fields() }) }).then((x) => x.json()).catch(() => ({ error: 'تعذّر الاتّصال.' }));
+      document.querySelectorAll('.ed-actions .btn').forEach((x) => (x.disabled = false));
+      if (r.error) { msg(r.error, true); return null; }
+      dirty = false; return r;
+    };
     document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
       const action = b.dataset.act;
       let reason = '';
       if (action === 'hold') { reason = prompt('سبب الحجز:') || ''; if (!reason) return; }
       if (action === 'publish' && !confirm('نشر المادّة الآن؟')) return;
       if (action === 'unpublish' && !confirm('سحب المادّة من النشر؟')) return;
-      const fields = {
-        title: $('f-title').value, subtitle: $('f-subtitle').value, excerpt: $('f-excerpt').value,
-        kind: $('f-kind').value, section: $('f-section').value, tags: $('f-tags').value,
-        breaking: $('f-breaking').checked, featured: $('f-featured').checked,
-        source: $('f-source').value, sourceUrl: $('f-sourceUrl').value,
-        body: domToPt(body),
-        image: img ? { ref: img.ref, credit: $('f-credit').value, caption: $('f-caption').value } : null,
-      };
-      document.querySelectorAll('[data-act]').forEach((x) => (x.disabled = true));
-      msg('جارٍ الحفظ…');
-      const r = await fetch('/newsroom/api/save/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id, action, reason, fields }) }).then((x) => x.json()).catch(() => ({ error: 'تعذّر الاتّصال.' }));
-      document.querySelectorAll('[data-act]').forEach((x) => (x.disabled = false));
-      if (r.error) return msg(r.error, true);
-      dirty = false;
+      const r = await send(action, reason); if (!r) return;
       if (!data.id || action !== 'save') location.href = `/newsroom/edit/${encodeURIComponent(r.id)}/?saved=${action}`;
       else msg('حُفظ ✓ ' + new Date().toLocaleTimeString('ar-LB-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
     }));
+    $('preview').onclick = async () => {
+      const w = window.open('about:blank', '_blank');
+      let id = data.id;
+      if (dirty || !id) { const r = await send('save'); if (!r) { w?.close(); return; } id = r.id; if (!data.id) { data.id = id; history.replaceState(null, '', `/newsroom/edit/${encodeURIComponent(id)}/`); } msg('حُفظ ✓'); }
+      if (w) w.location = `/newsroom/preview/${encodeURIComponent(id)}/`;
+    };
     if (new URLSearchParams(location.search).get('saved')) msg('حُفظ ✓');
-    // تذكير قبل المغادرة بلا حفظ، وحفظ بـCtrl+S
     window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); document.querySelector('[data-act="save"]')?.click(); } });
   </script>

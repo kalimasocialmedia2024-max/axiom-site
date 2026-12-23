@@ -3,7 +3,9 @@
 import { query, ALL, ARTICLE } from '../../lib/sanity.js';
 import { allD1, articleD1 } from '../../lib/store-d1.js';
 
-const norm = (v) => JSON.stringify(v, (k, x) => (x === undefined ? null : x));
+// مقارنة لا تتأثّر بترتيب المفاتيح (Sanity تعيدها مرتّبة أبجدياً)
+const canon = (x) => (Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k] === undefined ? null : x[k])])) : (x === undefined ? null : x));
+const norm = (v) => JSON.stringify(canon(v));
 function diff(a, b, path = '', out = []) {
   if (out.length > 30) return out;
   if (norm(a) === norm(b)) return out;
@@ -28,8 +30,9 @@ export async function GET({ locals }) {
   const fieldDiffs = [];
   for (const [id, a] of sids) if (lids.has(id)) { const d = diff(a, lids.get(id), id); if (d.length) fieldDiffs.push(...d.slice(0, 3)); if (fieldDiffs.length > 40) break; }
   report.sections.articles = { sanity: S.articles.length, d1: L.articles.length, missingInD1: missing.length, missingSample: missing.slice(0, 5), fieldDiffs: fieldDiffs.slice(0, 40) };
+  const bySlug = (arr) => (arr || []).slice().sort((a, b) => String(a?.slug).localeCompare(String(b?.slug)));
   for (const k of ['writers', 'episodes', 'programs', 'pages', 'exDom', 'noHot', 'watch', 'settings']) {
-    const d = diff(S[k], L[k], k);
+    const d = k === 'pages' ? diff(bySlug(S[k]), bySlug(L[k]), k) : diff(S[k], L[k], k);
     report.sections[k] = { ok: d.length === 0, diffs: d.slice(0, 6) };
   }
   // عيّنة موادّ كاملة

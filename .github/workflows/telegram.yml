@@ -133,3 +133,12 @@ jobs:
       - name: إبلاغ محرّكات البحث (IndexNow)
         if: always()
         run: node scripts/indexnow.mjs
+      - name: غرفة التحرير المستقلّة (مزامنة D1 كلّ 15 دقيقة)
+        if: always()
+        timeout-minutes: 6
+        run: |
+          for i in $(seq 1 30); do
+            r=$(curl -s --max-time 60 "https://axiomplusmedia.com/api/mirror-run?x=$RANDOM")
+            echo "$i $r"
+            echo "$r" | grep -q '"more":true' || break
+          done

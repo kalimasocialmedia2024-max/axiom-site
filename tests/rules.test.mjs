@@ -639,3 +639,8 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('LEBGAP_ الخبر العادي لا يخضع للقاعدة', () => assert.equal(lebanonGap({ slug: 'some-news' }, 'إيران', items), null));
   t('LEBGAP_ تعليمات المحرّر تفرض لبنان أوّلاً', () => assert.ok(readFileSync(new URL('../editors/world-press.md', import.meta.url), 'utf8').includes('LEBANON FIRST')));
 }
+// 23/12/2026: موجز لا يُسقط صحيفة مقفلة: عنوانها وملخّصها ممّا كتبته، يُنسبان إليها دون زيادة.
+{
+  const wp = readFileSync(new URL('../editors/world-press.md', import.meta.url), 'utf8');
+  t('WPTEXT_ المادّة المقفلة تُكتب من عنوانها وملخّصها لا تُسقط', () => assert.ok(wp.includes('TEXT MISSING') && wp.includes('title and feedSummary') && !wp.includes('a point you could not read is dropped, not guessed')));
+}

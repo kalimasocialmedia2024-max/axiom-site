@@ -21,6 +21,6 @@ export async function POST({ locals, request }) {
   const ref = `r2img-${hash}-${dim.w}x${dim.h}-${dim.ext}`;
   if (!(await env.ARCHIVE.head('media/' + name))) await env.ARCHIVE.put('media/' + name, buf, { httpMetadata: { contentType: dim.mime, cacheControl: 'public, max-age=31536000, immutable' } });
   await env.NEWSROOM.prepare(`INSERT INTO assets(id,kind,url,r2_key,mime,w,h,size,created_at,data) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`)
-    .bind(ref, 'image', `/media/${name}`, 'media/' + name, dim.mime, dim.w, dim.h, buf.length, new Date().toISOString(), JSON.stringify({ originalFilename: String(file.name || '').slice(0, 120), by: user.id })).run();
-  return j({ ok: true, ref, url: `/media/${name}`, w: dim.w, h: dim.h });
+    .bind(ref, 'image', `/img/${name}`, 'media/' + name, dim.mime, dim.w, dim.h, buf.length, new Date().toISOString(), JSON.stringify({ originalFilename: String(file.name || '').slice(0, 120), by: user.id })).run();
+  return j({ ok: true, ref, url: `/img/${name}`, w: dim.w, h: dim.h });
 }

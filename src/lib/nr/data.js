@@ -23,7 +23,7 @@ const COLS = `id, kind, section, workflow, published_at, updated_at, slug,
 
 export function imgUrl(ref, w = 400) {
   const r2 = /^r2img-([a-f0-9]+)-(\d+x\d+)-(\w+)$/.exec(ref || '');
-  if (r2) return `/media/${r2[1]}-${r2[2]}.${r2[3]}`;
+  if (r2) return `/img/${r2[1]}-${r2[2]}.${r2[3]}`;
   const m = /^image-([a-f0-9]+)-(\d+x\d+)-(\w+)$/.exec(ref || '');
   return m ? `https://cdn.sanity.io/images/9rw3viyf/production/${m[1]}-${m[2]}.${m[3]}?w=${w}&auto=format` : '';
 }

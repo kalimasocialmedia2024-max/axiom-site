@@ -1,4 +1,4 @@
-// صور غرفة التحرير المستقلّة من مخزن R2 (media/). أسماء الملفّات مشتقّة من بصمة المحتوى، فتُحفظ سنة كاملة.
+// صور غرفة التحرير المستقلّة من مخزن R2 (media/)، على /img/ (لا /media/: ذاك مسار صفحات الحلقات). أسماء الملفّات مشتقّة من بصمة المحتوى، فتُحفظ سنة كاملة.
 export async function GET({ params, locals }) {
   const f = String(params.file || '');
   if (!/^[a-f0-9]{8,64}-\d+x\d+\.(jpg|jpeg|png|webp|gif)$/i.test(f)) return new Response('not found', { status: 404 });

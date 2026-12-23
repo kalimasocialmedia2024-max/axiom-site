@@ -711,3 +711,14 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const ed = readFileSync(new URL('../src/pages/newsroom/edit/[id].astro', import.meta.url), 'utf8');
   t('NRS_ المحرّر بخطّ القراءة نفسه في الموقع، وفيه المعاينة واختيار الكاتب', () => assert.ok(ed.includes('font-family: var(--f-read)') && ed.includes('/newsroom/preview/') && ed.includes('add-author')));
 }
+// 23/12/2026 (الناشر: "استمع عبر AXIOM+ متوقّف؟"): مسار صور الغرفة /media/[file] ابتلع صفحات الحلقات /media/[slug] فأعادت 404.
+// لا مسار ديناميكي ثانٍ داخل مجلّد واحد، وصور الغرفة على /img/.
+{
+  const { readdirSync } = await import('node:fs');
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(d + '/' + e.name) : [d]);
+  const dirs = [...new Set(walk(new URL('../src/pages', import.meta.url).pathname))];
+  const clash = dirs.filter((d) => readdirSync(d).filter((f) => /^\[[^\]]+\]\.(astro|js|ts)$/.test(f)).length > 1);
+  t('ROUTE_ لا مساران ديناميكيان في مجلّد واحد', () => assert.deepEqual(clash, []));
+  const S = await import('../src/lib/store-d1.js');
+  t('ROUTE_ صور الغرفة على /img/ لا /media/', () => assert.ok(S.assetUrl('r2img-ab12-800x600-jpg').includes('/img/ab12-800x600.jpg')));
+}

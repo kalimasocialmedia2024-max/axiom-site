@@ -10,7 +10,7 @@ export function assetUrl(ref) {
   if (m) return `https://cdn.sanity.io/images/${P}/${D}/${m[1]}-${m[2]}.${m[3]}`;
   // صور غرفة التحرير المستقلّة: محفوظة في R2 وتُخدم من الموقع نفسه
   m = /^r2img-([a-f0-9]+)-(\d+x\d+)-(\w+)$/.exec(s);
-  if (m) return `https://axiomplusmedia.com/media/${m[1]}-${m[2]}.${m[3]}`;
+  if (m) return `https://axiomplusmedia.com/img/${m[1]}-${m[2]}.${m[3]}`;
   m = /^file-([a-f0-9]+)-(\w+)$/.exec(s);
   if (m) return `https://cdn.sanity.io/files/${P}/${D}/${m[1]}.${m[2]}`;
   return null;

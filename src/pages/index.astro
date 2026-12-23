@@ -44,7 +44,10 @@ const moreOf = (a) => {
   return opinionAll.filter((x) => x.slug !== a.slug && x.authors?.[0]?.slug === w.slug).length;
 };
 // المادّة الأبرز في قسم "تحقيقات وخاصّ": أحدث تحقيق أو مادّة خاصّة، والمصوّرة أولاً.
-const invLead = pick(imageFirst([...byKind(A, 'investigation'), ...byKind(A, 'special')].sort((x, y) => new Date(y.publishedAt) - new Date(x.publishedAt))), 1)[0];
+// 23/12/2026 (الناشر: "نشرت خاصّ، لماذا لم يأخذ مكانه؟"): أحدث مادّة خاصّة أو تحقيق تتصدّر قسمها دائماً،
+// ولو ظهرت في الواجهة أيضاً؛ كان منع التكرار يُخرجها من قسمها فيبقى فيه الخاصّ القديم.
+const invLead = imageFirst([...byKind(A, 'investigation'), ...byKind(A, 'special')].sort((x, y) => new Date(y.publishedAt) - new Date(x.publishedAt)))[0];
+if (invLead) used.add(invLead.slug);
 const specials = pick([...byKind(A, 'special'), ...byKind(A, 'investigation')], 3);
 const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
 const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);

@@ -644,3 +644,8 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const wp = readFileSync(new URL('../editors/world-press.md', import.meta.url), 'utf8');
   t('WPTEXT_ المادّة المقفلة تُكتب من عنوانها وملخّصها لا تُسقط', () => assert.ok(wp.includes('TEXT MISSING') && wp.includes('title and feedSummary') && !wp.includes('a point you could not read is dropped, not guessed')));
 }
+// 23/12/2026 (الناشر: "نشرت خاصّ، لماذا لم يأخذ مكانه؟"): أحدث خاصّ يتصدّر قسم "تحقيقات وخاصّ" ولو ظهر في الواجهة.
+{
+  const idx = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  t('SPECIAL_ أحدث خاصّ لا يُستبعد من قسمه بمنع التكرار', () => assert.ok(/const invLead = imageFirst\(/.test(idx) && !/const invLead = pick\(/.test(idx)));
+}

@@ -675,3 +675,14 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const mw = readFileSync(new URL('../src/middleware.js', import.meta.url), 'utf8');
   t('NR_ صفحات الغرفة لا تُحفظ في الحافّة', () => assert.ok(mw.includes("startsWith('/newsroom')") && mw.includes('private, no-store')));
 }
+// 23/12/2026: المرحلة 2: إسقاطات القراءة من D1 تطابق إسقاطات Sanity.
+{
+  const S = await import('../src/lib/store-d1.js');
+  t('D1READ_ رابط الصورة يُشتقّ من معرّفها', () => assert.equal(S.assetUrl('image-abc123-800x600-jpg'), 'https://cdn.sanity.io/images/9rw3viyf/production/abc123-800x600.jpg'));
+  t('D1READ_ رابط الملفّ يُشتقّ من معرّفه', () => assert.equal(S.assetUrl('file-abc123-pdf'), 'https://cdn.sanity.io/files/9rw3viyf/production/abc123.pdf'));
+  t('D1READ_ pt::text وعدد الكلمات', () => assert.equal(S.ptText([{ _type: 'block', children: [{ text: 'أ ب' }] }, { _type: 'block', children: [{ text: 'ج' }] }]), 'أ ب\n\nج'));
+  const W = new Map([['w1', { _id: 'w1', name: 'كاتب', slug: { current: 'k' } }]]);
+  const li = S.listItem({ _id: 'x', kind: 'news', title: 'ع', slug: { current: 's' }, _createdAt: 'c', feedImage: 'http://f', source: 'م', history: [{ status: 'image-guard', by: 'هيئة التحرير' }], authors: [{ _ref: 'w1' }] }, W);
+  t('D1READ_ بند القائمة: الصورة من المصدر وfeedImg وتاريخ الإنشاء والكاتب', () => assert.ok(li.image.url === 'http://f' && li.feedImg?.url === 'http://f' && li.publishedAt === 'c' && li.authors[0].slug === 'k' && li.bodyWords === null));
+  t('D1READ_ تعديل بشري يلغي feedImg', () => assert.equal(S.listItem({ _id: 'x', kind: 'news', feedImage: 'f', history: [{ status: 'image-guard' }, { by: 'سارة' }] }, W).feedImg, null));
+}

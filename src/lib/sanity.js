@@ -38,7 +38,7 @@ export const ARTICLE = `{
 }`;
 
 // نسخة خفيفة للقوائم: بلا نصّ المادّة والحقول الطويلة. النصّ الكامل يُجلب في صفحة المادّة وحدها.
-const LIST = `{
+export const LIST = `{
   _id, title, "slug": slug.current, kind, section, subtitle, excerpt,
   "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt,
   readingMinutes, "bodyWords": length(string::split(pt::text(body), " ")), breaking, featured, source, sourceUrl, researchTeam,
@@ -55,7 +55,7 @@ const EPISODE = `{
   "program": program->{ title, "slug": slug.current }
 }`;
 
-const ALL = `{
+export const ALL = `{
   "articles": (*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow)) && kind == "news"] | order(publishedAt desc)[0...400] ${LIST}) + (*[_type == "article" && defined(slug.current) && kind != "news"] | order(publishedAt desc)[0...300] ${LIST}),
   "writers": *[_type == "writer" && defined(slug.current) && showOnSite != false] | order(name asc) ${PERSON},
   "episodes": *[_type == "episode" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc) ${EPISODE},

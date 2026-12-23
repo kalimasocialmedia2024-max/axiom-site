@@ -78,8 +78,8 @@ async function writers(db) {
 
 export async function allD1(db) {
   const [news, views, small, W] = await Promise.all([
-    db.prepare(`SELECT data FROM docs WHERE ${PUBLISHED} AND kind='news' ORDER BY published_at DESC LIMIT 400`).all(),
-    db.prepare(`SELECT data FROM docs WHERE type='article' AND is_draft=0 AND slug IS NOT NULL AND (kind IS NULL OR kind!='news') ORDER BY published_at DESC LIMIT 300`).all(),
+    db.prepare(`SELECT data FROM docs WHERE ${PUBLISHED} AND kind='news' ORDER BY julianday(published_at) DESC LIMIT 400`).all(),
+    db.prepare(`SELECT data FROM docs WHERE type='article' AND is_draft=0 AND slug IS NOT NULL AND (kind IS NULL OR kind!='news') ORDER BY julianday(published_at) DESC LIMIT 300`).all(),
     db.prepare(`SELECT data FROM docs WHERE is_draft=0 AND (type IN ('episode','program','page','siteSettings') OR id IN ('image-library','breaking-watch'))`).all(),
     writers(db),
   ]);
@@ -135,7 +135,7 @@ export async function findBySlugD1(db, slugs) {
 export async function slugCandidatesD1(db, ws) {
   const w = ws.slice(0, 6);
   if (!w.length) return [];
-  const r = await db.prepare(`SELECT slug, kind FROM docs WHERE ${PUBLISHED} AND (${w.map(() => 'slug LIKE ?').join(' OR ')}) ORDER BY published_at DESC LIMIT 300`).bind(...w.map((x) => `%${x}%`)).all();
+  const r = await db.prepare(`SELECT slug, kind FROM docs WHERE ${PUBLISHED} AND (${w.map(() => 'slug LIKE ?').join(' OR ')}) ORDER BY julianday(published_at) DESC LIMIT 300`).bind(...w.map((x) => `%${x}%`)).all();
   return (r.results || []).map((x) => ({ slug: x.slug, kind: x.kind }));
 }
 
@@ -152,7 +152,7 @@ export async function listD1(db, { kind, section, tag, tags, notSections, writer
     where.push(`EXISTS (SELECT 1 FROM json_each(docs.data,'$.authors') WHERE json_extract(value,'$._ref')=?)`); args.push(w.id);
   }
   const [rows, W] = await Promise.all([
-    db.prepare(`SELECT data FROM docs WHERE ${where.join(' AND ')} ORDER BY published_at DESC LIMIT ?`).bind(...args, limit).all(),
+    db.prepare(`SELECT data FROM docs WHERE ${where.join(' AND ')} ORDER BY julianday(published_at) DESC LIMIT ?`).bind(...args, limit).all(),
     writers(db),
   ]);
   return parse(rows).map((a) => listItem(a, W));
@@ -163,7 +163,7 @@ export async function indexD1(db) {
     db.prepare(`SELECT id, slug, kind, section, published_at, created_at, updated_at,
       json_extract(data,'$.title') title, json_extract(data,'$.excerpt') excerpt, json_extract(data,'$.subtitle') subtitle,
       json_extract(data,'$.tags') tags, json_extract(data,'$.authors') authors
-      FROM docs WHERE ${PUBLISHED} ORDER BY published_at DESC LIMIT 5000`).all(),
+      FROM docs WHERE ${PUBLISHED} ORDER BY julianday(published_at) DESC LIMIT 5000`).all(),
     writers(db),
   ]);
   return (rows.results || []).map((r) => ({

@@ -2,6 +2,7 @@
 // يُقرأ المنشور فقط (published): لا يظهر على الموقع إلا ما نشره رئيس التحرير.
 
 import { SECTIONS } from './config.js';
+import { allD1, articleD1, findBySlugD1, slugCandidatesD1, listD1, indexD1 } from './store-d1.js';
 import { stampedBySource } from './image-stamp.js';
 import { sampleData } from './sample.js';
 
@@ -67,6 +68,34 @@ export const ALL = `{
   "settings": *[_type == "siteSettings"][0] { breakingText, markets, matches, mostReadManual[]->{ title, "slug": slug.current, kind } }
 }`;
 
+// 23/12/2026 (الانتقال إلى غرفة التحرير المستقلّة): مصدر القراءة D1 حين يُفعَّل read_source=d1 وكانت آخر مزامنة
+// حديثة (أقلّ من 20 دقيقة). أيّ خطأ أو قاعدة متأخّرة أو مادّة غير موجودة بعد في D1: الرجوع إلى Sanity تلقائياً.
+let srcFlag = { t: 0, on: false };
+async function readDb() {
+  const db = globalThis.__axNewsroom;
+  if (!db) return null;
+  if (Date.now() - srcFlag.t > 30 * 1000) {
+    srcFlag.t = Date.now();
+    try {
+      const r = await db.prepare(`SELECT key, value FROM sync_state WHERE key IN ('read_source','lastRun')`).all();
+      const m = Object.fromEntries((r.results || []).map((x) => [x.key, x.value]));
+      srcFlag.on = m.read_source === 'd1' && Date.now() - Date.parse(m.lastRun || 0) < 20 * 60 * 1000;
+    } catch { srcFlag.on = false; }
+  }
+  return srcFlag.on ? db : null;
+}
+async function either(fromD1, fromSanity, { emptyFallback = false } = {}) {
+  const db = await readDb();
+  if (db) {
+    try {
+      const r = await fromD1(db);
+      if (!(emptyFallback && (r === null || r === undefined))) return r;
+    } catch (e) { console.log('d1-read', String(e?.message || e).slice(0, 120)); }
+  }
+  return fromSanity();
+}
+export const readSource = async () => ((await readDb()) ? 'd1' : 'sanity');
+
 // ذاكرة مؤقّتة لدقيقة واحدة: ما يُنشر في Sanity يظهر على الموقع خلال دقيقة.
 let cache;
 let cachedAt = 0;
@@ -76,7 +105,7 @@ export function getData() {
   if (!cache || Date.now() - cachedAt > TTL) {
     cachedAt = Date.now();
     const prev = cache;
-    const next = (sanityEnabled ? query(ALL) : Promise.resolve(sampleData())).then(normalize);
+    const next = (sanityEnabled ? either((db) => allD1(db), () => query(ALL)) : Promise.resolve(sampleData())).then(normalize);
     cache = prev ? next.catch(() => prev) : next;
   }
   return cache;
@@ -156,23 +185,24 @@ const q = (s) => JSON.stringify(String(s));
 export function getArticle(kind, slugs) {
   if (!sanityEnabled) return getData().then((d) => d.articles.find((x) => x.kind === kind && slugs.includes(x.slug)) || null);
   const list = [...new Set(slugs.filter(Boolean))];
-  return cached(`a:${kind}:${list.join('|')}`, TTL, () =>
-    query(`*[_type == "article" && (kind == ${q(kind)}${kind === 'news' ? ' || !defined(kind)' : ''}) && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0] ${ARTICLE}`).then((a) => (a ? fix({ ...a, kind: a.kind || 'news' }) : null)));
+  return cached(`a:${kind}:${list.join('|')}`, TTL, () => either((db) => articleD1(db, kind, list),
+    () => query(`*[_type == "article" && (kind == ${q(kind)}${kind === 'news' ? ' || !defined(kind)' : ''}) && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0] ${ARTICLE}`), { emptyFallback: true })
+    .then((a) => (a ? fix({ ...a, kind: a.kind || 'news' }) : null)));
 }
 
 // 22/12/2026: مادّة منشورة بالرابط نفسه تحت نوع آخر (رابط /news/ لملفّ خاصّ مثلاً)، ليُعاد التوجيه إليها.
 export function findBySlug(slugs) {
   if (!sanityEnabled) return Promise.resolve(null);
   const list = [...new Set(slugs.filter(Boolean))];
-  return cached(`fs:${list.join('|')}`, TTL, () =>
-    query(`*[_type == "article" && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0]{"slug": slug.current, kind}`));
+  return cached(`fs:${list.join('|')}`, TTL, () => either((db) => findBySlugD1(db, list),
+    () => query(`*[_type == "article" && (workflow == "published" || !defined(workflow)) && slug.current in [${list.map(q).join(',')}]][0]{"slug": slug.current, kind}`), { emptyFallback: true }));
 }
 // مرشّحون لأقرب خبر: الأخبار المنشورة التي يحمل رابطها إحدى كلمات الرابط القديم.
 export function slugCandidates(words) {
   if (!sanityEnabled || !words.length) return Promise.resolve([]);
   const cond = words.slice(0, 6).map((w) => `slug.current match ${q(w)}`).join(' || ');
-  return cached(`sc:${words.join('|')}`, TTL, () =>
-    query(`*[_type == "article" && (workflow == "published" || !defined(workflow)) && (${cond})] | order(publishedAt desc)[0...300]{"slug": slug.current, kind}`).then((r) => r || []));
+  return cached(`sc:${words.join('|')}`, TTL, () => either((db) => slugCandidatesD1(db, words),
+    () => query(`*[_type == "article" && (workflow == "published" || !defined(workflow)) && (${cond})] | order(publishedAt desc)[0...300]{"slug": slug.current, kind}`)).then((r) => r || []));
 }
 
 // قائمة موادّ بحسب شرط (قسم، نوع، وسم، كاتب)، من الأرشيف كلّه لا من الأحدث فقط.
@@ -189,16 +219,16 @@ export function getList({ kind, section, tag, tags, notSections, writer, limit =
   if (tags) cond.push(`count(tags[@ in [${tags.map(q).join(',')}]]) > 0`);
   if (notSections) cond.push(`!(section in [${notSections.map(q).join(',')}])`);
   if (writer) cond.push(`${q(writer)} in authors[]->slug.current`);
-  return cached(`l:${kind}:${section}:${tag}:${(tags || []).join('|')}:${(notSections || []).join('|')}:${writer}:${limit}`, TTL, () =>
-    query(`*[${cond.join(' && ')}] | order(publishedAt desc)[0...${limit}] ${LIST}`).then((r) => (r || []).map(fix)));
+  return cached(`l:${kind}:${section}:${tag}:${(tags || []).join('|')}:${(notSections || []).join('|')}:${writer}:${limit}`, TTL, () => either((db) => listD1(db, { kind, section, tag, tags, notSections, writer, limit }),
+    () => query(`*[${cond.join(' && ')}] | order(publishedAt desc)[0...${limit}] ${LIST}`)).then((r) => (r || []).map(fix)));
 }
 
 // فهرس خفيف لكلّ الأرشيف (للبحث وخريطة الموقع): عنوان ورابط وتاريخ ووسوم فقط، يُحدَّث كلّ عشر دقائق.
 export function getIndex() {
   if (!sanityEnabled) return getData().then((d) => d.articles);
-  return cached('index', 10 * 60 * 1000, () =>
+  return cached('index', 10 * 60 * 1000, () => either((db) => indexD1(db), () =>
     query(`*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow))] | order(publishedAt desc)[0...5000]{ title, "slug": slug.current, kind, section, excerpt, subtitle, "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt, tags, "authors": authors[]->{ name, "slug": slug.current } }`)
-      .then((r) => (r || []).map((a) => ({ ...a, tags: a.tags || [], authors: a.authors || [] }))));
+      ).then((r) => (r || []).map((a) => ({ ...a, tags: a.tags || [], authors: a.authors || [] }))));
 }
 
 // أدوات مساعدة

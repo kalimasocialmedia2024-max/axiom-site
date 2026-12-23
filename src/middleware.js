@@ -2,6 +2,8 @@
 // كي يرى القرّاء كلّ خبر وتعديل خلال دقيقة بدل ساعات.
 // غرفة التحرير: لا تُحفظ صفحاتها في أيّ مكان (خاصّة بكلّ مستخدم).
 export const onRequest = async (ctx, next) => {
+  // قاعدة غرفة التحرير المستقلّة متاحة لطبقة القراءة (sanity.js) من دون تمرير env في كلّ دالّة
+  if (ctx.locals?.runtime?.env?.NEWSROOM) globalThis.__axNewsroom = ctx.locals.runtime.env.NEWSROOM;
   const res = await next();
   if (new URL(ctx.request.url).pathname.startsWith('/newsroom')) {
     const h = new Headers(res.headers);

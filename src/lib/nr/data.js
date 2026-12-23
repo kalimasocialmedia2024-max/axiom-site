@@ -88,6 +88,6 @@ export const ago = (iso) => {
   if (m < 60) return `قبل ${m} د`;
   const h = Math.round(m / 60);
   if (h < 24) return `قبل ${h} س`;
-  return new Date(iso).toLocaleDateString('ar-LB', { day: 'numeric', month: 'long', timeZone: 'Asia/Beirut' });
+  return new Date(iso).toLocaleDateString('ar-LB-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Asia/Beirut' });
 };
-export const time = (iso) => iso ? new Date(iso).toLocaleString('ar-LB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Beirut' }) : '—';
+export const time = (iso) => iso ? new Date(iso).toLocaleString('ar-LB-u-nu-latn', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Beirut' }) : '—';

@@ -20,7 +20,7 @@ const reasonsOf = (r) => { try { return (typeof r === 'string' ? JSON.parse(r) :
     <a class="card stat green" href="/newsroom/list/?state=published"><b>{c.pub24 || 0}</b><span>منشور في 24 ساعة ({c.news24 || 0} خبراً، {c.views24 || 0} رأياً وتحليلاً)</span></a>
     <a class="card stat amber" href="/newsroom/list/?state=review"><b>{c.review || 0}</b><span>بانتظار البوّابة</span></a>
     <a class="card stat red" href="/newsroom/list/?state=held"><b>{c.held || 0}</b><span>محجوز يحتاج قراراً</span></a>
-    <div class="card stat"><b>{(c.pub_all || 0).toLocaleString('ar-LB')}</b><span>مجموع المنشور في الأرشيف</span></div>
+    <div class="card stat"><b>{(c.pub_all || 0).toLocaleString('en-US')}</b><span>مجموع المنشور في الأرشيف</span></div>
   </div>
   <div class="grid2">
     <div style="display:flex;flex-direction:column;gap:18px">

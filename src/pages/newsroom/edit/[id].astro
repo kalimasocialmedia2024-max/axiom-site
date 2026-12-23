@@ -106,7 +106,8 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
     </aside>
   </div>
   <script type="application/json" id="ed-data" set:html={JSON.stringify({ id: isNew ? null : id, img, writers, chosen })}></script>
-  <style>
+  <style is:global>
+    /* عامّة لا محصورة: محتوى النصّ وبطاقات الكتّاب يُدرجان ديناميكياً فلا تبلغهما الأنماط المحصورة */
     .ed { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
     .ed-main { padding: 26px 34px; }
     .ed-title { width: 100%; border: 0; font-family: var(--f-head); font-size: 30px; font-weight: 800; line-height: 1.5; padding: 4px 0; outline: none; color: #111; }

@@ -686,3 +686,19 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('D1READ_ بند القائمة: الصورة من المصدر وfeedImg وتاريخ الإنشاء والكاتب', () => assert.ok(li.image.url === 'http://f' && li.feedImg?.url === 'http://f' && li.publishedAt === 'c' && li.authors[0].slug === 'k' && li.bodyWords === null));
   t('D1READ_ تعديل بشري يلغي feedImg', () => assert.equal(S.listItem({ _id: 'x', kind: 'news', feedImage: 'f', history: [{ status: 'image-guard' }, { by: 'سارة' }] }, W).feedImg, null));
 }
+// 23/12/2026: غرفة التحرير تكتب: المحرّر وتحويل النصّ والصلاحيات والصور.
+{
+  const PT = await import('../src/lib/nr/pt.js');
+  const W = await import('../src/lib/nr/write.js');
+  const I = await import('../src/lib/nr/imgsize.js');
+  const html = PT.ptToHtml([{ _type: 'block', style: 'normal', markDefs: [{ _key: 'l', _type: 'link', href: 'https://x.y' }], children: [{ text: 'نصّ ', marks: [] }, { text: 'عريض', marks: ['strong'] }, { text: 'رابط', marks: ['l'] }] }, { _type: 'block', style: 'h2', children: [{ text: 'عنوان' }] }, { _type: 'block', listItem: 'bullet', children: [{ text: 'بند' }] }, { _type: 'image', asset: { _ref: 'r2img-ab-800x600-jpg' } }, { _type: 'chart', foo: 1 }]);
+  t('NRW_ النصّ إلى HTML: عريض ورابط وعنوان وقائمة وصورة وكتلة خاصّة محفوظة', () => assert.ok(html.includes('<strong>عريض</strong>') && html.includes('href="https://x.y"') && html.includes('<h2>عنوان</h2>') && html.includes('<ul>') && html.includes('data-ref="r2img-ab-800x600-jpg"') && html.includes('data-raw=')));
+  t('NRW_ الكاتب لا ينشر، ويرسل للمراجعة', () => { const a = W.allowedActions({ role: 'writer', active: 1, id: 'u' }, null); assert.ok(a.includes('submit') && !a.includes('publish')); });
+  t('NRW_ الكاتب لا يعدّل مادّة غيره', () => assert.deepEqual(W.allowedActions({ role: 'writer', active: 1, id: 'u' }, { _id: 'x', createdBy: 'v', workflow: 'draft' }), []));
+  t('NRW_ رئيس التحرير يسحب المنشور', () => assert.ok(W.allowedActions({ role: 'chief', active: 1, id: 'u' }, { _id: 'x', workflow: 'published' }).includes('unpublish')));
+  t('NRW_ رابط عربي نظيف بلا تشكيل ومع لاحقة المعرّف', () => assert.equal(W.slugify('من يُحاسَب ومن يُستثنى؟', 'abc-12345678'), 'من-يحاسب-ومن-يستثنى-345678'));
+  const png = new Uint8Array(24); png.set([0x89, 0x50, 0x4e, 0x47], 0); png.set([0, 0, 3, 32], 16); png.set([0, 0, 2, 88], 20);
+  t('NRW_ أبعاد PNG من رأس الملفّ', () => assert.deepEqual(I.imageSize(png), { w: 800, h: 600, ext: 'png', mime: 'image/png' }));
+  const mr = readFileSync(new URL('../src/lib/mirror.js', import.meta.url), 'utf8');
+  t('NRW_ المزامنة لا تكتب فوق ما عُدّل في الغرفة', () => assert.ok(mr.includes("json_extract(docs.data,'$.nrEdited') IS NOT 1")));
+}

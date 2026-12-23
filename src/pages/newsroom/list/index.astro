@@ -19,7 +19,7 @@ const reasonsOf = (r) => { try { return (typeof r === 'string' ? JSON.parse(r) :
   <h1>{p.q ? `نتائج البحث: ${p.q}` : (p.kind === 'views' ? 'الرأي والتحليل' : (STATES[state]?.label || 'كلّ الموادّ'))}</h1>
   <p class="lead">{rows.length === 40 ? 'أوّل 40 مادّة، والمزيد في الصفحة التالية.' : `${rows.length} مادّة.`}</p>
   <div class="tabs">
-    {['published', 'review', 'held', 'all'].map((s) => <a class={state === s ? 'on' : ''} href={qs({ state: s, page: '' })}>{STATES[s]?.label || 'الكلّ'}</a>)}
+    {['published', 'review', 'held', 'draft', 'all'].map((s) => <a class={state === s ? 'on' : ''} href={qs({ state: s, page: '' })}>{STATES[s]?.label || 'الكلّ'}</a>)}
   </div>
   <form class="filters" method="get">
     <input type="hidden" name="state" value={state} />

@@ -1,0 +1,169 @@
+---
+import Shell from '../../../components/nr/Shell.astro';
+import { guard } from '../../../lib/nr/guard.js';
+import { getDoc, imgUrl, STATES } from '../../../lib/nr/data.js';
+import { allowedActions } from '../../../lib/nr/write.js';
+import { ptToHtml } from '../../../lib/nr/pt.js';
+import { SECTIONS, KINDS } from '../../../lib/config.js';
+const g = await guard(Astro);
+if (g.redirect) return g.redirect;
+const { db, user } = g;
+const id = decodeURIComponent(Astro.params.id || 'new');
+const isNew = id === 'new';
+const a = isNew ? { workflow: 'draft', kind: 'news', section: 'local', body: [] } : await getDoc(db, id);
+if (!a) return new Response('غير موجود', { status: 404 });
+const actions = allowedActions(user, isNew ? null : a);
+const wf = a.workflow || 'draft';
+const kinds = [['news', 'خبر'], ...Object.entries(KINDS).filter(([k]) => k !== 'news').map(([k, v]) => [k, v.label])];
+const img = a.mainImage?.asset?._ref ? { ref: a.mainImage.asset._ref, url: imgUrl(a.mainImage.asset._ref, 900), credit: a.mainImage.credit || '', caption: a.mainImage.caption || '' } : null;
+const LABEL = { save: 'حفظ', submit: 'إرسال للمراجعة', publish: 'نشر', hold: 'حجز', unpublish: 'سحب من النشر' };
+---
+<Shell title={isNew ? 'مادّة جديدة' : `تحرير: ${a.title}`} user={user} active="">
+  <div class="note">وضع التجربة: ما يُحفظ هنا محفوظ في قاعدة AXIOM+ المستقلّة، ويظهر على الموقع عند اكتمال الانتقال من Sanity.</div>
+  <div class="ed">
+    <div class="ed-main card">
+      <input id="f-title" class="ed-title" placeholder="العنوان" value={a.title || ''} maxlength="200" />
+      <input id="f-subtitle" class="ed-sub" placeholder="عنوان فرعي (اختياري)" value={a.subtitle || ''} maxlength="300" />
+      <textarea id="f-excerpt" class="ed-ex" rows="2" placeholder="الملخّص: جملة الخبر الأولى كما تظهر في Google ومنصّات التواصل (120 إلى 160 حرفاً)" maxlength="400">{a.excerpt || ''}</textarea>
+      <div class="meta" id="ex-count" style="margin:-6px 0 10px"></div>
+      <div class="ed-bar" role="toolbar">
+        <button type="button" data-cmd="p" title="فقرة">¶</button>
+        <button type="button" data-cmd="h2" title="عنوان داخلي">ع</button>
+        <button type="button" data-cmd="bold" title="عريض"><b>B</b></button>
+        <button type="button" data-cmd="italic" title="مائل"><i>I</i></button>
+        <button type="button" data-cmd="ul" title="قائمة">•</button>
+        <button type="button" data-cmd="ol" title="قائمة مرقّمة">1.</button>
+        <button type="button" data-cmd="quote" title="اقتباس">❝</button>
+        <button type="button" data-cmd="link" title="رابط">🔗</button>
+        <button type="button" data-cmd="img" title="صورة داخل النصّ">🖼</button>
+        <span class="meta" id="wc" style="margin-inline-start:auto"></span>
+      </div>
+      <div id="f-body" class="ed-body" contenteditable="true" set:html={ptToHtml(a.body, (r) => imgUrl(r, 900)) || '<p><br></p>'}></div>
+    </div>
+    <aside class="ed-side">
+      <section class="card">
+        <div class="meta" style="margin-bottom:10px">الحالة: <span class={`pill ${STATES[wf]?.tone || 'grey'}`}>{STATES[wf]?.label || wf}</span></div>
+        <div class="ed-actions">
+          {actions.map((x) => <button type="button" class={`btn ${x === 'publish' ? 'primary' : ''}`} data-act={x}>{LABEL[x]}</button>)}
+        </div>
+        <div id="msg" class="meta" style="margin-top:10px"></div>
+      </section>
+      <section class="card">
+        <div class="field"><label>النوع</label><select id="f-kind">{kinds.map(([k, l]) => <option value={k} selected={a.kind === k}>{l}</option>)}</select></div>
+        <div class="field"><label>القسم</label><select id="f-section"><option value="">—</option>{SECTIONS.map((s) => <option value={s.slug} selected={a.section === s.slug}>{s.title}</option>)}</select></div>
+        <div class="field"><label>الوسوم <span class="meta">(مفصولة بفاصلة)</span></label><input id="f-tags" value={(a.tags || []).join('، ')} /></div>
+        <label class="chk"><input type="checkbox" id="f-breaking" checked={!!a.breaking} /> عاجل</label>
+        <label class="chk"><input type="checkbox" id="f-featured" checked={!!a.featured} /> في الواجهة</label>
+      </section>
+      <section class="card">
+        <h2>الصورة الرئيسية</h2>
+        <div id="img-box" class="img-box">{img ? <img src={img.url} alt="" /> : <span class="meta">لا صورة</span>}</div>
+        <input type="file" id="img-file" accept="image/jpeg,image/png,image/webp" hidden />
+        <div style="display:flex;gap:8px;margin:10px 0"><button type="button" class="btn" id="img-pick">رفع صورة</button><button type="button" class="btn" id="img-clear">إزالة</button></div>
+        <div class="field"><label>حقوق الصورة</label><input id="f-credit" value={img?.credit || ''} placeholder="مثلاً: AFP" /></div>
+        <div class="field"><label>تعليق الصورة</label><input id="f-caption" value={img?.caption || ''} /></div>
+      </section>
+      <section class="card">
+        <div class="field"><label>المصدر</label><input id="f-source" value={a.source || 'AXIOM+'} /></div>
+        <div class="field"><label>رابط المصدر</label><input id="f-sourceUrl" value={a.sourceUrl || ''} dir="ltr" /></div>
+        {!isNew && <a class="meta" href={`/newsroom/doc/${encodeURIComponent(id)}/`}>← صفحة المادّة والملاحظات والسجلّ</a>}
+      </section>
+    </aside>
+  </div>
+  <script type="application/json" id="ed-data" set:html={JSON.stringify({ id: isNew ? null : id, img })}></script>
+  <style>
+    .ed { display: grid; grid-template-columns: 1fr 320px; gap: 18px; align-items: start; }
+    .ed-main { padding: 22px 26px; }
+    .ed-title { width: 100%; border: 0; font-family: var(--f-head); font-size: 26px; font-weight: 800; padding: 4px 0; outline: none; }
+    .ed-sub { width: 100%; border: 0; font-size: 18px; color: #444; padding: 4px 0 10px; outline: none; border-bottom: 1px solid var(--nr-line); }
+    .ed-ex { width: 100%; border: 1px solid var(--nr-line); border-radius: 10px; font: inherit; padding: 10px 12px; margin: 14px 0 10px; resize: vertical; background: #fafafb; }
+    .ed-bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; position: sticky; top: 62px; background: #fff; padding: 8px 0; border-bottom: 1px solid var(--nr-line); z-index: 2; }
+    .ed-bar button { min-width: 36px; height: 34px; border: 1px solid var(--nr-line); background: #fff; border-radius: 8px; cursor: pointer; font: inherit; }
+    .ed-bar button:hover { border-color: var(--nr-red); color: var(--nr-red); }
+    .ed-body { min-height: 420px; outline: none; font-family: 'Noto Naskh Arabic', 'IBM Plex Sans Arabic', serif; font-size: 18px; line-height: 2.05; padding: 14px 2px; }
+    .ed-body h2 { font-family: var(--f-head); font-size: 20px; margin: 18px 0 6px; }
+    .ed-body blockquote { border-right: 3px solid var(--nr-red); margin: 12px 0; padding: 2px 14px; color: #444; }
+    .ed-body figure { margin: 14px 0; } .ed-body figure img { max-width: 100%; border-radius: 8px; } .ed-body figcaption { font-size: 13px; color: var(--nr-sub); }
+    .ed-body .nr-raw { background: #f3f3f6; border-radius: 8px; padding: 8px; color: var(--nr-sub); font-size: 13px; }
+    .ed-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 72px; }
+    .ed-actions { display: flex; flex-wrap: wrap; gap: 8px; } .ed-actions .btn { flex: 1 1 auto; justify-content: center; }
+    .chk { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-top: 6px; }
+    .img-box { border: 1px dashed var(--nr-line); border-radius: 10px; min-height: 120px; display: grid; place-items: center; overflow: hidden; background: #fafafb; }
+    .img-box img { width: 100%; display: block; }
+    .field select, .field input { width: 100%; }
+    @media (max-width: 980px) { .ed { grid-template-columns: 1fr; } .ed-side { position: static; } }
+  </style>
+  <script>
+    import { domToPt } from '../../../lib/nr/pt.js';
+    const $ = (s) => document.getElementById(s);
+    const data = JSON.parse($('ed-data').textContent);
+    let img = data.img, dirty = false;
+    const body = $('f-body');
+    const msg = (t, err) => { $('msg').textContent = t; $('msg').style.color = err ? '#cc0000' : ''; };
+    const count = () => {
+      const n = (body.innerText.trim().match(/\S+/g) || []).length; $('wc').textContent = `${n} كلمة`;
+      const e = $('f-excerpt').value.length; $('ex-count').textContent = `${e} حرفاً` + (e && (e < 120 || e > 160) ? ' (الأفضل بين 120 و160)' : '');
+    };
+    body.addEventListener('input', () => { dirty = true; count(); });
+    ['f-title', 'f-subtitle', 'f-excerpt', 'f-tags', 'f-credit', 'f-caption', 'f-source', 'f-sourceUrl'].forEach((i) => $(i).addEventListener('input', () => { dirty = true; count(); }));
+    count();
+    // شريط الأدوات
+    const block = (tag) => document.execCommand('formatBlock', false, tag);
+    document.querySelectorAll('.ed-bar [data-cmd]').forEach((b) => b.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      const c = b.dataset.cmd;
+      if (c === 'p') block('P'); else if (c === 'h2') block('H2'); else if (c === 'quote') block('BLOCKQUOTE');
+      else if (c === 'bold') document.execCommand('bold'); else if (c === 'italic') document.execCommand('italic');
+      else if (c === 'ul') document.execCommand('insertUnorderedList'); else if (c === 'ol') document.execCommand('insertOrderedList');
+      else if (c === 'link') { const u = prompt('الرابط:'); if (u) document.execCommand('createLink', false, u); }
+      else if (c === 'img') { pickFor = 'inline'; $('img-file').click(); }
+      dirty = true;
+    }));
+    // لصق نصّ خالص فقط، كي لا تدخل تنسيقات المواقع الأخرى
+    body.addEventListener('paste', (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t); });
+    // الصور
+    let pickFor = 'main';
+    $('img-pick').onclick = () => { pickFor = 'main'; $('img-file').click(); };
+    $('img-clear').onclick = () => { img = null; $('img-box').innerHTML = '<span class="meta">لا صورة</span>'; dirty = true; };
+    $('img-file').onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      msg('جارٍ رفع الصورة…');
+      const fd = new FormData(); fd.append('file', file);
+      const r = await fetch('/newsroom/api/upload/', { method: 'POST', body: fd }).then((x) => x.json()).catch(() => ({ error: 'تعذّر الرفع.' }));
+      if (r.error) return msg(r.error, true);
+      msg('');
+      if (pickFor === 'main') { img = { ref: r.ref, url: r.url }; $('img-box').innerHTML = `<img src="${r.url}" alt="">`; }
+      else { body.focus(); document.execCommand('insertHTML', false, `<figure contenteditable="false" data-ref="${r.ref}" data-caption=""><img src="${r.url}" alt=""><figcaption></figcaption></figure><p><br></p>`); }
+      dirty = true;
+    };
+    // الحفظ والانتقال بين المراحل
+    document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
+      const action = b.dataset.act;
+      let reason = '';
+      if (action === 'hold') { reason = prompt('سبب الحجز:') || ''; if (!reason) return; }
+      if (action === 'publish' && !confirm('نشر المادّة الآن؟')) return;
+      if (action === 'unpublish' && !confirm('سحب المادّة من النشر؟')) return;
+      const fields = {
+        title: $('f-title').value, subtitle: $('f-subtitle').value, excerpt: $('f-excerpt').value,
+        kind: $('f-kind').value, section: $('f-section').value, tags: $('f-tags').value,
+        breaking: $('f-breaking').checked, featured: $('f-featured').checked,
+        source: $('f-source').value, sourceUrl: $('f-sourceUrl').value,
+        body: domToPt(body),
+        image: img ? { ref: img.ref, credit: $('f-credit').value, caption: $('f-caption').value } : null,
+      };
+      document.querySelectorAll('[data-act]').forEach((x) => (x.disabled = true));
+      msg('جارٍ الحفظ…');
+      const r = await fetch('/newsroom/api/save/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id, action, reason, fields }) }).then((x) => x.json()).catch(() => ({ error: 'تعذّر الاتّصال.' }));
+      document.querySelectorAll('[data-act]').forEach((x) => (x.disabled = false));
+      if (r.error) return msg(r.error, true);
+      dirty = false;
+      if (!data.id || action !== 'save') location.href = `/newsroom/edit/${encodeURIComponent(r.id)}/?saved=${action}`;
+      else msg('حُفظ ✓ ' + new Date().toLocaleTimeString('ar-LB-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
+    }));
+    if (new URLSearchParams(location.search).get('saved')) msg('حُفظ ✓');
+    // تذكير قبل المغادرة بلا حفظ، وحفظ بـCtrl+S
+    window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); document.querySelector('[data-act="save"]')?.click(); } });
+  </script>
+</Shell>

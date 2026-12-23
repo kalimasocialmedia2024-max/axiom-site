@@ -5,7 +5,7 @@ import { time } from '../../../lib/nr/data.js';
 const g = await guard(Astro);
 if (g.redirect) return g.redirect;
 const { db, user } = g;
-const L = { login: 'دخل', login_failed: 'محاولة دخول فاشلة', comment: 'أضاف ملاحظة', user_added: 'أضاف عضواً', role_changed: 'غيّر دوراً', user_disabled: 'أوقف حساباً', user_enabled: 'فعّل حساباً', reset_link: 'أنشأ رابط كلمة مرور', account_activated: 'فعّل حسابه', password_reset: 'غيّر كلمة مروره' };
+const L = { login: 'دخل', login_failed: 'محاولة دخول فاشلة', comment: 'أضاف ملاحظة', user_added: 'أضاف عضواً', role_changed: 'غيّر دوراً', user_disabled: 'أوقف حساباً', user_enabled: 'فعّل حساباً', reset_link: 'أنشأ رابط كلمة مرور', account_activated: 'فعّل حسابه', password_reset: 'غيّر كلمة مروره', created: 'أنشأ مادّة', edited: 'عدّل مادّة', submit: 'أرسل للمراجعة', publish: 'نشر', hold: 'حجز', unpublish: 'سحب من النشر', save: 'حفظ' };
 const rows = (await db.prepare(`SELECT a.*, u.name, json_extract(d.data,'$.title') AS title FROM activity a LEFT JOIN users u ON u.id=a.user_id LEFT JOIN docs d ON d.id=a.doc_id ORDER BY a.at DESC LIMIT 200`).all()).results || [];
 ---
 <Shell title="سجلّ النشاط" user={user} active="activity">

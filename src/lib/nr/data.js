@@ -2,6 +2,7 @@
 import { SECTIONS, KINDS } from '../config.js';
 
 export const STATES = {
+  draft: { label: 'مسوّدة', tone: 'grey' },
   incoming: { label: 'الوارد', tone: 'grey' },
   review: { label: 'بانتظار البوّابة', tone: 'amber' },
   held: { label: 'محجوز', tone: 'red' },
@@ -21,6 +22,8 @@ const COLS = `id, kind, section, workflow, published_at, updated_at, slug,
   ${J('featured')} AS featured, ${J('breaking')} AS breaking, ${J('mainImage.asset._ref')} AS img, ${J('gate.reasons')} AS reasons`;
 
 export function imgUrl(ref, w = 400) {
+  const r2 = /^r2img-([a-f0-9]+)-(\d+x\d+)-(\w+)$/.exec(ref || '');
+  if (r2) return `/media/${r2[1]}-${r2[2]}.${r2[3]}`;
   const m = /^image-([a-f0-9]+)-(\d+x\d+)-(\w+)$/.exec(ref || '');
   return m ? `https://cdn.sanity.io/images/9rw3viyf/production/${m[1]}-${m[2]}.${m[3]}?w=${w}&auto=format` : '';
 }

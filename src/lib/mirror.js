@@ -9,7 +9,8 @@ const PER_CALL = 150;     // وثائق في الاستدعاء الواحد
 const IMGS_PER_CALL = 25; // صور في الاستدعاء الواحد
 
 const UPSERT_DOC = `INSERT INTO docs(id,type,is_draft,slug,kind,section,workflow,published_at,created_at,updated_at,rev,data) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-ON CONFLICT(id) DO UPDATE SET type=excluded.type,is_draft=excluded.is_draft,slug=excluded.slug,kind=excluded.kind,section=excluded.section,workflow=excluded.workflow,published_at=excluded.published_at,created_at=excluded.created_at,updated_at=excluded.updated_at,rev=excluded.rev,data=excluded.data`;
+ON CONFLICT(id) DO UPDATE SET type=excluded.type,is_draft=excluded.is_draft,slug=excluded.slug,kind=excluded.kind,section=excluded.section,workflow=excluded.workflow,published_at=excluded.published_at,created_at=excluded.created_at,updated_at=excluded.updated_at,rev=excluded.rev,data=excluded.data
+WHERE json_extract(docs.data,'$.nrEdited') IS NOT 1`; // ما عُدّل في غرفة التحرير لا تكتب فوقه Sanity
 const UPSERT_ASSET = `INSERT INTO assets(id,kind,url,r2_key,mime,w,h,size,created_at,data) VALUES(?,?,?,?,?,?,?,?,?,?)
 ON CONFLICT(id) DO UPDATE SET kind=excluded.kind,url=excluded.url,mime=excluded.mime,w=excluded.w,h=excluded.h,size=excluded.size,data=excluded.data,r2_key=COALESCE(assets.r2_key, excluded.r2_key)`;
 const REV = 'INSERT INTO revisions(doc_id,at,by,rev,data) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM revisions WHERE doc_id=? AND rev=?)';

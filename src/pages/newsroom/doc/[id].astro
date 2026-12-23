@@ -36,7 +36,8 @@ const reasons = a.gate?.reasons || [];
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       {siteUrl && wf === 'published' && <a class="btn" href={siteUrl} target="_blank" rel="noopener">على الموقع ↗</a>}
-      <a class="btn" href={`https://admin.axiomplusmedia.com/structure/intent/edit/id=${encodeURIComponent(a._id)}`} target="_blank" rel="noopener">تحرير ↗</a>
+      <a class="btn primary" href={`/newsroom/edit/${encodeURIComponent(a._id)}/`}>تحرير</a>
+      <a class="btn" href={`https://admin.axiomplusmedia.com/structure/intent/edit/id=${encodeURIComponent(a._id)}`} target="_blank" rel="noopener">في Sanity ↗</a>
     </div>
   </div>
   {flash && <div class="ok">{flash}</div>}

@@ -14,7 +14,8 @@ const DB = process.env.NEWSROOM_DB || 'fdc85ae2-ac91-4125-8ae5-f4c451b5773e';
 const BUCKET = process.env.NEWSROOM_BUCKET || 'axiom-archive';
 const FULL = process.env.MIRROR_FULL === '1' || new Date().getUTCHours() === 2 && new Date().getUTCMinutes() < 15;
 const IMG_LIMIT = Number(process.env.MIRROR_IMAGES || 150); // صور في الدورة الواحدة، حتّى لا تطول
-if (!TOK || !CF) { console.log('SANITY_WRITE_TOKEN و CLOUDFLARE_API_TOKEN مطلوبان.'); process.exit(1); }
+// ما دام رمز Cloudflare غير موضوع في أسرار المستودع، تتوقّف المزامنة بهدوء بلا فشل يتكرّر كلّ 15 دقيقة.
+if (!TOK || !CF) { console.log('المزامنة متوقّفة: CLOUDFLARE_API_TOKEN غير موضوع بعد في أسرار axiom-site.'); process.exit(0); }
 
 const cf = (path, init = {}) => fetch(`https://api.cloudflare.com/client/v4/accounts/${ACC}${path}`, { ...init, headers: { Authorization: `Bearer ${CF}`, ...(init.headers || {}) } });
 async function sql(statements) {

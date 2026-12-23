@@ -23,6 +23,5 @@ jobs:
             echo "$i $R"
             echo "$R" | grep -q '"error"' && exit 1
             if echo "$R" | grep -q '"more":false' && echo "$R" | grep -q '"imgLeft":0'; then break; fi
-            if echo "$R" | grep -q '"more":false' && [ $i -ge 12 ]; then break; fi
             sleep 1
           done

@@ -6,7 +6,7 @@ import { docRow, assetRow, r2KeyFor } from '../../scripts/mirror-rules.mjs';
 
 const P = '9rw3viyf', D = 'production';
 const PER_CALL = 150;     // وثائق في الاستدعاء الواحد
-const IMGS_PER_CALL = 8;  // صور في الاستدعاء الواحد
+const IMGS_PER_CALL = 25; // صور في الاستدعاء الواحد
 
 const UPSERT_DOC = `INSERT INTO docs(id,type,is_draft,slug,kind,section,workflow,published_at,created_at,updated_at,rev,data) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
 ON CONFLICT(id) DO UPDATE SET type=excluded.type,is_draft=excluded.is_draft,slug=excluded.slug,kind=excluded.kind,section=excluded.section,workflow=excluded.workflow,published_at=excluded.published_at,created_at=excluded.created_at,updated_at=excluded.updated_at,rev=excluded.rev,data=excluded.data`;

@@ -22,6 +22,7 @@ export function lebanonGap(a, bodyText = '', items = []) {
   if (!hits.length) return null;
   return 'الموجز أغفل لبنان، وفي صحفه اليوم ' + hits.length + ' مادّة عنه، منها: ' + hits.slice(0, 2).map((x) => x.source + ': ' + String(x.title).slice(0, 70)).join(' | ');
 }
+export const flatTags = (t) => (Array.isArray(t) ? t : t && typeof t === 'object' ? Object.values(t).flat() : []).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim());
 export const logoReason = (what) => ('شعار على الصورة' + (what ? ': ' + String(what).replace(/\s+/g, ' ').slice(0, 90) : '')).trim();
 export function gateReasons(a, recent = [], badHosts = [], noHotlink = []) {
   const r = [];

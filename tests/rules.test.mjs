@@ -722,3 +722,11 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const S = await import('../src/lib/store-d1.js');
   t('ROUTE_ صور الغرفة على /img/ لا /media/', () => assert.ok(S.assetUrl('r2img-ab12-800x600-jpg').includes('/img/ab12-800x600.jpg')));
 }
+// 24/12/2026 (الصفحة الرئيسية أعادت 404): وسوم محفوظة كائناً {people, places, topics} أسقطت الصفحة الرئيسية والوسوم وخريطة الموقع.
+{
+  const { tagList } = await import('../src/lib/sanity.js');
+  const { flatTags } = await import('../scripts/gate-rules.mjs');
+  t('TAGS_ الوسوم كائناً تُسطَّح إلى قائمة في العرض', () => assert.deepEqual(tagList({ people: ['ترامب'], places: ['إيران'], topics: [] }), ['ترامب', 'إيران']));
+  t('TAGS_ الوسوم نصّاً أو فارغة لا تُسقط الموقع', () => assert.ok(tagList('لبنان، سوريا').length === 2 && tagList(null).length === 0 && tagList(['أ', '', 3]).length === 1));
+  t('TAGS_ البوّابة تسطّح الوسوم قبل النشر', () => assert.deepEqual(flatTags({ places: ['أوروبا'], topics: ['التكنولوجيا'] }), ['أوروبا', 'التكنولوجيا']));
+}

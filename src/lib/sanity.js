@@ -148,7 +148,11 @@ const withFeed = (a) => ({ ...a, ...feedFirst(a) });
 export const LOGO_PATH = /\/(overlay|branded_[a-z]+)\//i;
 const outsideOk = (u, src) => !!feedUrl(u) && !BAD_FEED.test(fileName(u)) && !LOGO_PATH.test(u) && !stampedBySource(src, u);
 const safeImage = (im, src) => (!im?.url || im.url.includes('cdn.sanity.io') || im.url.includes('axiomplusmedia.com') || outsideOk(im.url, src) ? im : (im.fb ? { ...im, url: im.fb } : null));
-export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(safeImage(a.image, a.sourceUrl)), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: a.tags || [], body: a.body || [] }); };
+// 24/12/2026 (الصفحة الرئيسية والوسوم وخريطة الموقع أعادت 404): محرّرون حفظوا الوسوم كائناً {people, places, topics}
+// بدل قائمة، فانهار حساب الوسوم. الوسوم تُسطَّح دائماً إلى قائمة نصوص مهما كان شكلها المحفوظ.
+export const tagList = (t) => (Array.isArray(t) ? t : t && typeof t === 'object' ? Object.values(t).flat() : typeof t === 'string' ? t.split(/[,،]/) : [])
+  .map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean);
+export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(safeImage(a.image, a.sourceUrl)), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: tagList(a.tags), body: a.body || [] }); };
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {
@@ -228,7 +232,7 @@ export function getIndex() {
   if (!sanityEnabled) return getData().then((d) => d.articles);
   return cached('index', 10 * 60 * 1000, () => either((db) => indexD1(db), () =>
     query(`*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow))] | order(publishedAt desc)[0...5000]{ title, "slug": slug.current, kind, section, excerpt, subtitle, "publishedAt": coalesce(publishedAt, _createdAt), "updatedAt": _updatedAt, tags, "authors": authors[]->{ name, "slug": slug.current } }`)
-      ).then((r) => (r || []).map((a) => ({ ...a, tags: a.tags || [], authors: a.authors || [] }))));
+      ).then((r) => (r || []).map((a) => ({ ...a, tags: tagList(a.tags), authors: a.authors || [] }))));
 }
 
 // أدوات مساعدة

@@ -2,7 +2,7 @@
 // الخبر السليم يُنشر فوراً بتفويض مدير التحرير؛ وما فيه مشكلة أو يحتاج حكماً (عاجل، واجهة) يُحجز "held"
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
-import { gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap } from './gate-rules.mjs';
+import { flatTags, gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
 import { logoCheck, tryCrop, replaceImage } from './logo-fix.mjs';
 
@@ -19,7 +19,7 @@ const d = await query(`{
   "nohot": *[_id=="image-library"][0].noHotlinkDomains,
   "curated": *[_type=="archivePhoto" && note match "*بذوق*"].images[].asset._ref,
   "review": *[_type=="article" && kind=="news" && defined(publishedBy) && workflow=="review" && !(_id in path("drafts.**"))]{
-    _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, sourceUrl, feedImage, "tagsN": count(tags), "ref": mainImage.asset._ref,
+    _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, sourceUrl, feedImage, "tagsN": count(tags), "tagsRaw": select(defined(tags) && !defined(tags[0]) => tags), "ref": mainImage.asset._ref,
     "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "w": mainImage.asset->metadata.dimensions.width,
     "lead": array::join(body[_type=="block"][0].children[].text, ""), "bodyText": select(slug.current match "*-press-*" => pt::text(body)), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
   "watch": *[_id=="breaking-watch"][0].items[].title,
@@ -34,6 +34,7 @@ let fix = null; // يُجهَّز عند أوّل خبر يحتاج صورة
 const badHosts = (d.lib || []).map(String);
 const noHotlink = (d.nohot || []).map(String);
 for (const a of d.review || []) {
+  if (a.tagsRaw && typeof a.tagsRaw === 'object') a.tagsN = flatTags(a.tagsRaw).length;
   if (a.draft) continue; // المحرّر ما زال يعمل عليه
   let reasons = a.kind === 'news' ? gateReasons({ ...a, curated: curated.has(a.ref) }, d.recent || [], badHosts, noHotlink) : [];
   // مشكلة الصورة تُعالَج هنا قبل القرار، فلا ينتظر الخبر مدير التحرير ولا يراه القارئ بلا صورة (الناشر، 17/12/2026).
@@ -72,6 +73,8 @@ for (const a of d.review || []) {
   const ok = reasons.length === 0;
   if (fixed) muts.push({ patch: { id: a._id, set: { mainImage: fixed.mainImage } } });
   else if (cropped) { muts.push({ patch: { id: a._id, set: { 'mainImage.asset': { _type: 'reference', _ref: cropped.ref } } } }); fixed = { note: `أُزيل شعار مطبوع بقصّ ${cropped.side}` }; }
+  // 24/12/2026: وسوم محفوظة كائناً {people, places, topics} تُسطَّح إلى قائمة قبل النشر (كانت قد أسقطت الصفحة الرئيسية)
+  if (a.tagsRaw && typeof a.tagsRaw === 'object') { const flat = flatTags(a.tagsRaw); if (flat.length) { muts.push({ patch: { id: a._id, set: { tags: flat } } }); a.tagsN = flat.length; } }
   muts.push({ patch: { id: a._id, set: ok ? { workflow: 'published', publishedAt: now } : { workflow: 'held', gate: { _type: 'object', at: now, reasons } } } });
   muts.push({ patch: { id: a._id, setIfMissing: { history: [] } } });
   muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: ok ? 'gate-approved' : 'gate-held', by: 'هيئة التحرير', at: now, ...(ok ? (fixed ? { note: fixed.note } : {}) : { note: reasons.join('، ') }) }] } } });

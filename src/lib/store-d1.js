@@ -1,4 +1,5 @@
 // المرحلة 2 من الاستقلال (23/12/2026): قراءة الموقع من قاعدة D1 المستقلّة بالشكل نفسه الذي تعيده Sanity.
+// ملاحظة GROQ: kind != "news" صحيحة حين يكون kind فارغاً، فالموادّ بلا نوع تدخل القسم الثاني من ALL.
 // كلّ دالّة هنا تقابل دالّة في sanity.js وتعيد البنية نفسها حرفاً بحرف (الإسقاطات LIST وARTICLE وALL مترجمة إلى JS).
 // لا تُستعمل إلّا حين يُفعَّل مصدر القراءة "d1"، وأيّ خطأ يعيد الموقع إلى Sanity تلقائياً.
 
@@ -78,7 +79,7 @@ async function writers(db) {
 export async function allD1(db) {
   const [news, views, small, W] = await Promise.all([
     db.prepare(`SELECT data FROM docs WHERE ${PUBLISHED} AND kind='news' ORDER BY published_at DESC LIMIT 400`).all(),
-    db.prepare(`SELECT data FROM docs WHERE type='article' AND is_draft=0 AND slug IS NOT NULL AND kind IS NOT NULL AND kind!='news' ORDER BY published_at DESC LIMIT 300`).all(),
+    db.prepare(`SELECT data FROM docs WHERE type='article' AND is_draft=0 AND slug IS NOT NULL AND (kind IS NULL OR kind!='news') ORDER BY published_at DESC LIMIT 300`).all(),
     db.prepare(`SELECT data FROM docs WHERE is_draft=0 AND (type IN ('episode','program','page','siteSettings') OR id IN ('image-library','breaking-watch'))`).all(),
     writers(db),
   ]);

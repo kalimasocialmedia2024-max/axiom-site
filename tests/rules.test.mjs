@@ -658,3 +658,9 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('MIRROR_ صفّ الصورة يحمل الأبعاد', () => { const a = assetRow({ _id: 'image-a-10x20-jpg', _type: 'sanity.imageAsset', url: 'u', mimeType: 'image/jpeg', metadata: { dimensions: { width: 10, height: 20 } } }); assert.ok(a[1] === 'image' && a[5] === 10 && a[6] === 20); });
   t('MIRROR_ مفتاح R2 من اسم ملفّ Sanity', () => assert.equal(r2KeyFor('image-a', 'https://cdn.sanity.io/images/9rw3viyf/production/abc-10x20.jpg'), 'media/abc-10x20.jpg'));
 }
+// 23/12/2026: المزامنة تعمل من داخل الموقع بربط NEWSROOM، بلا رمز سرّي، ولا تكتب في Sanity.
+{
+  const m = readFileSync(new URL('../src/lib/mirror.js', import.meta.url), 'utf8');
+  t('MIRROR_ المزامنة تقرأ من CDN العامّة ولا تكتب في Sanity', () => assert.ok(m.includes('apicdn.sanity.io') && !/mutate|SANITY_WRITE_TOKEN|Authorization/.test(m) && m.includes('env?.NEWSROOM')));
+  t('MIRROR_ حماية الحذف: لا حذف إن بدت القراءة ناقصة', () => assert.ok(m.includes('gone.length < have.length / 4')));
+}

@@ -2,11 +2,12 @@
 // يعمل داخل الموقع نفسه على Cloudflare: يقرأ من Sanity عبر الواجهة العامّة (شبكة CDN، فلا يمسّ حدّ الطلبات
 // المباشرة ولا يحتاج رمزاً سرّياً)، ويكتب في قاعدة D1 المربوطة باسم NEWSROOM، والصور في R2 المربوط باسم ARCHIVE.
 // لا يكتب شيئاً في Sanity. آمن للتكرار.
-import { docRow, assetRow, r2KeyFor } from '../../scripts/mirror-rules.mjs';
+import { docRow, assetRow, r2KeyFor, unpublishedIds } from '../../scripts/mirror-rules.mjs';
 
 const P = '9rw3viyf', D = 'production';
 const PER_CALL = 150;     // وثائق في الاستدعاء الواحد
 const IMGS_PER_CALL = 25; // صور في الاستدعاء الواحد
+const RECENT_CHECK = 150; // أحدث المقالات المنشورة التي تُطابَق مع Sanity في كلّ تشغيل
 
 const UPSERT_DOC = `INSERT INTO docs(id,type,is_draft,slug,kind,section,workflow,published_at,created_at,updated_at,rev,data) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
 ON CONFLICT(id) DO UPDATE SET type=excluded.type,is_draft=excluded.is_draft,slug=excluded.slug,kind=excluded.kind,section=excluded.section,workflow=excluded.workflow,published_at=excluded.published_at,created_at=excluded.created_at,updated_at=excluded.updated_at,rev=excluded.rev,data=excluded.data
@@ -48,6 +49,22 @@ export async function runMirror(env, { reconcile = false } = {}) {
   st.push(setState(db, 'lastRun', new Date().toISOString()));
   for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
 
+  // 24/12/2026 (الناشر: "علّق النشر"): السحب من النشر لا يغيّر _updatedAt للنسخة المنشورة، فلا تلتقطه المزامنة
+  // التدريجية وبقي المقال ظاهراً. في كلّ تشغيل: أحدث المقالات المنشورة في النسخة تُطابَق مع Sanity، وما غاب يُحذف.
+  // لا يُمسّ ما عُدّل في غرفة التحرير (قد لا يكون في Sanity أصلاً). حماية: لا حذف إن بدت القراءة ناقصة.
+  let unpublished = 0;
+  {
+    const recent = (await db.prepare(`SELECT id FROM docs WHERE is_draft=0 AND type='article' AND json_extract(data,'$.nrEdited') IS NOT 1 ORDER BY updated_at DESC LIMIT ${RECENT_CHECK}`).all()).results.map((x) => x.id);
+    if (recent.length) {
+      const live = new Set((await groq('*[_id in $ids]._id', { ids: recent })) || []);
+      const gone = unpublishedIds(recent, live);
+      if (gone.length) {
+        await db.prepare(`DELETE FROM docs WHERE id IN (${gone.map(() => '?').join(',')})`).bind(...gone).run();
+        unpublished = gone.length;
+      }
+    }
+  }
+
   // ما حُذف من Sanity يُحذف من النسخة (سجلّ التعديلات يبقى). مرّة في اليوم.
   let removed = 0;
   if (reconcile && docs.length < PER_CALL) {
@@ -83,5 +100,5 @@ export async function runMirror(env, { reconcile = false } = {}) {
   }
   const more = docs.length === PER_CALL;
   const imgLeft = (await db.prepare('SELECT COUNT(*) n FROM assets WHERE r2_key IS NULL AND url IS NOT NULL').first())?.n || 0;
-  return { docs: docs.length, more, removed, imgs, imgFail, imgLeft, since: last?._updatedAt || since };
+  return { docs: docs.length, more, removed, unpublished, imgs, imgFail, imgLeft, since: last?._updatedAt || since };
 }

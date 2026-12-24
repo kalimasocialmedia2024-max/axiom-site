@@ -17,3 +17,9 @@ export function assetRow(a) {
 }
 // مفتاح الملفّ في R2: media/<اسم الملفّ كما في Sanity>، فيبقى الرابط قابلاً للاشتقاق من معرّف الصورة.
 export const r2KeyFor = (id, url) => 'media/' + (String(url || '').split('/').pop().split('?')[0] || String(id).replace(/^image-/, ''));
+
+// ما في النسخة ولم يعد منشوراً في Sanity. حماية: إن غاب أكثر من ربع العيّنة فالقراءة ناقصة، فلا حذف.
+export function unpublishedIds(recent, live) {
+  if (!recent.length || live.size < recent.length * 0.75) return [];
+  return recent.filter((id) => !live.has(id));
+}

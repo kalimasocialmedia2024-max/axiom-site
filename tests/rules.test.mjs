@@ -664,6 +664,15 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('MIRROR_ المزامنة تقرأ من CDN العامّة ولا تكتب في Sanity', () => assert.ok(m.includes('apicdn.sanity.io') && !/mutate|SANITY_WRITE_TOKEN|Authorization/.test(m) && m.includes('env?.NEWSROOM')));
   t('MIRROR_ حماية الحذف: لا حذف إن بدت القراءة ناقصة', () => assert.ok(m.includes('gone.length < have.length / 4')));
 }
+// 24/12/2026 (الناشر: "علّق النشر"): السحب من النشر في Sanity يصل إلى الموقع في التشغيل التالي، لا بعد يوم.
+{
+  const { unpublishedIds } = await import('../scripts/mirror-rules.mjs');
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  t('UNPUB_ المقال المسحوب من النشر يُحذف من النسخة', () => assert.deepEqual(unpublishedIds(ids, new Set(ids.filter((x) => x !== 'c'))), ['c']));
+  t('UNPUB_ لا حذف إن بدت قراءة Sanity ناقصة', () => assert.deepEqual(unpublishedIds(ids, new Set(['a', 'b'])), []));
+  const m = readFileSync(new URL('../src/lib/mirror.js', import.meta.url), 'utf8');
+  t('UNPUB_ المطابقة في كلّ تشغيل ولا تمسّ ما عُدّل في الغرفة', () => assert.ok(m.includes('unpublishedIds(recent, live)') && /RECENT_CHECK[\s\S]*nrEdited'\) IS NOT 1/.test(m) && !/if \(reconcile[^)]*\)\s*\{\s*const recent/.test(m)));
+}
 // 23/12/2026 (الناشر: "غرفة تحرير بقدر عالٍ من الاحترافية"): حسابات وصلاحيات غرفة التحرير.
 {
   const A = await import('../src/lib/nr/auth.js');

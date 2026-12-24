@@ -762,3 +762,11 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('HEALTHQ_ كلّ بطاقة تحمل قسمها', () => assert.ok(q.every((c) => 'section' in c)));
   t('HEALTHQ_ الطابور لا يتجاوز 15 بطاقة', () => assert.ok(q.length <= 15));
 }
+// 24/12/2026 (الناشر: "لماذا ينشر خبر تبون دون صورة؟"): صورة وكالة الأنباء الجزائرية لا تُرفع ولا تظهر بالربط،
+// والبوّابة كانت تنشر رغم فشل رفع النسخة. الآن: بديل أو حجز "بلا صورة".
+{
+  const src = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+  t('NOCOPY_ فشل رفع نسخة صورة المصدر يقود إلى صورة بديلة أو الحجز', () => assert.ok(/if \(!fixed\) \{\s*fixed = await fix\(a\);\s*if \(!fixed\) reasons\.push\(NO_COPY_REASON\)/.test(src)));
+  const { NO_COPY_REASON } = await import('../scripts/gate-rules.mjs');
+  t('NOCOPY_ سبب الحجز يبدأ بـ"بلا صورة" فيعالجه مدير التحرير', () => assert.ok(NO_COPY_REASON.startsWith('بلا صورة')));
+}

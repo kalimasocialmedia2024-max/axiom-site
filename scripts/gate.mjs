@@ -3,7 +3,7 @@
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
 import { autoTags } from '../src/lib/autotag.js';
-import { flatTags, gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap } from './gate-rules.mjs';
+import { NO_COPY_REASON, flatTags, gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
 import { logoCheck, tryCrop, replaceImage } from './logo-fix.mjs';
 
@@ -54,7 +54,13 @@ for (const a of d.review || []) {
   { const g = lebanonGap(a, a.bodyText, d.leb || []); if (g) reasons.push(g); }
   if (!fixed && a.kind === 'news' && !a.ref && a.feedImage && reasons.length === 0) {
     fix ||= await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts, noHotlink });
-    fixed = await fix.copy(a); // 18/12: نسخة مرفوعة لكلّ خبر، فتعمل صورته على منصّات التواصل؛ فشلها لا يؤخّر النشر
+    fixed = await fix.copy(a); // 18/12: نسخة مرفوعة لكلّ خبر، فتعمل صورته على منصّات التواصل
+    // 24/12/2026 (الناشر: "لماذا ينشر خبر تبون دون صورة؟"): فشل رفع نسخة يعني غالباً أنّ المنفذ يمنع جلب صوره
+    // (وكالة الأنباء الجزائرية)، فلا تظهر بالربط المباشر أيضاً. يُبحث عن صورة بديلة، وإلّا يُحجز الخبر "بلا صورة".
+    if (!fixed) {
+      fixed = await fix(a);
+      if (!fixed) reasons.push(NO_COPY_REASON);
+    }
   }
   // 22/12/2026 (الناشر: "الشعارات واللوغوات تعود"): الصورة التي سيراها القارئ تُفحص بنموذج رؤية قبل النشر:
   // شعار قناة أو وكالة أو علامة مائية أو شريط أخبار أو بطاقة مصمّمة = حجز لمدير التحرير. فشل الفحص لا يوقف النشر.

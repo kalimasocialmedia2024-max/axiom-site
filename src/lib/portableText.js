@@ -150,6 +150,25 @@ export function renderBody(blocks = [], opts = {}) {
           (b.source ? `<figcaption>المصدر: ${esc(b.source)}</figcaption>` : '') +
           `</figure>`
       );
+    } else if (b._type === 'stats' && Array.isArray(b.items) && b.items.length) {
+      // 24/12/2026 (الناشر: "نشره مع جداول ومؤشرات، والمصادر تُذكر كتابةً لا رابطاً"): بطاقات مؤشّرات.
+      closeList();
+      out.push(
+        `<figure class="stats-fig">` + (b.title ? `<span class="chart-title">${esc(b.title)}</span>` : '') +
+          `<div class="stats-grid">` + b.items.map((it) => `<div class="stat"><b>${esc(it.value || '')}</b><span>${esc(it.label || '')}</span>${it.note ? `<small>${esc(it.note)}</small>` : ''}</div>`).join('') + `</div>` +
+          (b.source ? `<figcaption>المصدر: ${esc(b.source)}</figcaption>` : '') + `</figure>`
+      );
+    } else if (b._type === 'dataTable' && Array.isArray(b.rows) && b.rows.length) {
+      // جدول بيانات حقيقي (لا صورة): يُقرأ ويُنسخ ويتمرّر أفقياً على الهاتف.
+      closeList();
+      const cols = Array.isArray(b.columns) ? b.columns : [];
+      out.push(
+        `<figure class="table-fig">` + (b.title ? `<span class="chart-title">${esc(b.title)}</span>` : '') +
+          `<div class="table-wrap"><table>` + (cols.length ? `<thead><tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>` : '') +
+          `<tbody>` + b.rows.map((r) => `<tr>${(r.cells || []).map((c, i) => (i === 0 ? `<th scope="row">${esc(c)}</th>` : `<td>${esc(c)}</td>`)).join('')}</tr>`).join('') + `</tbody></table></div>` +
+          (b.note ? `<p class="table-note">${esc(b.note)}</p>` : '') +
+          (b.source ? `<figcaption>المصدر: ${esc(b.source)}</figcaption>` : '') + `</figure>`
+      );
     } else if (b._type === 'embed' && b.url) {
       closeList();
       const yt = youtubeId(b.url);

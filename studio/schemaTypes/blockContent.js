@@ -95,6 +95,34 @@ export const blockContent = defineType({
       preview: { select: { title: 'title', media: 'image' } },
     }),
     defineArrayMember({
+      name: 'stats',
+      type: 'object',
+      title: 'مؤشّرات (أرقام بارزة)',
+      fields: [
+        defineField({ name: 'title', type: 'string', title: 'العنوان' }),
+        defineField({ name: 'items', type: 'array', title: 'المؤشّرات', of: [{ type: 'object', fields: [
+          defineField({ name: 'value', type: 'string', title: 'الرقم' }),
+          defineField({ name: 'label', type: 'string', title: 'ما يعنيه' }),
+          defineField({ name: 'note', type: 'string', title: 'ملاحظة أو مصدر' }),
+        ], preview: { select: { title: 'value', subtitle: 'label' } } }] }),
+        defineField({ name: 'source', type: 'string', title: 'المصدر (كتابةً)' }),
+      ],
+      preview: { select: { title: 'title' }, prepare: ({ title }) => ({ title: title || 'مؤشّرات' }) },
+    }),
+    defineArrayMember({
+      name: 'dataTable',
+      type: 'object',
+      title: 'جدول بيانات',
+      fields: [
+        defineField({ name: 'title', type: 'string', title: 'العنوان' }),
+        defineField({ name: 'columns', type: 'array', title: 'رؤوس الأعمدة', of: [{ type: 'string' }] }),
+        defineField({ name: 'rows', type: 'array', title: 'الصفوف', of: [{ type: 'object', fields: [defineField({ name: 'cells', type: 'array', title: 'الخلايا', of: [{ type: 'string' }] })], preview: { select: { c: 'cells' }, prepare: ({ c }) => ({ title: (c || []).join(' | ') }) } }] }),
+        defineField({ name: 'note', type: 'text', rows: 2, title: 'ملاحظة' }),
+        defineField({ name: 'source', type: 'string', title: 'المصدر (كتابةً)' }),
+      ],
+      preview: { select: { title: 'title' }, prepare: ({ title }) => ({ title: title || 'جدول' }) },
+    }),
+    defineArrayMember({
       name: 'embed',
       type: 'object',
       title: 'فيديو يوتيوب',

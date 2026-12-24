@@ -823,3 +823,13 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
     assert.ok(files.every((f) => !readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('&auto=format')));
   });
 }
+// 24/12/2026 (الناشر: "نشره مع جداول ومؤشرات، والمصادر تُذكر كتابةً"): جدول بيانات وبطاقات مؤشّرات حقيقية في النصّ.
+{
+  const { renderBody } = await import('../src/lib/portableText.js');
+  const r = renderBody([
+    { _type: 'stats', _key: 's', title: 'مؤشّرات', items: [{ value: '7.2%', label: 'انكماش' }], source: 'البنك الدولي' },
+    { _type: 'dataTable', _key: 't', title: 'جدول', columns: ['الجهة', 'التقدير'], rows: [{ cells: ['البنك الدولي', '7.2%'] }], source: 'البنك الدولي' },
+  ]).html;
+  t('TABLES_ بطاقات المؤشّرات تُعرض مع مصدرها كتابةً', () => assert.ok(r.includes('class="stat"') && r.includes('المصدر: البنك الدولي') && !r.includes('<a ')));
+  t('TABLES_ الجدول جدول HTML حقيقي برؤوس أعمدة ورأس صفّ', () => assert.ok(r.includes('<th scope="col">الجهة</th>') && r.includes('<th scope="row">البنك الدولي</th>') && r.includes('<td>7.2%</td>')));
+}

@@ -51,9 +51,16 @@ export function buildQueues(incoming, published, now = Date.now(), size = 15) {
     const score = desk === 'variety' ? base + (best.hasImage ? 1 : 0)
       : desk === 'other' ? base + (best.section === 'sports' ? 2 : 0) + (best.section === 'sports' && EGYPT_SPORT.test(best.title) ? 3 : 0)
       : base + axisWeight(best.title) + (isBig(best.title) ? 2 : 0);
-    cards.push({ desk, title: best.title, ids: [best._id, ...group.filter((g) => g._id !== best._id).map((g) => g._id)].slice(0, 6), sources: sources.slice(0, 6), n: sources.length, score, hasText: !!best.hasText, hasImage: !!best.hasImage });
+    cards.push({ desk, section: best.section || null, title: best.title, ids: [best._id, ...group.filter((g) => g._id !== best._id).map((g) => g._id)].slice(0, 6), sources: sources.slice(0, 6), n: sources.length, score, hasText: !!best.hasText, hasImage: !!best.hasImage });
   }
   const out = {};
   for (const d of ['lebanon-1', 'lebanon-2', 'regional', 'other', 'variety']) out[d] = cards.filter((c) => c.desk === d).sort((x, y) => y.score - x.score).slice(0, size);
+  // 24/12/2026 (الناشر: "لماذا الموقع لا ينشر في قسم صحة؟"): مكافأة الرياضة ملأت طابور مكتب الأقسام كلّه بالرياضة،
+  // فلم تدخله الصحّة. لكلّ قسم حصّة مضمونة في الطابور: صحّة 4، اقتصاد 5، والباقي للرياضة ثمّ للأعلى نقاطاً.
+  const other = cards.filter((c) => c.desk === 'other').sort((x, y) => y.score - x.score);
+  const take = (sec, n) => other.filter((c) => c.section === sec).slice(0, n);
+  const reserved = [...take('health', 4), ...take('economy', 5)];
+  const rest = other.filter((c) => !reserved.includes(c)).slice(0, Math.max(0, size - reserved.length));
+  out.other = [...reserved, ...rest].sort((x, y) => y.score - x.score);
   return out;
 }

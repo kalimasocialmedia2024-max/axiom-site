@@ -745,3 +745,20 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('AUTOTAG_ البوّابة تولّد الوسوم قبل الحجز "بلا وسوم"', () => assert.ok(readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8').includes('autoTags(')));
   t('AUTOTAG_ غرفة التحرير تولّد الوسوم عند الحفظ بلا وسوم', () => assert.ok(readFileSync(new URL('../src/lib/nr/write.js', import.meta.url), 'utf8').includes('if (!doc.tags.length) doc.tags = await tagsFor(db, doc)')));
 }
+// 24/12/2026 (الناشر: "لماذا الموقع لا ينشر في قسم صحة؟"): الرياضة ملأت طابور الأقسام فلم تدخله الصحّة.
+{
+  const { buildQueues } = await import('../scripts/triage-rules.mjs');
+  const now = Date.parse('2026-12-24T14:00:00Z');
+  const mk = (i, section, title) => ({ _id: 'x' + i, title, source: 'مصدر' + i, section, _createdAt: '2026-12-24T13:50:00Z', hasText: true, hasImage: true });
+  const inc = [
+    ...Array.from({ length: 20 }, (_, i) => mk(i, 'sports', `الأهلي يفوز على فريق رقم ${i} في مباراة الدوري ${'أ'.repeat(i + 1)}`)),
+    mk(100, 'health', 'منظمة الصحة العالمية تحذّر من موجة إنفلونزا جديدة'),
+    mk(101, 'health', 'دراسة: النوم المتأخر يرفع خطر أمراض القلب'),
+    mk(102, 'economy', 'أسعار النفط ترتفع مع تراجع المخزون الأميركي'),
+  ];
+  const q = buildQueues(inc, [], now).other;
+  t('HEALTHQ_ الصحّة تدخل طابور الأقسام رغم كثرة الرياضة', () => assert.equal(q.filter((c) => c.section === 'health').length, 2));
+  t('HEALTHQ_ الاقتصاد يبقى في الطابور', () => assert.ok(q.some((c) => c.section === 'economy')));
+  t('HEALTHQ_ كلّ بطاقة تحمل قسمها', () => assert.ok(q.every((c) => 'section' in c)));
+  t('HEALTHQ_ الطابور لا يتجاوز 15 بطاقة', () => assert.ok(q.length <= 15));
+}

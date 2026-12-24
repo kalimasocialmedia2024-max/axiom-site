@@ -87,7 +87,9 @@ button { font-family: inherit; }
 .subnav a { padding: 10px 0; }
 .axes-bar { background: var(--card); border-bottom: 1px solid var(--line); }
 .axes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 26px; font-family: var(--f-head); font-weight: 700; font-size: 14px; padding-block: 2px; }
-.axes a { padding: 8px 0; }
+/* 24/12/2026 (الناشر): شريط المحاور خلفيّته فاتحة في الوضع الفاتح، فروابطه بلون النصّ لا بالأبيض. */
+.axes a, .nav.axes a { padding: 8px 0; color: var(--ink); }
+.nav.axes a:hover { color: var(--accent); }
 .axes a[aria-current="page"] { color: var(--accent); }
 .axes-label { background: var(--accent); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 3px; }
 [data-theme='dark'] .theme-moon, :root:not([data-theme='dark']) .theme-sun { display: none; }

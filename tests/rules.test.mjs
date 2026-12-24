@@ -794,3 +794,8 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('DCOVER_ الموجز الإسرائيلي لا يحمل غلاف الموجز العالمي', () => assert.ok(/israeli-press-cover/.test(i.image.url)));
   t('DCOVER_ الغلاف الصحيح يبقى كما هو', () => assert.equal(fix({ kind: 'news', slug: 'world-press-x', title: 'موجز الصحافة العالمية', image: { url: wld } }).image.url, wld));
 }
+// 24/12/2026 (الناشر: "عندما أزلت الوضع الداكن شريط محاور يبقى أبيض فلا يُرى").
+t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوضعين', () => {
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  assert.ok(/\.nav\.axes a \{[^}]*color: var\(--ink\)/.test(css) && /\.axes-bar \{ background: var\(--card\)/.test(css));
+});

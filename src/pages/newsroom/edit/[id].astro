@@ -277,11 +277,12 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       return t;
     };
     let proofItems = [];
+    const nAr = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`);
     const esc = (x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const runProof = () => {
       const press = $('proof-press').checked;
       proofItems = proofTargets().flatMap((t) => { const txt = t.get(); return suggest(txt, { press }).map((sg) => ({ t, sg, txt })); });
-      $('proof-n').textContent = proofItems.length ? `${proofItems.length} اقتراحاً` : 'لا اقتراحات: النصّ سليم وفق القواعد';
+      $('proof-n').textContent = proofItems.length ? nAr(proofItems.length, 'اقتراح واحد', 'اقتراحان', 'اقتراحات', 'اقتراحاً') : 'لا اقتراحات: النصّ سليم وفق القواعد';
       $('proof-list').innerHTML = proofItems.map(({ t, sg, txt }, i) => {
         const a = Math.max(0, sg.at - 30), b = Math.min(txt.length, sg.at + sg.from.length + 30);
         const show = (v) => (v.trim() ? esc(v) : (v ? '␣' : '<i>(حذف)</i>'));
@@ -297,7 +298,7 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       const byTarget = new Map();
       for (const it of chosen) { if (!byTarget.has(it.t)) byTarget.set(it.t, []); byTarget.get(it.t).push(it.sg); }
       for (const [t, list] of byTarget) t.set(apply(t.get(), list));
-      touch(); msg(`طُبّق ${chosen.length} تصحيحاً. راجع النصّ ثمّ احفظ.`);
+      touch(); msg(`طُبّق ${nAr(chosen.length, 'تصحيح واحد', 'تصحيحان', 'تصحيحات', 'تصحيحاً')}. راجع النصّ ثمّ احفظ.`);
       runProof();
     });
     // الحفظ والمعاينة والانتقال بين المراحل

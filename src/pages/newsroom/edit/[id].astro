@@ -2,7 +2,7 @@
 import Shell from '../../../components/nr/Shell.astro';
 import { guard } from '../../../lib/nr/guard.js';
 import { getDoc, imgUrl, STATES } from '../../../lib/nr/data.js';
-import { allowedActions } from '../../../lib/nr/write.js';
+import { allowedActions, tagVocab } from '../../../lib/nr/write.js';
 import { ptToHtml } from '../../../lib/nr/pt.js';
 import { assetUrl } from '../../../lib/store-d1.js';
 import { SECTIONS, KINDS } from '../../../lib/config.js';
@@ -19,6 +19,7 @@ const kinds = [['news', 'خبر'], ...Object.entries(KINDS).filter(([k]) => k !=
 const img = a.mainImage?.asset?._ref ? { ref: a.mainImage.asset._ref, url: imgUrl(a.mainImage.asset._ref, 900), credit: a.mainImage.credit || '', caption: a.mainImage.caption || '', alt: a.mainImage.alt || '' } : null;
 const writers = ((await db.prepare(`SELECT id, json_extract(data,'$.name') name, json_extract(data,'$.role') role, json_extract(data,'$.photo.asset._ref') photo FROM docs WHERE type='writer' AND is_draft=0 ORDER BY name`).all()).results || [])
   .map((w) => ({ id: w.id, name: (w.name || '').trim(), role: w.role || '', photo: w.photo ? assetUrl(w.photo) + '?w=96&h=96&fit=crop' : '' }));
+const vocab = await tagVocab(db);
 const chosen = (a.authors || []).map((r) => r?._ref).filter(Boolean);
 const LABEL = { save: 'حفظ', submit: 'إرسال للمراجعة', publish: 'نشر', hold: 'حجز', unpublish: 'سحب من النشر' };
 const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
@@ -72,7 +73,7 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       <section class="card">
         <div class="field"><label>النوع</label><select id="f-kind">{kinds.map(([k, l]) => <option value={k} selected={a.kind === k}>{l}</option>)}</select></div>
         <div class="field"><label>القسم</label><select id="f-section"><option value="">—</option>{SECTIONS.map((s) => <option value={s.slug} selected={a.section === s.slug}>{s.title}</option>)}</select></div>
-        <div class="field"><label>الوسوم <span class="meta">(مفصولة بفاصلة)</span></label><input id="f-tags" value={(a.tags || []).join('، ')} /></div>
+        <div class="field"><label>الوسوم <span class="meta">(مفصولة بفاصلة؛ تُولَّد تلقائياً إن تُركت فارغة)</span></label><div style="display:flex;gap:6px"><input id="f-tags" style="flex:1" value={(a.tags || []).join('، ')} /><button type="button" class="btn" id="gen-tags" title="استخراج الوسوم من العنوان والنصّ">ولّد</button></div></div>
         <label class="chk" data-k="news"><input type="checkbox" id="f-breaking" checked={!!a.breaking} /> عاجل</label>
         <label class="chk"><input type="checkbox" id="f-featured" checked={!!a.featured} /> في واجهة الصفحة الرئيسية</label>
       </section>
@@ -105,7 +106,7 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       </section>
     </aside>
   </div>
-  <script type="application/json" id="ed-data" set:html={JSON.stringify({ id: isNew ? null : id, img, writers, chosen })}></script>
+  <script type="application/json" id="ed-data" set:html={JSON.stringify({ id: isNew ? null : id, img, writers, chosen, vocab })}></script>
   <style is:global>
     /* عامّة لا محصورة: محتوى النصّ وبطاقات الكتّاب يُدرجان ديناميكياً فلا تبلغهما الأنماط المحصورة */
     .ed { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
@@ -153,6 +154,7 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
   </style>
   <script>
     import { domToPt } from '../../../lib/nr/pt.js';
+    import { autoTags } from '../../../lib/autotag.js';
     const $ = (s) => document.getElementById(s);
     const data = JSON.parse($('ed-data').textContent);
     let img = data.img, dirty = false, authors = [...data.chosen];
@@ -237,8 +239,16 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       else { body.focus(); document.execCommand('insertHTML', false, `<figure contenteditable="false" data-ref="${r.ref}" data-caption="" data-credit=""><img src="${r.url}" alt=""><figcaption></figcaption></figure><p><br></p>`); }
       touch();
     };
+    // الوسوم التلقائية: زرّ "ولّد" يضيف ما يجده إلى الوسوم الموجودة، والحفظ بلا وسوم يملؤها.
+    const splitTags = (v) => v.split(/[,،]/).map((t) => t.trim()).filter(Boolean);
+    const genTags = () => autoTags({ title: $('f-title').value, excerpt: $('f-excerpt').value, text: body.innerText }, data.vocab);
+    $('gen-tags').addEventListener('click', () => {
+      const merged = [...new Set([...splitTags($('f-tags').value), ...genTags()])].slice(0, 12);
+      $('f-tags').value = merged.join('، ');
+      msg(merged.length ? '' : 'لم أجد وسماً من القائمة المعتمدة في النصّ.', !merged.length); touch();
+    });
     // الحفظ والمعاينة والانتقال بين المراحل
-    const fields = () => ({
+    const fields = () => { if (!splitTags($('f-tags').value).length) $('f-tags').value = genTags().join('، '); return ({
       title: $('f-title').value, subtitle: $('f-subtitle').value, excerpt: $('f-excerpt').value,
       kind: $('f-kind').value, section: $('f-section').value, tags: $('f-tags').value,
       breaking: $('f-breaking').checked, featured: $('f-featured').checked,
@@ -247,7 +257,7 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       keyFindings: $('f-keyFindings').value, recommendations: $('f-recommendations').value, editorNote: $('f-editorNote').value,
       authors, body: domToPt(body),
       image: img ? { ref: img.ref, credit: $('f-credit').value, caption: $('f-caption').value, alt: $('f-alt').value } : null,
-    });
+    }); };
     const send = async (action, reason = '') => {
       document.querySelectorAll('.ed-actions .btn').forEach((x) => (x.disabled = true));
       msg('جارٍ الحفظ…');

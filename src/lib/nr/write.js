@@ -1,3 +1,4 @@
+import { autoTags } from '../autotag.js';
 // غرفة تحرير AXIOM+: حفظ الموادّ في D1 مع السجلّ والصلاحيات. كلّ حفظ يترك نسخة في revisions وسطراً في activity.
 import { can, log } from './auth.js';
 import { key } from './pt.js';
@@ -27,6 +28,13 @@ export function allowedActions(user, doc) {
   return a;
 }
 
+export async function tagVocab(db) {
+  try { const r = await db.prepare(`SELECT json_extract(data,'$.tagList') v FROM docs WHERE id='image-library'`).first(); return r?.v ? JSON.parse(r.v) : {}; } catch { return {}; }
+}
+async function tagsFor(db, d) {
+  const text = (d.body || []).filter((b) => b?._type === 'block').map((b) => (b.children || []).map((c) => c.text || '').join('')).join(' ');
+  return autoTags({ title: d.title, excerpt: d.excerpt, text }, await tagVocab(db));
+}
 export async function saveArticle(db, user, input) {
   const now = new Date().toISOString();
   const isNew = !input.id;
@@ -63,6 +71,8 @@ export async function saveArticle(db, user, input) {
     _updatedAt: now, _rev: key(),
     nrEdited: true, // عُدّلت في غرفة التحرير المستقلّة: المزامنة من Sanity لا تكتب فوقها
   };
+  // 24/12/2026 (الناشر): مادّة بلا وسوم تأخذ وسومها تلقائياً من نصّها وقائمة الوسوم المعتمدة.
+  if (!doc.tags.length) doc.tags = await tagsFor(db, doc);
   if (f.image?.ref) doc.mainImage = { _type: 'image', asset: { _type: 'reference', _ref: String(f.image.ref) }, ...(f.image.credit ? { credit: clean(f.image.credit, 120) } : {}), ...(f.image.caption ? { caption: clean(f.image.caption, 200) } : {}), ...(f.image.alt ? { alt: clean(f.image.alt, 200) } : {}) };
   else if (f.image === null) delete doc.mainImage;
   if (!doc.slug?.current) doc.slug = { _type: 'slug', current: slugify(title, id) };

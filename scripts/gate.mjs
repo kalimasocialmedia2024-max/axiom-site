@@ -2,6 +2,7 @@
 // الخبر السليم يُنشر فوراً بتفويض مدير التحرير؛ وما فيه مشكلة أو يحتاج حكماً (عاجل، واجهة) يُحجز "held"
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
+import { autoTags } from '../src/lib/autotag.js';
 import { flatTags, gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
 import { logoCheck, tryCrop, replaceImage } from './logo-fix.mjs';
@@ -17,9 +18,10 @@ await mutate([{ createOrReplace: { _id: 'gate-state', _type: 'automationLog', at
 const d = await query(`{
   "lib": *[_id=="image-library"][0].excludedImageDomains,
   "nohot": *[_id=="image-library"][0].noHotlinkDomains,
+  "vocab": *[_id=="image-library"][0].tagList,
   "curated": *[_type=="archivePhoto" && note match "*بذوق*"].images[].asset._ref,
   "review": *[_type=="article" && kind=="news" && defined(publishedBy) && workflow=="review" && !(_id in path("drafts.**"))]{
-    _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, sourceUrl, feedImage, "tagsN": count(tags), "tagsRaw": select(defined(tags) && !defined(tags[0]) => tags), "ref": mainImage.asset._ref,
+    _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, sourceUrl, feedImage, "tagsN": count(tags), "allText": select(count(tags) > 0 => null, pt::text(body)), "tagsRaw": select(defined(tags) && !defined(tags[0]) => tags), "ref": mainImage.asset._ref,
     "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "w": mainImage.asset->metadata.dimensions.width,
     "lead": array::join(body[_type=="block"][0].children[].text, ""), "bodyText": select(slug.current match "*-press-*" => pt::text(body)), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
   "watch": *[_id=="breaking-watch"][0].items[].title,
@@ -36,6 +38,8 @@ const noHotlink = (d.nohot || []).map(String);
 for (const a of d.review || []) {
   if (a.tagsRaw && typeof a.tagsRaw === 'object') a.tagsN = flatTags(a.tagsRaw).length;
   if (a.draft) continue; // المحرّر ما زال يعمل عليه
+  // 24/12/2026 (الناشر): خبر بلا وسوم تُولَّد وسومه من نصّه وقائمة الوسوم المعتمدة، بدل حجزه "بلا وسوم".
+  if (!a.tagsN) { const t = autoTags({ title: a.title, excerpt: a.excerpt, text: a.allText }, d.vocab || {}); if (t.length) { muts.push({ patch: { id: a._id, set: { tags: t } } }); a.tagsN = t.length; log.push(`${a.title}: وسوم تلقائية (${t.join('، ')})`); } }
   let reasons = a.kind === 'news' ? gateReasons({ ...a, curated: curated.has(a.ref) }, d.recent || [], badHosts, noHotlink) : [];
   // مشكلة الصورة تُعالَج هنا قبل القرار، فلا ينتظر الخبر مدير التحرير ولا يراه القارئ بلا صورة (الناشر، 17/12/2026).
   let fixed = null;

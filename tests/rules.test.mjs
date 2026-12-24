@@ -734,3 +734,14 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const { tagsOf } = await import('../src/lib/store-d1.js');
   t('TAGS_ القراءة من القاعدة المستقلّة تسطّح الوسوم أيضاً', () => assert.deepEqual(tagsOf({ people: ['أ'], topics: ['ب'] }), ['أ', 'ب']));
 }
+// 24/12/2026 (الناشر: "ألا نستطيع توليد الوسوم حسب المقال تلقائياً"): وسوم تلقائية من القائمة المعتمدة.
+{
+  const { autoTags } = await import('../src/lib/autotag.js');
+  const V = { people: ['جوزاف عون', 'دونالد ترامب'], places: ['لبنان', 'جنوب لبنان', 'السعودية', 'اليمن', 'إيران', 'الولايات المتحدة'], topics: ['حصر السلاح', 'الجيش اللبناني', 'الملف النووي الإيراني', 'الطقس'] };
+  t('AUTOTAG_ الصيغ والألقاب تُردّ إلى الوسم المعتمد', () => assert.deepEqual(autoTags({ title: 'الرئيس عون يبحث مع قائد الجيش خطة حصر السلاح', text: 'في قصر بعبدا التقى جوزاف عون قائد الجيش اللبناني وبحثا حصر السلاح في الجنوب اللبناني' }, V).filter((x) => x !== 'لبنان').sort(), ['جوزاف عون', 'جنوب لبنان', 'حصر السلاح', 'الجيش اللبناني'].sort()));
+  t('AUTOTAG_ النسبة والعاصمة تدلّان على البلد', () => assert.deepEqual(autoTags({ title: 'السعودية: اعتراض مسيّرات حوثية باتجاه الرياض', text: 'أطلقها الحوثيون من اليمن' }, V), ['السعودية', 'اليمن']));
+  t('AUTOTAG_ ذكر عابر لموضوع في النصّ لا يكفي', () => assert.ok(!autoTags({ title: 'ترامب يهدّد إيران', text: 'وكان الطقس باردا' }, V).includes('الطقس')));
+  t('AUTOTAG_ يقبل القائمة بصيغة الكائن ولا يتجاوز خمسة', () => assert.ok(autoTags({ title: 'لبنان السعودية اليمن إيران الولايات المتحدة ترامب عون', text: '' }, V).length <= 5));
+  t('AUTOTAG_ البوّابة تولّد الوسوم قبل الحجز "بلا وسوم"', () => assert.ok(readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8').includes('autoTags(')));
+  t('AUTOTAG_ غرفة التحرير تولّد الوسوم عند الحفظ بلا وسوم', () => assert.ok(readFileSync(new URL('../src/lib/nr/write.js', import.meta.url), 'utf8').includes('if (!doc.tags.length) doc.tags = await tagsFor(db, doc)')));
+}

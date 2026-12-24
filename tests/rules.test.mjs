@@ -292,7 +292,7 @@ t('18/12: الموقع والمنصّات يعرضون المنشور وحده: 
 });
 t('18/12: الصورة المربوطة على الموقع تُفحص: لا هسبريس overlay ولا BBC branded ولا منفذ لا يظهر بالربط', () => {
   const s = readFileSync(new URL('../src/lib/sanity.js', import.meta.url), 'utf8');
-  assert.ok(s.includes('image: tidyImg(safeImage(a.image, a.sourceUrl))') && s.includes('...(d.noHot || [])'));
+  assert.ok(s.includes('tidyImg(safeImage(a.image, a.sourceUrl))') && s.includes('...(d.noHot || [])'));
   const LOGO = /\/(overlay|branded_[a-z]+)\//i;
   assert.ok(LOGO.test('https://ichef.bbci.co.uk/news/1200/branded_arabic/6f75/live/x.jpg') && LOGO.test('https://i1.hespress.com/wp-content/overlay/2026/12/x.jpg'));
 });
@@ -782,4 +782,15 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const src = readFileSync(new URL('../scripts/site-audit.mjs', import.meta.url), 'utf8');
   t('AUDIT_ الصورة الفاشلة التي يظهر مكانها شعار الموقع تُعدّ "بلا صورة"', () => assert.ok(src.includes("else if (/^\\/news\\//.test(href)) noImage.add(href)")));
   t('AUDIT_ مدير التحرير يقرأ ما لم يُصلَح أوّل كلّ دورة', () => assert.ok(readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8').includes('STEP 0. WHAT THE SITE AUDIT FOUND')));
+}
+// 24/12/2026 (الناشر: "موجزان بجوار بعض عن الصحف الإسرائيلية"): غلاف كلّ موجز بحسب نوعه.
+{
+  const { fix, WORLD_COVER } = await import('../src/lib/sanity.js');
+  const isr = 'https://cdn.sanity.io/images/9rw3viyf/production/646fbdd60fd09d5481a91bcac7ceb5492eeee733-2560x1537.jpg';
+  const wld = 'https://cdn.sanity.io/images/9rw3viyf/production/5e94a857a5d67713afc73f5456480f717bd1d341-2560x1537.jpg';
+  const w = fix({ kind: 'news', slug: 'world-press-2026-12-24', title: 'موجز الصحافة العالمية: الخميس', image: { url: isr } });
+  const i = fix({ kind: 'news', slug: 'israeli-press-2026-12-24', title: 'موجز الصحافة الإسرائيلية: الخميس', image: { url: wld } });
+  t('DCOVER_ الموجز العالمي لا يحمل غلاف الموجز الإسرائيلي', () => assert.equal(w.image.url, WORLD_COVER.url));
+  t('DCOVER_ الموجز الإسرائيلي لا يحمل غلاف الموجز العالمي', () => assert.ok(/israeli-press-cover/.test(i.image.url)));
+  t('DCOVER_ الغلاف الصحيح يبقى كما هو', () => assert.equal(fix({ kind: 'news', slug: 'world-press-x', title: 'موجز الصحافة العالمية', image: { url: wld } }).image.url, wld));
 }

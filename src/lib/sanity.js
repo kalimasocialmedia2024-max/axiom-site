@@ -152,7 +152,18 @@ const safeImage = (im, src) => (!im?.url || im.url.includes('cdn.sanity.io') || 
 // بدل قائمة، فانهار حساب الوسوم. الوسوم تُسطَّح دائماً إلى قائمة نصوص مهما كان شكلها المحفوظ.
 export const tagList = (t) => (Array.isArray(t) ? t : t && typeof t === 'object' ? Object.values(t).flat() : typeof t === 'string' ? t.split(/[,،]/) : [])
   .map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean);
-export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: tidyImg(safeImage(a.image, a.sourceUrl)), ...(isDigest(a) && !(a0.image?.url || '').includes('cdn.sanity.io') ? { image: DIGEST_COVER } : {}), authors: a.authors || [], tags: tagList(a.tags), body: a.body || [] }); };
+// 24/12/2026 (الناشر: "موجزان بجوار بعض عن الصحف الإسرائيلية"): محرّر الصحافة وضع غلاف الموجز الإسرائيلي على الموجز العالمي.
+// غلاف كلّ موجز يُحدَّد بنوعه دائماً، مهما كانت الصورة المحفوظة.
+export const WORLD_COVER = { url: 'https://axiomplusmedia.com/brand/world-press-cover.jpg', alt: 'موجز الصحافة العالمية من AXIOM+', caption: '', credit: '' };
+const ISRAELI_COVER_FILE = /646fbdd60fd09d5481a91bcac7ceb5492eeee733|israeli-press-cover/;
+const WORLD_COVER_FILE = /5e94a857a5d67713afc73f5456480f717bd1d341|world-press-cover/;
+export const digestCover = (a, img) => {
+  const u = img?.url || '';
+  if (isWorldDigest(a) && (!u.includes('cdn.sanity.io') || ISRAELI_COVER_FILE.test(u))) return WORLD_COVER;
+  if (isDigest(a) && (!u.includes('cdn.sanity.io') || WORLD_COVER_FILE.test(u))) return DIGEST_COVER;
+  return img;
+};
+export const fix = (a0) => { const a = withFeed(a0); return ({ ...a, image: digestCover(a, tidyImg(safeImage(a.image, a.sourceUrl))), authors: a.authors || [], tags: tagList(a.tags), body: a.body || [] }); };
 const newest = (x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt);
 
 function normalize(d) {

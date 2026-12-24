@@ -79,7 +79,8 @@ for (const path of PAGES) {
     if (!p.ok) {
       const h = host(src);
       if (!hasFb) problems.push({ kind: 'broken', url: href, detail: `${h} ${p.why || ''}` });
-      else if (/^\/news\//.test(href)) noImage.add(href);
+      // البديل عادةً صورة الخبر المرفوعة: لا يُعدّ الخبر بلا صورة إلّا إن كان البديل شعار الموقع.
+      else if (/^\/news\//.test(href) && /data-fb="[^"]*\/brand\//.test(rest)) noImage.add(href);
     } else if (p.w && p.w < 600) problems.push({ kind: 'small', url: href, detail: `${p.w}px ${host(src)}` });
   }
   for (const [k, hrefs] of perPage) if (hrefs.size > 1 && !/\/brand\//.test(k)) problems.push({ kind: 'dup', url: path, detail: `${hrefs.size} أخبار بصورة واحدة: ${[...hrefs].slice(0, 3).join(' ')}` });
@@ -105,6 +106,7 @@ if (noImage.size) {
   const docs = (await query(`*[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && slug.current in $slugs]{_id, title, section, source, sourceUrl, feedImage, "ref": mainImage.asset._ref, "slug": slug.current, "by": history[].by}`, { slugs })) || [];
   const fx = await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts: [...(lib.excludedImageDomains || [])], noHotlink: [...(lib.noHotlinkDomains || [])] });
   for (const d of docs.slice(0, 5)) {
+    if (d.ref) continue; // له صورة مرفوعة الآن: الصفحة لم تتحدّث بعد، فلا يُستبدل ما وضعه الفريق (خبر تبون، 24/12/2026)
     if (!canAutoFix(d.by)) { unresolved.push(d); continue; }
     const f = await fx({ ...d, ref: null });
     if (f?.mainImage) { await mutate([{ patch: { id: d._id, set: { mainImage: f.mainImage } } }]); fixedNow.push(`${d.title} (${f.note})`); }
@@ -114,7 +116,7 @@ if (noImage.size) {
   for (const t of fixedNow) problems.push({ kind: 'noimage-fixed', url: '', detail: t });
 }
 // (ب) قسم توقّف عن النشر أطول من المعتاد (قسم الصحّة يومان بلا خبر، 24/12/2026).
-const latest = (await query(`{${['local', 'regional', 'economy', 'sports', 'health', 'variety'].map((s) => `"${s}": *[_type=="article" && kind=="news" && workflow=="published" && section=="${s}" && !(_id in path("drafts.**"))] | order(publishedAt desc)[0].publishedAt`).join(',')}}`)) || {};
+const latest = (await query(`{${['local', 'regional', 'economy', 'sports', 'health', 'variety'].map((s) => `"${s}": (*[_type=="article" && kind=="news" && workflow=="published" && section=="${s}" && defined(publishedAt) && !(_id in path("drafts.**"))] | order(publishedAt desc))[0].publishedAt`).join(',')}}`)) || {};
 for (const s of staleSections(latest)) problems.push({ kind: 'stale', url: `/section/${s.section}/`, detail: `لا خبر منذ ${s.hours} ساعة (الحدّ ${s.limit})` });
 // ما يحتاج تدخّلاً عاجلاً: مدير التحرير يقرؤه أوّل كلّ دورة ويرسل إشعاراً للناشر.
 const critical = problems.filter((p) => ['page', 'stale', 'noimage'].includes(p.kind));

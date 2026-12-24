@@ -780,7 +780,7 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   t('AUDIT_ القسم الذي لم يُنشر فيه شيء أبداً يُعدّ متوقّفاً', () => assert.ok(st.some((x) => x.section === 'variety')));
   t('AUDIT_ الإصلاح الآلي لا يمسّ ما عدّله كاتب', () => assert.ok(canAutoFix(['المصادر الآلية: وكالة الأنباء الجزائرية', 'هيئة التحرير']) && !canAutoFix(['هيئة التحرير', 'kalima For Geopolitical studies and research'])));
   const src = readFileSync(new URL('../scripts/site-audit.mjs', import.meta.url), 'utf8');
-  t('AUDIT_ الصورة الفاشلة التي يظهر مكانها شعار الموقع تُعدّ "بلا صورة"', () => assert.ok(src.includes("else if (/^\\/news\\//.test(href)) noImage.add(href)")));
+  t('AUDIT_ الصورة الفاشلة التي يظهر مكانها شعار الموقع تُعدّ "بلا صورة"', () => assert.ok(src.includes('else if (/^\\/news\\//.test(href) && /data-fb="[^"]*\\/brand\\//.test(rest)) noImage.add(href)') && src.includes('if (d.ref) continue;') && src.includes('defined(publishedAt)')));
   t('AUDIT_ مدير التحرير يقرأ ما لم يُصلَح أوّل كلّ دورة', () => assert.ok(readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8').includes('STEP 0. WHAT THE SITE AUDIT FOUND')));
 }
 // 24/12/2026 (الناشر: "موجزان بجوار بعض عن الصحف الإسرائيلية"): غلاف كلّ موجز بحسب نوعه.

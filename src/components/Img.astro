@@ -1,8 +1,9 @@
 ---
 // صورة المادّة بقياس مناسب. حين لا توجد صورة (أو يتعذّر تحميلها من المصدر) تظهر بطاقة الهويّة مع اسم القسم.
+import { sanityImg } from '../lib/imgurl.js';
 const { src, fb = '', alt = '', ratio = 'r32', w = 800, label = '', cls = '', style = '', eager = false } = Astro.props;
 const text = label && label !== 'صورة' ? label : 'AXIOM+';
 ---
 {src
-  ? <div class={`media ${ratio} ${cls}`} style={style} data-label={text}><img src={src.includes('cdn.sanity.io') ? `${src}?w=${w}&auto=format&fit=crop` : src} referrerpolicy="no-referrer" alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" data-fb={fb ? `${fb}?w=${w}&auto=format&fit=crop` : undefined} onerror="if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}else{this.parentNode.classList.add('img-fail');this.remove()}"></div>
+  ? <div class={`media ${ratio} ${cls}`} style={style} data-label={text}><img src={sanityImg(src, w, '&fit=crop')} referrerpolicy="no-referrer" alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" data-fb={fb ? sanityImg(fb, w, '&fit=crop') : undefined} onerror="if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}else{this.parentNode.classList.add('img-fail');this.remove()}"></div>
   : <div class={`ph brand-ph ${ratio} ${cls}`} style={style} aria-hidden="true"><img src="/brand/icon-red.png" alt="" width="40" height="40"><span>{text}</span></div>}

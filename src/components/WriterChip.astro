@@ -1,11 +1,12 @@
 ---
+import { sanityImg } from '../lib/imgurl.js';
 // اسم الكاتب وصورته الصغيرة على بطاقات مقالات الرأي والتحليل.
 const { a } = Astro.props;
 const w = a.kind !== 'news' ? (a.authors || [])[0] : null;
 ---
 {w && (
   <span class="writer-chip">
-    {w.photo && <img src={`${w.photo}?w=56&h=56&fit=crop`} alt="" width="28" height="28" loading="lazy" />}
+    {w.photo && <img src={sanityImg(w.photo, 56, '&h=56&fit=crop')} alt="" width="28" height="28" loading="lazy" />}
     <span>{(a.authors || []).map((x) => x.name).join('، ')}</span>
   </span>
 )}

@@ -1,4 +1,5 @@
 ---
+import { sanityImg } from '../../lib/imgurl.js';
 // قالب الرأي: الكاتب في الواجهة، وتنبيه بأنّ المقال يعبّر عن رأي كاتبه.
 // المقال سرد: يُنسَّق برمجياً بلا محاور (narrative)، أمّا التحقيقات وخاصّ فمحاور مرقّمة.
 import Share from '../Share.astro';
@@ -26,7 +27,7 @@ const more = byKind(data.articles, 'opinion').filter((x) => x.slug !== a.slug &&
     <nav class="crumbs" aria-label="مسار التصفّح"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><a href="/opinion/">رأي</a></nav>
     {w.name && (
       <div class="box opinion-head">
-        <div class="avatar" style="width:140px;height:140px;font-size:14px">{w.photo ? <img src={`${w.photo}?w=280&h=280&fit=crop`} alt="" /> : 'صورة الكاتب'}</div>
+        <div class="avatar" style="width:140px;height:140px;font-size:14px">{w.photo ? <img src={sanityImg(w.photo, 280, '&h=280&fit=crop')} alt="" /> : 'صورة الكاتب'}</div>
         <div style="display:flex;flex-direction:column;gap:8px;flex:1 1 280px">
           <span class="badge">رأي</span>
           <a href={`/writers/${w.slug}/`} class="kufi" style="font-weight:800;font-size:24px">{w.name}</a>

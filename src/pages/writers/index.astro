@@ -1,4 +1,5 @@
 ---
+import { sanityImg } from '../../lib/imgurl.js';
 import Base from '../../layouts/Base.astro';
 import ComingSoon from '../../components/ComingSoon.astro';
 import { getData, byWriter } from '../../lib/sanity.js';
@@ -20,7 +21,7 @@ const writers = data.writers.map((w) => ({ ...w, count: byWriter(data.articles, 
       {writers.map((w) => (
         <a href={`/writers/${w.slug}/`} class="writer-card">
           <div class="who">
-            <div class="avatar" style="width:72px;height:72px">{w.photo ? <img src={`${w.photo}?w=144&h=144&fit=crop`} alt="" /> : 'صورة'}</div>
+            <div class="avatar" style="width:72px;height:72px">{w.photo ? <img src={sanityImg(w.photo, 144, '&h=144&fit=crop')} alt="" /> : 'صورة'}</div>
             <div style="display:flex;flex-direction:column;gap:2px">
               <span class="kufi" style="font-weight:700;font-size:17px">{w.name}</span>
               {w.role && <span class="meta">{w.role}</span>}

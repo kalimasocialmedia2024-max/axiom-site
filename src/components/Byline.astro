@@ -1,4 +1,5 @@
 ---
+import { sanityImg } from '../lib/imgurl.js';
 import { fmtDate, readingTime } from '../lib/format.js';
 const { a } = Astro.props;
 ---
@@ -6,7 +7,7 @@ const { a } = Astro.props;
   <div style="display:flex;flex-wrap:wrap;gap:16px">
     {a.authors.map((w) => (
       <a href={`/writers/${w.slug}/`} style="display:flex;align-items:center;gap:12px">
-        <div class="avatar" style="width:52px;height:52px">{w.photo ? <img src={`${w.photo}?w=104&h=104&fit=crop`} alt="" /> : 'صورة'}</div>
+        <div class="avatar" style="width:52px;height:52px">{w.photo ? <img src={sanityImg(w.photo, 104, '&h=104&fit=crop')} alt="" /> : 'صورة'}</div>
         <div style="display:flex;flex-direction:column">
           <span class="kufi" style="font-weight:700;font-size:15px">{w.name}</span>
           {w.role && <span class="meta">{w.role}</span>}

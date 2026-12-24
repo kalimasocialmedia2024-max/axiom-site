@@ -1,3 +1,4 @@
+import { sanityImg } from './imgurl.js';
 // تحويل نصّ Sanity (Portable Text) إلى HTML بقواعد القوالب المعتمدة.
 // يعيد أيضاً عناوين المحاور (لجداول المحتويات) والهوامش (للدراسات).
 
@@ -130,7 +131,7 @@ export function renderBody(blocks = [], opts = {}) {
     } else if (b._type === 'image' && b.url) {
       closeList();
       out.push(
-        `<figure class="fig"><img src="${esc(b.url)}?w=1200&auto=format" alt="${esc(b.alt || '')}" loading="lazy">` +
+        `<figure class="fig"><img src="${esc(sanityImg(b.url, 1200))}" alt="${esc(b.alt || '')}" loading="lazy">` +
           (b.caption || b.credit ? `<figcaption>${esc(b.caption || '')}${b.credit ? ` · ${esc(b.credit)}` : ''}</figcaption>` : '') +
           `</figure>`
       );
@@ -138,7 +139,7 @@ export function renderBody(blocks = [], opts = {}) {
       closeList();
       out.push(
         `<figure class="doc-fig"><span class="doc-label">${esc(b.label || 'وثيقة')}</span>` +
-          (b.url ? `<img src="${esc(b.url)}?w=1200&auto=format" alt="${esc(b.alt || '')}" loading="lazy">` : '') +
+          (b.url ? `<img src="${esc(sanityImg(b.url, 1200))}" alt="${esc(b.alt || '')}" loading="lazy">` : '') +
           `<figcaption>${esc(b.caption || '')}</figcaption></figure>`
       );
     } else if (b._type === 'chart') {

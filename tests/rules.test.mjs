@@ -810,3 +810,16 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   t('PROOF_ "علي" اسم علم لا يُصحَّح', () => assert.equal(suggest('قال علي حسن', { press: true }).length, 0));
   t('PROOF_ لا شيء يُطبَّق قبل موافقة المحرّر', () => assert.ok(readFileSync(new URL('../src/pages/newsroom/edit/[id].astro', import.meta.url), 'utf8').includes("#proof-list input:checked")));
 }
+// 24/12/2026 (الناشر: "الموقع على بعض الهواتف لا يفتح صوراً"): أصل WebP لا يظهر على الهواتف التي لا تقبل WebP.
+{
+  const { sanityImg } = await import('../src/lib/imgurl.js');
+  const W = 'https://cdn.sanity.io/images/9rw3viyf/production/abc-1200x800.webp';
+  const J = 'https://cdn.sanity.io/images/9rw3viyf/production/abc-1200x800.jpg';
+  t('IMGFMT_ صورة أصلها WebP تُطلب JPG دائماً', () => assert.equal(sanityImg(W, 800, '&fit=crop'), `${W}?w=800&fm=jpg&fit=crop`));
+  t('IMGFMT_ صورة JPG تبقى بأفضل صيغة يقبلها المتصفّح', () => assert.equal(sanityImg(J, 800), `${J}?w=800&auto=format`));
+  t('IMGFMT_ صورة من خارج Sanity لا تُمسّ', () => assert.equal(sanityImg('https://x.com/a.webp', 800), 'https://x.com/a.webp'));
+  t('IMGFMT_ لا رابط Sanity بـauto=format خارج الدالّة الموحّدة في صفحات الموقع', () => {
+    const files = ['src/components/Img.astro', 'src/components/NewsRow.astro', 'src/pages/index.astro', 'src/lib/portableText.js'];
+    assert.ok(files.every((f) => !readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('&auto=format')));
+  });
+}

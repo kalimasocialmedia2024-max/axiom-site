@@ -1,4 +1,5 @@
 ---
+import { sanityImg } from '../lib/imgurl.js';
 import Base from '../layouts/Base.astro';
 import Img from '../components/Img.astro';
 import Card from '../components/Card.astro';
@@ -103,7 +104,7 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
       <section class="col-main">
         {listenEps.length > 0 && (() => {
       const e = listenEps[0];
-      const cover = e.cover ? (e.cover.includes('cdn.sanity.io') ? `${e.cover}?w=1000&q=90&auto=format&fit=crop` : e.cover) : '';
+      const cover = e.cover ? sanityImg(e.cover, 1000, '&q=90&fit=crop') : '';
       return (
       <>
         <section class="listen-box" style="display:flex;flex-direction:column;gap:14px;margin-bottom:36px" aria-label="استمع عبر AXIOM+">
@@ -181,7 +182,7 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
               <div style="display:flex;flex-direction:column;gap:8px">
               <a class="writer-card" style="flex:1" href={articleUrl(a)}>
                 <div class="who">
-                  <div class="avatar" style="width:72px;height:72px">{w.photo ? <img src={`${w.photo}?w=144&h=144&fit=crop`} alt="" /> : 'صورة'}</div>
+                  <div class="avatar" style="width:72px;height:72px">{w.photo ? <img src={sanityImg(w.photo, 144, '&h=144&fit=crop')} alt="" /> : 'صورة'}</div>
                   <div style="display:flex;flex-direction:column;gap:2px">
                     <span class="kufi" style="font-weight:700;font-size:16px">{w.name}</span>
                     <span class="meta">{w.role}</span>

@@ -5,11 +5,14 @@
 //  3) صورة واحدة على أكثر من خبر في الصفحة نفسها.
 //  4) نصّ يراه القارئ بلا همزة ("ارشيف").
 import { query, mutate } from './lib.mjs';
-import { decideExclusions, mergeHosts } from './audit-rules.mjs';
+import { decideExclusions, mergeHosts, staleSections, canAutoFix } from './audit-rules.mjs';
+import { imageFixer } from './image-fix.mjs';
 
 const SITE = 'https://axiomplusmedia.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
-const PAGES = ['/', '/news/', '/section/local/', '/section/regional/', '/section/economy/', '/section/sports/', '/section/health/', '/section/variety/', '/section/world-press/', '/section/asrar/'];
+const PAGES = ['/', '/news/', '/section/local/', '/section/regional/', '/section/economy/', '/section/sports/', '/section/health/', '/section/variety/', '/section/world-press/', '/section/asrar/',
+  // 24/12/2026: صفحات سقطت مع الصفحة الرئيسية (وسوم بصيغة خاطئة) فتُفحص هي أيضاً.
+  `/tag/${encodeURIComponent('لبنان')}/`, '/sitemap.xml', '/rss.xml', '/writers/', '/media/'];
 
 const dims = (b) => {
   if (b[0] === 0x89 && b[1] === 0x50) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
@@ -50,6 +53,7 @@ const seen = new Map(); // src -> {ok,w}
 const runHosts = {}; // host -> {bad:[], ok:[]}
 const note = (h, u, ok) => { if (!h || h.includes('sanity.io')) return; const o = (runHosts[h] ||= { bad: [], ok: [] }); (ok ? o.ok : o.bad).push(u); };
 const articleLinks = new Set();
+const noImage = new Set(); // أخبار يراها القارئ بلا صورة
 
 for (const path of PAGES) {
   let html;
@@ -69,9 +73,13 @@ for (const path of PAGES) {
     const p = seen.get(key);
     const hasFb = /data-fb=/.test(rest);
     note(host(src), key, p.ok);
+    // 24/12/2026 (خبر تبون): صورة لا تُحمَّل ولها بديل (data-fb) يظهر مكانها شعار AXIOM+، فالقارئ يرى خبراً بلا صورة.
+    // وكذلك البطاقة التي صورتها شعار الموقع نفسه. كلاهما "بلا صورة" ويُصلَح آلياً أدناه.
+    if (/\/brand\//.test(key) && /^\/news\//.test(href)) noImage.add(href);
     if (!p.ok) {
       const h = host(src);
       if (!hasFb) problems.push({ kind: 'broken', url: href, detail: `${h} ${p.why || ''}` });
+      else if (/^\/news\//.test(href)) noImage.add(href);
     } else if (p.w && p.w < 600) problems.push({ kind: 'small', url: href, detail: `${p.w}px ${host(src)}` });
   }
   for (const [k, hrefs] of perPage) if (hrefs.size > 1 && !/\/brand\//.test(k)) problems.push({ kind: 'dup', url: path, detail: `${hrefs.size} أخبار بصورة واحدة: ${[...hrefs].slice(0, 3).join(' ')}` });
@@ -89,11 +97,34 @@ if (newEx.length) {
   problems.push(...newEx.map((h) => ({ kind: 'nohotlink', url: h, detail: 'صوره لا تظهر بالربط المباشر: تُرفع نسخة منها' })));
 }
 
+// 24/12/2026 (الناشر: "هناك أخطاء تتكرّر باستمرار"): المدقّق يصلح ما يراه القارئ بنفسه بدل أن يسجّله فقط.
+// (أ) خبر منشور بلا صورة ظاهرة: صورة الفريق أو صورة الحدث من منفذ آخر، تُرفع وتوضع مكانها فوراً.
+const fixedNow = [], unresolved = [];
+if (noImage.size) {
+  const slugs = [...noImage].map((h) => decodeURIComponent(h.split('/')[2] || ''));
+  const docs = (await query(`*[_type=="article" && kind=="news" && workflow=="published" && !(_id in path("drafts.**")) && slug.current in $slugs]{_id, title, section, source, sourceUrl, feedImage, "ref": mainImage.asset._ref, "slug": slug.current, "by": history[].by}`, { slugs })) || [];
+  const fx = await imageFixer({ query, env: { P: process.env.SANITY_PROJECT_ID, D: process.env.SANITY_DATASET || 'production', TOK: process.env.SANITY_WRITE_TOKEN }, badHosts: [...(lib.excludedImageDomains || [])], noHotlink: [...(lib.noHotlinkDomains || [])] });
+  for (const d of docs.slice(0, 5)) {
+    if (!canAutoFix(d.by)) { unresolved.push(d); continue; }
+    const f = await fx({ ...d, ref: null });
+    if (f?.mainImage) { await mutate([{ patch: { id: d._id, set: { mainImage: f.mainImage } } }]); fixedNow.push(`${d.title} (${f.note})`); }
+    else unresolved.push(d);
+  }
+  for (const d of unresolved) problems.push({ kind: 'noimage', url: `/news/${d.slug}/`, detail: `منشور بلا صورة ظاهرة، لم يُعثر على بديل: ${d.title}` });
+  for (const t of fixedNow) problems.push({ kind: 'noimage-fixed', url: '', detail: t });
+}
+// (ب) قسم توقّف عن النشر أطول من المعتاد (قسم الصحّة يومان بلا خبر، 24/12/2026).
+const latest = (await query(`{${['local', 'regional', 'economy', 'sports', 'health', 'variety'].map((s) => `"${s}": *[_type=="article" && kind=="news" && workflow=="published" && section=="${s}" && !(_id in path("drafts.**"))] | order(publishedAt desc)[0].publishedAt`).join(',')}}`)) || {};
+for (const s of staleSections(latest)) problems.push({ kind: 'stale', url: `/section/${s.section}/`, detail: `لا خبر منذ ${s.hours} ساعة (الحدّ ${s.limit})` });
+// ما يحتاج تدخّلاً عاجلاً: مدير التحرير يقرؤه أوّل كلّ دورة ويرسل إشعاراً للناشر.
+const critical = problems.filter((p) => ['page', 'stale', 'noimage'].includes(p.kind));
+
 const key = () => Math.random().toString(36).slice(2, 12);
 await mutate([{ createOrReplace: {
   _id: 'site-audit', _type: 'siteAudit', at: new Date().toISOString(),
   checked: { pages: PAGES.length, images: seen.size, articles: articleLinks.size },
   problems: problems.slice(0, 80).map((p) => ({ _key: key(), ...p })),
+  critical: critical.slice(0, 30).map((p) => ({ _key: key(), ...p })),
   failHosts: Object.entries(hist).filter(([, o]) => o.bad.length).map(([h, o]) => ({ _key: key(), h, n: o.bad.length, ok: o.ok })),
   hosts: Object.entries(hist).map(([h, o]) => ({ _key: key(), h, bad: o.bad, okList: o.okList })),
 } }]);

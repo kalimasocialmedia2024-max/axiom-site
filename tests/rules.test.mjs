@@ -770,3 +770,16 @@ t('21/12: فيديو النقاش بشخصيتين: يُفصل الصوتان، 
   const { NO_COPY_REASON } = await import('../scripts/gate-rules.mjs');
   t('NOCOPY_ سبب الحجز يبدأ بـ"بلا صورة" فيعالجه مدير التحرير', () => assert.ok(NO_COPY_REASON.startsWith('بلا صورة')));
 }
+// 24/12/2026 (الناشر: "هناك أخطاء تتكرّر باستمرار"): المدقّق يرى ما يراه القارئ ويصلحه، ومدير التحرير يقرأ ما بقي.
+{
+  const { staleSections, canAutoFix } = await import('../scripts/audit-rules.mjs');
+  const now = Date.parse('2026-12-24T14:00:00Z');
+  const st = staleSections({ local: '2026-12-24T13:00:00Z', health: '2026-12-22T17:37:00Z', economy: '2026-12-24T12:00:00Z' }, now);
+  t('AUDIT_ قسم الصحّة المتوقّف يومين يُكتشف', () => assert.ok(st.some((x) => x.section === 'health' && x.hours >= 44)));
+  t('AUDIT_ القسم النشِط لا يُعدّ متوقّفاً', () => assert.ok(!st.some((x) => x.section === 'local' || x.section === 'economy')));
+  t('AUDIT_ القسم الذي لم يُنشر فيه شيء أبداً يُعدّ متوقّفاً', () => assert.ok(st.some((x) => x.section === 'variety')));
+  t('AUDIT_ الإصلاح الآلي لا يمسّ ما عدّله كاتب', () => assert.ok(canAutoFix(['المصادر الآلية: وكالة الأنباء الجزائرية', 'هيئة التحرير']) && !canAutoFix(['هيئة التحرير', 'kalima For Geopolitical studies and research'])));
+  const src = readFileSync(new URL('../scripts/site-audit.mjs', import.meta.url), 'utf8');
+  t('AUDIT_ الصورة الفاشلة التي يظهر مكانها شعار الموقع تُعدّ "بلا صورة"', () => assert.ok(src.includes("else if (/^\\/news\\//.test(href)) noImage.add(href)")));
+  t('AUDIT_ مدير التحرير يقرأ ما لم يُصلَح أوّل كلّ دورة', () => assert.ok(readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8').includes('STEP 0. WHAT THE SITE AUDIT FOUND')));
+}

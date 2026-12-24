@@ -24,3 +24,15 @@ export function mergeHosts(prev, run) {
   }
   return Object.fromEntries(Object.entries(out).map(([h, o]) => { const okList = [...o.okSet].slice(-200); return [h, { bad: o.bad, okList, ok: okList.length }]; }));
 }
+
+// 24/12/2026: الحدّ الأقصى (بالساعات) بين خبرين في كلّ قسم قبل أن يُعدّ القسم متوقّفاً.
+export const STALE_HOURS = { local: 3, regional: 3, economy: 5, sports: 5, health: 10, variety: 10 };
+export function staleSections(latest, now = Date.now(), limits = STALE_HOURS) {
+  return Object.entries(limits).flatMap(([section, limit]) => {
+    const t = Date.parse(latest?.[section] || '');
+    const hours = Number.isFinite(t) ? Math.floor((now - t) / 3600e3) : 999;
+    return hours >= limit ? [{ section, hours, limit }] : [];
+  });
+}
+// الإصلاح الآلي للصورة على خبر منشور: فقط ما لم يمسّه إلّا هيئة التحرير والمصادر الآلية (قاعدة الناشر).
+export const canAutoFix = (by = []) => (by || []).every((b) => b === 'هيئة التحرير' || String(b).startsWith('المصادر الآلية'));

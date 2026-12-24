@@ -799,3 +799,14 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
   assert.ok(/\.nav\.axes a \{[^}]*color: var\(--ink\)/.test(css) && /\.axes-bar \{ background: var\(--card\)/.test(css));
 });
+// 24/12/2026 (الناشر: "زرّ تصحيح لغوي في غرفة التحرير").
+{
+  const { suggest, apply } = await import('../src/lib/nr/proof.js');
+  const txt = 'اعلن الرئيس اليوم , ان الوفد سيصل الى بيروت  غدًا — وقال ان الحكومة الحكومة ستجتمع ؟ وذلك ايضا فى إطار حقًّا.';
+  const out = apply(txt, suggest(txt, { press: true }));
+  t('PROOF_ همزات الكلمات الثابتة والترقيم العربي والتكرار والخطّ الطويل', () => assert.equal(out, 'أعلن الرئيس اليوم، ان الوفد سيصل إلى بيروت غداً، وقال ان الحكومة ستجتمع؟ وذلك أيضاً في إطار حقّاً.'));
+  t('PROOF_ لا يقترح "إن/أن" لأنّها تتبع الموقع', () => assert.ok(out.includes(' ان الوفد')));
+  t('PROOF_ التنوين قبل الألف للتحليل والدراسات', () => assert.equal(apply('جزءاً كبيراً', suggest('جزءاً كبيراً', { press: false })), 'جزءًا كبيرًا'));
+  t('PROOF_ "علي" اسم علم لا يُصحَّح', () => assert.equal(suggest('قال علي حسن', { press: true }).length, 0));
+  t('PROOF_ لا شيء يُطبَّق قبل موافقة المحرّر', () => assert.ok(readFileSync(new URL('../src/pages/newsroom/edit/[id].astro', import.meta.url), 'utf8').includes("#proof-list input:checked")));
+}

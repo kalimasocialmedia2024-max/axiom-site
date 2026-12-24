@@ -57,7 +57,17 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
         <button type="button" data-cmd="link" title="رابط">🔗</button>
         <button type="button" data-cmd="fn" title="هامش">¹</button>
         <button type="button" data-cmd="img" title="صورة داخل النصّ">🖼</button>
+        <span class="sep"></span>
+        <button type="button" id="proof-btn" class="proof-btn" title="تصحيح لغوي: همزات، تنوين، علامات ترقيم، تكرار">✓ تصحيح لغوي</button>
         <span class="meta" id="wc" style="margin-inline-start:auto"></span>
+      </div>
+      <div id="proof" class="proof" hidden>
+        <div class="proof-head"><b>التصحيح اللغوي</b> <span id="proof-n" class="meta"></span>
+          <label class="meta"><input type="checkbox" id="proof-press" /> التنوين على الألف (أسلوب صحفي)</label>
+          <span style="margin-inline-start:auto"></span>
+          <button type="button" class="btn" id="proof-all">تطبيق المحدّد</button>
+          <button type="button" class="btn" id="proof-close">إغلاق</button></div>
+        <ol id="proof-list"></ol>
       </div>
       <div id="f-body" class="ed-body" contenteditable="true" set:html={ptToHtml(a.body, (r) => imgUrl(r, 900)) || '<p><br></p>'}></div>
     </div>
@@ -117,6 +127,15 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
     .ed-bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; position: sticky; top: 62px; background: #fff; padding: 8px 0; border-bottom: 1px solid var(--nr-line); z-index: 2; }
     .ed-bar button { min-width: 34px; height: 34px; border: 1px solid var(--nr-line); background: #fff; border-radius: 8px; cursor: pointer; font: 600 14px var(--f-ui); }
     .ed-bar button:hover { border-color: var(--nr-red); }
+    .ed-bar .proof-btn { padding: 0 12px; color: #1E7D4F; border-color: #1E7D4F; }
+    .proof { border: 1px solid var(--nr-line); border-radius: 10px; background: #fafaf7; padding: 10px 14px; margin: 10px 0; }
+    .proof-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .proof ol { margin: 10px 0 0; padding-inline-start: 22px; max-height: 340px; overflow: auto; }
+    .proof li { padding: 6px 0; border-bottom: 1px dashed var(--nr-line); font: 15px/1.9 var(--f-read, inherit); }
+    .proof li label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+    .proof del { color: #cc0000; text-decoration: line-through; background: #fde8e8; padding: 0 2px; }
+    .proof ins { color: #1E7D4F; text-decoration: none; background: #e3f4ea; padding: 0 2px; }
+    .proof .why { font: 12px var(--f-ui); color: #6b6b74; }
     .ed-bar .dot { font-size: 18px; }
     .ed-bar select { height: 34px; border: 1px solid var(--nr-line); border-radius: 8px; font: inherit; padding: 0 8px; }
     .ed-bar .sep { width: 1px; height: 22px; background: var(--nr-line); margin: 0 4px; }
@@ -155,6 +174,7 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
   <script>
     import { domToPt } from '../../../lib/nr/pt.js';
     import { autoTags } from '../../../lib/autotag.js';
+    import { suggest, apply } from '../../../lib/nr/proof.js';
     const $ = (s) => document.getElementById(s);
     const data = JSON.parse($('ed-data').textContent);
     let img = data.img, dirty = false, authors = [...data.chosen];
@@ -246,6 +266,39 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       const merged = [...new Set([...splitTags($('f-tags').value), ...genTags()])].slice(0, 12);
       $('f-tags').value = merged.join('، ');
       msg(merged.length ? '' : 'لم أجد وسماً من القائمة المعتمدة في النصّ.', !merged.length); touch();
+    });
+    // التصحيح اللغوي: اقتراحات يراجعها المحرّر واحداً واحداً، ولا يتغيّر شيء قبل "تطبيق المحدّد".
+    // التنوين على الألف للأخبار والرأي والخاصّ والتحقيقات، وقبل الألف للتحليل والدراسات.
+    const proofTargets = () => {
+      const t = [{ get: () => $('f-title').value, set: (v) => { $('f-title').value = v; }, where: 'العنوان' },
+                 { get: () => $('f-excerpt').value, set: (v) => { $('f-excerpt').value = v; }, where: 'المقتطف' }];
+      const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) { const node = n; t.push({ get: () => node.nodeValue, set: (v) => { node.nodeValue = v; }, where: 'النصّ' }); }
+      return t;
+    };
+    let proofItems = [];
+    const esc = (x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const runProof = () => {
+      const press = $('proof-press').checked;
+      proofItems = proofTargets().flatMap((t) => { const txt = t.get(); return suggest(txt, { press }).map((sg) => ({ t, sg, txt })); });
+      $('proof-n').textContent = proofItems.length ? `${proofItems.length} اقتراحاً` : 'لا اقتراحات: النصّ سليم وفق القواعد';
+      $('proof-list').innerHTML = proofItems.map(({ t, sg, txt }, i) => {
+        const a = Math.max(0, sg.at - 30), b = Math.min(txt.length, sg.at + sg.from.length + 30);
+        const show = (v) => (v.trim() ? esc(v) : (v ? '␣' : '<i>(حذف)</i>'));
+        return `<li><label><input type="checkbox" data-i="${i}" checked /><span>${esc(txt.slice(a, sg.at))}<del>${show(sg.from)}</del><ins>${show(sg.to)}</ins>${esc(txt.slice(sg.at + sg.from.length, b))} <span class="why">${t.where} · ${sg.label}</span></span></label></li>`;
+      }).join('');
+      $('proof').hidden = false;
+    };
+    $('proof-btn').addEventListener('click', () => { $('proof-press').checked = ['news', 'opinion', 'special', 'investigation'].includes($('f-kind').value); runProof(); });
+    $('proof-press').addEventListener('change', runProof);
+    $('proof-close').addEventListener('click', () => { $('proof').hidden = true; });
+    $('proof-all').addEventListener('click', () => {
+      const chosen = [...document.querySelectorAll('#proof-list input:checked')].map((c) => proofItems[+c.dataset.i]);
+      const byTarget = new Map();
+      for (const it of chosen) { if (!byTarget.has(it.t)) byTarget.set(it.t, []); byTarget.get(it.t).push(it.sg); }
+      for (const [t, list] of byTarget) t.set(apply(t.get(), list));
+      touch(); msg(`طُبّق ${chosen.length} تصحيحاً. راجع النصّ ثمّ احفظ.`);
+      runProof();
     });
     // الحفظ والمعاينة والانتقال بين المراحل
     const fields = () => { if (!splitTags($('f-tags').value).length) $('f-tags').value = genTags().join('، '); return ({

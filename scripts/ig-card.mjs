@@ -1,12 +1,15 @@
 // بطاقة منشور إنستغرام بقالب الناشر المعتمد (16/12/2026): 1080×1350 (4:5).
 // صورة الخبر في الأعلى بزاوية مدوّرة، شريط أحمر عليه لسان أبيض بظلّ أسود، دائرة الشعار المعتمد،
-// لوحة سوداء بحافّة حمراء، العنوان، الفقرة الأولى بخطّ أحمر جانبيّ، و"الخبر كاملاً في رابط الصفحة".
+// لوحة سوداء بحافّة حمراء، العنوان، الفقرة الأولى بخطّ أحمر جانبيّ.
+// 25/12/2026 (الناشر: "البطاقات يجب أن يكون عليها أيقونات السوشيال ميديا مع تابعوا"): سطر أخير فيه "تابعونا"
+// وأيقونات فيسبوك وإنستغرام وX ويوتيوب وتيليغرام وواتساب، واسم الموقع.
 // القالب ثابت بقرار الناشر: "لا تغيير في القالب". يُرسم بكروم بلا واجهة ويُحفظ JPEG (إنستغرام لا يقبل غيره).
 import { execFile } from 'node:child_process';
 import { existsSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { socialIconsSvg } from './social-icons.mjs';
 const run = promisify(execFile);
 
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -52,15 +55,19 @@ html,body{margin:0;width:560px;height:700px;overflow:hidden;background:#000}
 .logo{position:absolute;top:324px;left:22px;width:80px;height:80px;border-radius:50%;background:#000;z-index:3}
 .logo img{position:absolute;width:54px;left:13px;top:calc(50% - 19px - 4px)}
 /* العنوان والفقرة في عمود واحد: الفقرة تبدأ تحت العنوان مهما كان طوله، بلا حساب بعد تحميل الخطوط */
-.txt{position:absolute;top:432px;right:44px;left:26px;bottom:44px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.txt{position:absolute;top:432px;right:44px;left:26px;bottom:56px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
 h1{margin:0;color:#fff;font-weight:900;font-size:${titleSize(title)}px;line-height:1.45}
 .lead{margin-left:4px;color:#fff;font-weight:700;font-size:16px;line-height:1.85;border-right:5px solid #CC0000;padding-right:14px;display:-webkit-box;-webkit-line-clamp:${leadLines(title)};-webkit-box-orient:vertical;overflow:hidden}
-.more{position:absolute;bottom:13px;left:20px;color:#9a9aa2;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:12px}
+.follow{position:absolute;bottom:14px;right:44px;left:22px;display:flex;align-items:center;justify-content:space-between;direction:rtl}
+.fl{display:flex;align-items:center;gap:11px}
+.fl b{color:#fff;font-weight:800;font-size:15px;margin-left:3px}
+.si{display:block}
+.site{color:#9a9aa2;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:12px;direction:ltr}
 </style></head><body><div class="post"><div class="band"></div><div class="ph"></div>
 <div class="tabw"><div class="shadow"></div><div class="tab">${esc(label)}</div></div><div class="rail"></div><div class="panel"></div>
 <div class="logo"><img src="${LOGO}"></div>
 <div class="txt"><h1>${esc(title)}</h1><div class="lead">${esc(lead)}</div></div>
-<div class="more">الخبر كاملاً في رابط الصفحة</div></div>
+<div class="follow"><div class="fl"><b>تابعونا</b>${socialIconsSvg(15)}</div><div class="site">axiomplusmedia.com</div></div></div>
 </body></html>`;
 }
 

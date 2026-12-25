@@ -877,3 +877,11 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   const mw = readFileSync(new URL('../src/middleware.js', import.meta.url), 'utf8');
   t('FBTRACK_ العدّ في الموقع لا يوقف الصفحة إن فشل', () => assert.ok(mw.includes('fbClick(') && mw.includes('.catch(() => {})')));
 }
+
+// 25/12/2026 (الناشر: "البطاقات يجب أن يكون عليها أيقونات السوشيال ميديا مع تابعوا"):
+{
+  const C = await import('../scripts/ig-card.mjs');
+  const h = C.cardHtml({ img: 'x.jpg', label: 'تحقيق', title: 'عنوان', lead: 'فقرة' });
+  t('CARDFOLLOW_ البطاقة تحمل "تابعونا" وأيقونات المنصّات الستّ واسم الموقع', () => assert.ok(h.includes('تابعونا') && ['facebook', 'instagram', 'x', 'youtube', 'telegram', 'whatsapp'].every((n) => h.includes('si-' + n)) && h.includes('axiomplusmedia.com')));
+  t('CARDFOLLOW_ الأيقونات مضمّنة لا تحتاج شبكة وقت الرسم', () => assert.ok(!/<link[^>]+font-?awesome/i.test(h) && h.includes('<svg')));
+}

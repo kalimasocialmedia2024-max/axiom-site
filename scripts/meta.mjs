@@ -115,6 +115,8 @@ let igBlockedUntil = log.igBlockedUntil || null;
 const igBlocked = () => igBlockedUntil && Date.now() < Date.parse(igBlockedUntil);
 const toIg = (a) => !igBlocked() && (a.breaking || (igCycle < IG_CYCLE && igN < IG_DAY));
 const done = stale.map((a) => a._id);
+// نصّ منشور الصورة على فيسبوك: العنوان والموجز، ثمّ رابط الخبر، ثمّ الوسوم.
+export const fbCaption = (text, url, tags = '') => `${text}\n\n🔗 الخبر كاملاً على AXIOM+:\n${url}${tags ? '\n\n' + tags : ''}`;
 const photoUrl = (img) => (img.includes('cdn.sanity.io') ? `${img}?w=1200&fm=jpg&q=85` : img);
 
 for (const a of fresh) {
@@ -131,16 +133,12 @@ for (const a of fresh) {
   const igTags = [...new Set([...secTag, ...tagHashes(a, 5)])].join(' ');
   try {
     if (a.img && !a.img.includes('cdn.sanity.io')) a.img = bigImage(a.img);
-    // 16/12/2026 (موافقة الناشر): فيسبوك يخفّض انتشار المنشور الذي يحمل رابطاً، فيُنشر الخبر صورةً مع نصّه،
-    // والرابط في أوّل تعليق. إن فشل التعليق يُعدَّل نصّ المنشور ليحمل الرابط، فلا يضيع الرابط أبداً.
+    // 25/12/2026 (الناشر: "لماذا هبطت الزيارات؟"): الرابط في أوّل تعليق (16/12) فشل في كلّ منشور منذ 18/12
+    // ("(#200) You do not have sufficient permissions")، وكان تعديل النصّ بعده يُنقذ الرابط، حتى صار فيسبوك يرفض
+    // التعديل أيضاً منذ 22/12 لكثرة الطلبات ("We limit how often you can post")، فنُشرت الأخبار بلا رابط وهبطت الزيارات
+    // نحو الثلثين. صار الرابط في نصّ منشور الصورة من البداية: طلب واحد، والرابط حاضر دائماً.
     if (a.img) {
-      const p = await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: `${text}\n\n🔗 الخبر كاملاً في أوّل تعليق${fbTags ? '\n\n' + fbTags : ''}` }, 'POST');
-      const postId = p.post_id || p.id;
-      try { await api(`${postId}/comments`, { message: `الخبر كاملاً على AXIOM+:\n${url}` }, 'POST'); }
-      catch (e) {
-        console.error(`فيسبوك (تعليق الرابط) ${a._id}: ${e.message}`);
-        try { await api(postId, { message: `${text}\n\n🔗 التفاصيل على AXIOM+:\n${url}${fbTags ? '\n\n' + fbTags : ''}` }, 'POST'); } catch (e2) { console.error(`فيسبوك (تعديل النصّ) ${a._id}: ${e2.message}`); }
-      }
+      await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: fbCaption(text, url, fbTags) }, 'POST');
     }
     else await api(`${page.id}/feed`, { message: fbTags ? `${text}\n\n${fbTags}` : text, link: url }, 'POST');
   } catch (e) {

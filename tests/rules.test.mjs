@@ -855,3 +855,12 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
   t('HELDOLD_ مدير التحرير لا ينشر محجوزاً قديماً', () => assert.ok(m.includes('more than 6 hours old') && m.includes('is NEVER published')));
 }
+
+// 25/12/2026 (الناشر: "راقب لماذا الهبوط وما الخلل"): منشورات فيسبوك خرجت بلا رابط منذ 22/12 (تعليق الرابط مرفوض
+// بالصلاحيات، وتعديل النصّ مرفوض بحدّ الطلبات). الرابط في نصّ منشور الصورة نفسه، بلا تعليق ولا تعديل لاحق.
+{
+  const mt = readFileSync(new URL('../scripts/meta.mjs', import.meta.url), 'utf8');
+  const cap = mt.match(/export const fbCaption = [^\n]+/)[0];
+  t('FBLINK_ رابط الخبر داخل نصّ منشور الصورة', () => assert.ok(cap.includes('${url}') && mt.includes('caption: fbCaption(text, url, fbTags)')));
+  t('FBLINK_ لا تعليق للرابط ولا تعديل لاحق للمنشور على فيسبوك', () => assert.ok(!mt.includes('/comments`') && !mt.includes('api(postId')));
+}

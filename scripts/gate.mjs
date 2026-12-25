@@ -3,7 +3,7 @@
 // لمدير التحرير مع أسبابه. (17/12/2026، الناشر: "الأخطاء ومعالجتها في غرفة التحرير لا على الموقع"، و"مدير التحرير يقرّر النشر".)
 import { query, mutate } from './lib.mjs';
 import { autoTags } from '../src/lib/autotag.js';
-import { NO_COPY_REASON, flatTags, gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap } from './gate-rules.mjs';
+import { NO_COPY_REASON, flatTags, gateReasons, confirmedBreaking, isDigestSlug, logoReason, lebanonGap, heldVerdict } from './gate-rules.mjs';
 import { imageFixer } from './image-fix.mjs';
 import { logoCheck, tryCrop, replaceImage } from './logo-fix.mjs';
 
@@ -24,6 +24,7 @@ const d = await query(`{
     _id, title, excerpt, section, kind, breaking, featured, "slug": slug.current, "desk": publishedBy, source, sourceUrl, feedImage, "tagsN": count(tags), "allText": select(count(tags) > 0 => null, pt::text(body)), "tagsRaw": select(defined(tags) && !defined(tags[0]) => tags), "ref": mainImage.asset._ref,
     "credit": mainImage.credit, "file": mainImage.asset->originalFilename, "w": mainImage.asset->metadata.dimensions.width,
     "lead": array::join(body[_type=="block"][0].children[].text, ""), "bodyText": select(slug.current match "*-press-*" => pt::text(body)), "draft": defined(*[_id == "drafts." + ^._id][0]._id) },
+  "held": *[_type=="article" && kind=="news" && workflow=="held" && !(_id in path("drafts.**")) && !(slug.current match "*-press-*")]{_id, title, _createdAt, "heldAt": gate.at},
   "watch": *[_id=="breaking-watch"][0].items[].title,
   "incoming": *[_type=="article" && _createdAt > $since6]{title, source},
   "leb": *[_type=="article" && _createdAt > $since24 && (title match "Leban*" || title match "Hezbollah" || title match "Beirut" || title match "Liban" || title match "لبنان" || title match "حزب الله" || title match "بيروت")]{title, source},
@@ -90,6 +91,15 @@ for (const a of d.review || []) {
   muts.push({ patch: { id: a._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: ok ? 'gate-approved' : 'gate-held', by: 'هيئة التحرير', at: now, ...(ok ? (fixed ? { note: fixed.note } : {}) : { note: reasons.join('، ') }) }] } } });
   if (ok) (d.recent ||= []).push({ _id: a._id, title: a.title }); // 21/12: مكرّر داخل الدفعة نفسها (نُشر خبران عن وفاة منير معاً)
   log.push(`${ok ? 'نُشر' : 'حُجز'} | ${a.desk || '-'} | ${a.title}${fixed ? ' | ' + fixed.note : ''}${ok ? '' : ' | ' + reasons.join('، ')}`);
+}
+// 25/12/2026: المحجوز القديم أو المكرّر يعود إلى الوارد قبل أن يصل إلى مدير التحرير (انظر heldVerdict).
+for (const h of d.held || []) {
+  const why = heldVerdict(h, d.recent || []);
+  if (!why) continue;
+  muts.push({ patch: { id: h._id, set: { workflow: 'incoming', editorNote: why } } });
+  muts.push({ patch: { id: h._id, setIfMissing: { history: [] } } });
+  muts.push({ patch: { id: h._id, insert: { after: 'history[-1]', items: [{ _key: key(), _type: 'object', status: 'gate-withdrawn', by: 'هيئة التحرير', at: now, note: why }] } } });
+  log.push(`سُحب | ${h.title} | ${why}`);
 }
 if (cleared.length) muts.push({ createIfNotExists: { _id: 'logo-sweep-state', _type: 'automationLog', checked: [], unresolved: [] } }, { patch: { id: 'logo-sweep-state', setIfMissing: { checked: [] } } }, { patch: { id: 'logo-sweep-state', insert: { after: 'checked[-1]', items: cleared } } });
 if (muts.length) await mutate(muts);

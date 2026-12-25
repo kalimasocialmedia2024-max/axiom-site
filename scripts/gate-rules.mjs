@@ -67,3 +67,14 @@ export function sameNamedEvent(a, b) {
   const inter = B.filter((x) => A.has(x)).length;
   return inter >= 3 && inter / Math.min(A.size, B.length || 1) >= 0.5;
 }
+
+// 25/12/2026 (الناشر: "ما هذا الخبر القديم على الموقع؟"): خبر القرار الاتهامي في انفجار المرفأ (منشور منذ 21/12)
+// بقي محجوزاً 12 ساعة، ثمّ أفرج عنه مدير التحرير فظهر خبراً جديداً. المحجوز يُسحب إلى الوارد بلا انتظار
+// إذا تجاوز حجزه 6 ساعات (لم يعد خبراً)، أو نُشر خبر عن الحدث نفسه بعد حجزه.
+export const HELD_MAX_HOURS = 6;
+export function heldVerdict(a, recent = [], nowMs = Date.now()) {
+  const at = Date.parse(a?.heldAt || a?._createdAt || '');
+  if (at && nowMs - at > HELD_MAX_HOURS * 3600e3) return `قديم: محجوز أكثر من ${HELD_MAX_HOURS} ساعات`;
+  const dup = recent.find((p) => p._id !== a._id && (sameEvent(a.title, p.title) || sameNamedEvent(a.title, p.title)));
+  return dup ? `مكرّر: «${dup.title.slice(0, 60)}»` : null;
+}

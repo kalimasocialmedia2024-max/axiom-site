@@ -842,3 +842,16 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   t('TABLES_ بطاقات المؤشّرات تُعرض مع مصدرها كتابةً', () => assert.ok(r.includes('class="stat"') && r.includes('المصدر: البنك الدولي') && !r.includes('<a ')));
   t('TABLES_ الجدول جدول HTML حقيقي برؤوس أعمدة ورأس صفّ', () => assert.ok(r.includes('<th scope="col">الجهة</th>') && r.includes('<th scope="row">البنك الدولي</th>') && r.includes('<td>7.2%</td>')));
 }
+
+// 25/12/2026 (الناشر: "ما هذا الخبر القديم على الموقع؟"): المحجوز القديم أو المكرّر لا يُنشر.
+{
+  const { heldVerdict } = await import('../scripts/gate-rules.mjs');
+  const now = Date.parse('2026-12-25T09:00:00Z');
+  t('HELDOLD_ محجوز منذ أكثر من 6 ساعات يُسحب', () => assert.ok(/^قديم/.test(heldVerdict({ _id: 'x', title: 'خبر', heldAt: '2026-12-24T21:23:11Z' }, [], now))));
+  t('HELDOLD_ محجوز حديث بلا مكرّر يبقى لمدير التحرير', () => assert.equal(heldVerdict({ _id: 'x', title: 'خبر جديد تماماً', heldAt: '2026-12-25T08:30:00Z' }, [{ _id: 'y', title: 'شيء آخر مختلف' }], now), null));
+  t('HELDOLD_ محجوز نُشر حدثه بعد حجزه يُسحب مكرّراً', () => assert.ok(/^مكرّر/.test(heldVerdict({ _id: 'x', title: 'انفجار مرفأ بيروت: القرار الاتهامي يطال 65 مدعى عليه', heldAt: '2026-12-25T08:30:00Z' }, [{ _id: 'y', title: 'البيطار يصدر القرار الاتهامي في ملف انفجار مرفأ بيروت' }], now))));
+  const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+  t('HELDOLD_ البوّابة تطبّق الحكم على المحجوزات في كلّ دورة', () => assert.ok(g.includes('heldVerdict(h, d.recent') && g.includes('workflow=="held"')));
+  const m = readFileSync(new URL('../editors/managing.md', import.meta.url), 'utf8');
+  t('HELDOLD_ مدير التحرير لا ينشر محجوزاً قديماً', () => assert.ok(m.includes('more than 6 hours old') && m.includes('is NEVER published')));
+}

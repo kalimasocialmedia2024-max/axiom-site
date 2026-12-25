@@ -861,6 +861,19 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
 {
   const mt = readFileSync(new URL('../scripts/meta.mjs', import.meta.url), 'utf8');
   const cap = mt.match(/export const fbCaption = [^\n]+/)[0];
-  t('FBLINK_ رابط الخبر داخل نصّ منشور الصورة', () => assert.ok(cap.includes('${url}') && mt.includes('caption: fbCaption(text, url, fbTags)')));
+  t('FBLINK_ رابط الخبر داخل نصّ منشور الصورة', () => assert.ok(cap.includes('${url}') && mt.includes("caption: fbCaption(text, fbUrl(url, 'photo'), fbTags)")));
   t('FBLINK_ لا تعليق للرابط ولا تعديل لاحق للمنشور على فيسبوك', () => assert.ok(!mt.includes('/comments`') && !mt.includes('api(postId')));
+}
+
+// 25/12/2026 (الناشر: "نفذ"): مرحلة القياس على فيسبوك: علامة تتبّع على الروابط، وعدّ النقرات في الموقع، وبطاقة للأصلي.
+{
+  const { fbClick } = await import('../src/lib/fbclicks.js');
+  t('FBTRACK_ نقرة من منشور فيسبوك تُعدّ بنوعها ومسارها', () => { const c = fbClick('https://axiomplusmedia.com/news/x-1/?utm_source=fb&utm_medium=social&utm_content=card', 'Mozilla/5.0 iPhone'); assert.ok(c && c.kind === 'card' && c.path === '/news/x-1/'); });
+  t('FBTRACK_ زاحف فيسبوك لا يُعدّ', () => assert.equal(fbClick('https://axiomplusmedia.com/news/x/?utm_source=fb&utm_content=photo', 'facebookexternalhit/1.1'), null));
+  t('FBTRACK_ زيارة بلا علامة فيسبوك لا تُعدّ', () => assert.equal(fbClick('https://axiomplusmedia.com/news/x/', 'Mozilla'), null));
+  const mt = readFileSync(new URL('../scripts/meta.mjs', import.meta.url), 'utf8');
+  t('FBTRACK_ كلّ روابط فيسبوك تحمل نوع المنشور', () => assert.ok(mt.includes("fbUrl(url, 'photo')") && mt.includes("fbUrl(url, 'card')") && mt.includes("fbUrl(url, 'link')") && !/link: url[ ,}]/.test(mt)));
+  t('FBTRACK_ البطاقة للأصلي والمميّز فقط، والخبر العادي بصورته', () => assert.ok(mt.includes("a.featured || (a.kind && a.kind !== 'news')")));
+  const mw = readFileSync(new URL('../src/middleware.js', import.meta.url), 'utf8');
+  t('FBTRACK_ العدّ في الموقع لا يوقف الصفحة إن فشل', () => assert.ok(mw.includes('fbClick(') && mw.includes('.catch(() => {})')));
 }

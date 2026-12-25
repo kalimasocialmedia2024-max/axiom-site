@@ -115,6 +115,12 @@ let igBlockedUntil = log.igBlockedUntil || null;
 const igBlocked = () => igBlockedUntil && Date.now() < Date.parse(igBlockedUntil);
 const toIg = (a) => !igBlocked() && (a.breaking || (igCycle < IG_CYCLE && igN < IG_DAY));
 const done = stale.map((a) => a._id);
+const fbN = { photo: 0, card: 0, link: 0 }; // منشورات هذه الدورة بحسب النوع، تُجمع يومياً في fb-stats
+// 25/12/2026 (الناشر: "نفذ"، مرحلة القياس): روابط فيسبوك تحمل علامة تتبّع تفرّق نوع المنشور (صورة، بطاقة، رابط)،
+// والموقع يعدّ النقرات القادمة منها (src/lib/fbclicks.js). لا تغيير في عدد المنشورات في هذه المرحلة.
+export const fbUrl = (url, type) => `${url}?utm_source=fb&utm_medium=social&utm_content=${type}`;
+// البطاقة على فيسبوك للمحتوى الأصلي (رأي، تحليل، تحقيق، خاصّ، دراسة) وللخبر المميّز؛ الخبر العادي بصورته.
+export const fbWantsCard = (a) => Boolean(a.img) && (a.featured || (a.kind && a.kind !== 'news') || a.section === 'asrar');
 // نصّ منشور الصورة على فيسبوك: العنوان والموجز، ثمّ رابط الخبر، ثمّ الوسوم.
 export const fbCaption = (text, url, tags = '') => `${text}\n\n🔗 الخبر كاملاً على AXIOM+:\n${url}${tags ? '\n\n' + tags : ''}`;
 const photoUrl = (img) => (img.includes('cdn.sanity.io') ? `${img}?w=1200&fm=jpg&q=85` : img);
@@ -137,15 +143,27 @@ for (const a of fresh) {
     // ("(#200) You do not have sufficient permissions")، وكان تعديل النصّ بعده يُنقذ الرابط، حتى صار فيسبوك يرفض
     // التعديل أيضاً منذ 22/12 لكثرة الطلبات ("We limit how often you can post")، فنُشرت الأخبار بلا رابط وهبطت الزيارات
     // نحو الثلثين. صار الرابط في نصّ منشور الصورة من البداية: طلب واحد، والرابط حاضر دائماً.
-    if (a.img) {
-      await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: fbCaption(text, url, fbTags) }, 'POST');
+    let type = a.img ? 'photo' : 'link';
+    if (a.img && fbWantsCard(a)) {
+      try {
+        const file = await renderCard({ img: photoUrl(a.img), label: cardLabel(a), title: a.title, lead: leadText(a.lead || a.excerpt) });
+        const fd = new FormData();
+        fd.append('source', new Blob([readFileSync(file)], { type: 'image/jpeg' }), 'card.jpg');
+        fd.append('caption', fbCaption(text, fbUrl(url, 'card'), fbTags));
+        fd.append('access_token', TOKEN);
+        const up = await (await fetch(`${G}/${page.id}/photos`, { method: 'POST', body: fd })).json();
+        if (up.error) throw new Error(up.error.message);
+        type = 'card';
+      } catch (e) { console.error(`بطاقة فيسبوك ${a._id}: ${e.message}`); }
     }
-    else await api(`${page.id}/feed`, { message: fbTags ? `${text}\n\n${fbTags}` : text, link: url }, 'POST');
+    if (type === 'photo') await api(`${page.id}/photos`, { url: photoUrl(a.img), caption: fbCaption(text, fbUrl(url, 'photo'), fbTags) }, 'POST');
+    else if (type === 'link') await api(`${page.id}/feed`, { message: fbTags ? `${text}\n\n${fbTags}` : text, link: fbUrl(url, 'link') }, 'POST');
+    fbN[type]++;
   } catch (e) {
     console.error(`فيسبوك ${a._id}: ${e.message}`);
     // إن رُفضت الصورة، نعود إلى منشور الرابط حتى لا يضيع الخبر.
     if (a.img) {
-      try { await api(`${page.id}/feed`, { message: text, link: url }, 'POST'); } catch (e2) { console.error(`فيسبوك (رابط) ${a._id}: ${e2.message}`); }
+      try { await api(`${page.id}/feed`, { message: text, link: fbUrl(url, 'link') }, 'POST'); fbN.link++; } catch (e2) { console.error(`فيسبوك (رابط) ${a._id}: ${e2.message}`); }
     }
   }
   if (igId && a.img && toIg(a)) {
@@ -209,4 +227,11 @@ for (const a of fresh) {
 }
 
 await mutate([{ patch: { id: 'meta-log', set: { ids: [...done, ...(log.ids || [])].slice(0, 600), lastRun: new Date().toISOString(), igDay: today, igN, igBlockedUntil } } }]);
-console.log(`نُشرت ${done.length} مادّة على فيسبوك/إنستغرام.`);
+// عدد منشورات فيسبوك في اليوم بحسب النوع (UTC)، لمقارنتها بالنقرات التي يعدّها الموقع.
+{
+  const k = 'd' + today.replace(/-/g, '');
+  const m = [{ createIfNotExists: { _id: 'fb-stats', _type: 'automationLog' } }, { patch: { id: 'fb-stats', setIfMissing: { [k]: { photo: 0, card: 0, link: 0 } } } }];
+  for (const t of ['photo', 'card', 'link']) if (fbN[t]) m.push({ patch: { id: 'fb-stats', inc: { [`${k}.${t}`]: fbN[t] } } });
+  await mutate(m);
+}
+console.log(`نُشرت ${done.length} مادّة على فيسبوك/إنستغرام (صورة ${fbN.photo}، بطاقة ${fbN.card}، رابط ${fbN.link}).`);

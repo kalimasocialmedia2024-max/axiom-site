@@ -1,0 +1,26 @@
+name: معاينة بطاقة المنشورات
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: رابط المادّة (slug)
+        required: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund @fontsource/noto-kufi-arabic@5 @fontsource/ibm-plex-sans-arabic@5
+      - run: node scripts/card-preview.mjs "${{ inputs.slug }}"
+        env:
+          SANITY_PROJECT_ID: 9rw3viyf
+          SANITY_DATASET: production
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: card-preview
+          path: card-preview.jpg

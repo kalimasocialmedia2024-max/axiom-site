@@ -486,7 +486,7 @@ t('21/12: «بودكاست AXIOM+» صار «شورت AXIOM+»: في دقيقة 
   const i = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
   assert.ok(i.includes('شورت AXIOM+') && i.includes('في دقيقة: أبرز التحليلات، من الموقع إلى القناة بفيديو') && !i.includes('بودكاست AXIOM+'));
   const c = readFileSync(new URL('../src/lib/config.js', import.meta.url), 'utf8');
-  assert.ok(c.includes("video: 'شورت'") && !c.includes("{ label: 'بودكاست'"));
+  assert.ok(c.includes("short: 'شورت'") && !c.includes("{ label: 'بودكاست'")); // 26/12: الشورت نوع مستقلّ عن الفيديو
 });
 t('21/12: قوائم تشغيل القناة تصير برامج في قسم الوسائط، وكلّ فيديو يُنسب إلى برنامجه', () => {
   const s = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
@@ -884,4 +884,16 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   const h = C.cardHtml({ img: 'x.jpg', label: 'تحقيق', title: 'عنوان', lead: 'فقرة' });
   t('CARDFOLLOW_ البطاقة تحمل "تابعونا" وأيقونات المنصّات الستّ واسم الموقع', () => assert.ok(h.includes('تابعونا') && ['facebook', 'instagram', 'x', 'youtube', 'telegram', 'whatsapp'].every((n) => h.includes('si-' + n)) && h.includes('axiomplusmedia.com')));
   t('CARDFOLLOW_ الأيقونات مضمّنة لا تحتاج شبكة وقت الرسم', () => assert.ok(!/<link[^>]+font-?awesome/i.test(h) && h.includes('<svg')));
+}
+
+// 26/12/2026 (الناشر: "نشرت فيديو لكنه ليس شورت بل تحليل فعُرض مع الشورت"):
+{
+  const { ytKind } = await import('../scripts/youtube-rules.mjs');
+  t('YTKIND_ يوتيوب يفتح رابط الشورت مباشرة فهو شورت', () => assert.equal(ytKind(200), 'short'));
+  t('YTKIND_ يوتيوب يحوّل الفيديو العادي إلى watch فهو فيديو', () => assert.equal(ytKind(303, 'https://www.youtube.com/watch?v=abc'), 'video'));
+  t('YTKIND_ صفحة موافقة أو خطأ لا تُصنَّف', () => { assert.equal(ytKind(302, 'https://consent.youtube.com/m?continue=x'), null); assert.equal(ytKind(429), null); });
+  const { MEDIA_TYPES, MAIN_NAV } = await import('../src/lib/config.js');
+  t('YTKIND_ الشورت والفيديو قسمان منفصلان على الموقع', () => assert.ok(MEDIA_TYPES.short === 'شورت' && MEDIA_TYPES.video === 'فيديو' && MAIN_NAV.some((n) => n.href === '/media/?type=short') && MAIN_NAV.some((n) => n.href === '/media/?type=video')));
+  const ys = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
+  t('YTKIND_ الفيديو الجديد يُصنَّف قبل إنشائه', () => assert.ok(ys.includes('mediaType: kind, ytFormat: kind')));
 }

@@ -38,9 +38,11 @@ export const sectionUrl = (slug) => `/section/${SECTIONS.find((s) => s.slug === 
 export const sectionByPath = (p) => SECTIONS.find((s) => (s.path || s.slug) === p);
 export const sectionTitle = (slug) => SECTIONS.find((s) => s.slug === slug)?.title || '';
 
+// 26/12/2026 (الناشر: "نشرت فيديو ليس شورت بل تحليل فعُرض مع الشورت"): الفيديو الطويل والشورت نوعان منفصلان.
 export const MEDIA_TYPES = {
+  short: 'شورت',
+  video: 'فيديو',
   podcast: 'بودكاست',
-  video: 'شورت',
   audio: 'النشرة الصوتية',
   listen: 'استمع عبر AXIOM+',
 };
@@ -54,7 +56,8 @@ export const MAIN_NAV = [
   { label: 'اقتصاد', href: '/section/economy/' },
   { label: 'صحّة', href: '/section/health/' },
   { label: 'رياضة', href: '/section/sports/' },
-  { label: 'شورت', href: '/media/?type=video' },
+  { label: 'شورت', href: '/media/?type=short' },
+  { label: 'فيديو', href: '/media/?type=video' },
   { label: 'النشرة الصوتية', href: '/media/?type=audio' },
   { label: 'استمع عبر AXIOM+', href: '/media/?type=listen' },
   { label: 'منوّعات', href: '/section/variety/' },

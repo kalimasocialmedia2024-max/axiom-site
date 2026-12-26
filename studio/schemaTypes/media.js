@@ -23,7 +23,7 @@ export const episode = defineType({
       name: 'mediaType',
       title: 'النوع',
       type: 'string',
-      options: { list: [{ title: 'بودكاست', value: 'podcast' }, { title: 'فيديو', value: 'video' }, { title: 'النشرة الصوتية', value: 'audio' }, { title: 'استمع عبر AXIOM+', value: 'listen' }], layout: 'radio', direction: 'horizontal' },
+      options: { list: [{ title: 'بودكاست', value: 'podcast' }, { title: 'شورت', value: 'short' }, { title: 'فيديو', value: 'video' }, { title: 'النشرة الصوتية', value: 'audio' }, { title: 'استمع عبر AXIOM+', value: 'listen' }], layout: 'radio', direction: 'horizontal' },
       initialValue: 'podcast',
       validation: (r) => r.required(),
     }),

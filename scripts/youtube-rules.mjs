@@ -32,3 +32,7 @@ export function siteSlug(description) {
   if (!m) return '';
   try { return decodeURIComponent(m[1]); } catch { return ''; }
 }
+
+// 26/12/2026 (الناشر: فيديو تحليل عُرض مع الشورت): يوتيوب يفتح الشورت على /shorts/<id> مباشرة (200)،
+// ويحوّل الفيديو العادي منه إلى /watch (3xx). الحكم من ردّ يوتيوب نفسه لا من مدّة أو عنوان.
+export const ytKind = (status, location = '') => (status === 200 ? 'short' : status >= 300 && status < 400 && /\/watch\?/.test(location) ? 'video' : null);

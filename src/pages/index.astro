@@ -52,7 +52,8 @@ if (invLead) used.add(invLead.slug);
 const specials = pick([...byKind(A, 'special'), ...byKind(A, 'investigation')], 3);
 const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
 const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);
-const episodes = data.episodes.filter((e) => e.mediaType !== 'audio' && e.mediaType !== 'listen').slice(0, 3);
+// 26/12/2026: قسم «شورت AXIOM+» في الرئيسية للشورت وحده؛ الفيديو الطويل في قسم الوسائط تحت «فيديو».
+const episodes = data.episodes.filter((e) => e.mediaType === 'short').slice(0, 3);
 const digest = A.find(isDigest);
 const wdigest = A.find(isWorldDigest);
 // كلّ قسم: خبر رئيسي وخمسة أخبار، وفي أسفله زرّ واضح إلى بقيّة أخبار القسم.
@@ -248,7 +249,7 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
             <h2 class="kufi" style="margin:0;font-weight:800;font-size:28px">شورت AXIOM+</h2>
             <p class="sub" style="margin:0;font-size:16px">في دقيقة: أبرز التحليلات، من الموقع إلى القناة بفيديو</p>
           </div>
-          <a href="/media/?type=video" style="border:1px solid #fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:600">جميع المقاطع</a>
+          <a href="/media/?type=short" style="border:1px solid #fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:600">جميع المقاطع</a>
         </div>
         <div class="grid" style="--min:300px">
           {episodes.map((e) => (

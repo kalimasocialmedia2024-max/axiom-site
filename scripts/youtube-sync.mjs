@@ -2,7 +2,7 @@
 // يظهر وحده في قسم الوسائط حلقةَ فيديو، بعنوانه ووصفه وصورته. والحلقة الموجودة بالعنوان نفسه
 // (مثل حلقات "استمع عبر AXIOM+") يُضاف إليها رابط الفيديو بدل تكرارها. يعمل مرّة في الساعة.
 import { query, mutate } from './lib.mjs';
-import { norm, parseFeed, cleanTitle, siteSlug } from './youtube-rules.mjs';
+import { norm, parseFeed, cleanTitle, siteSlug, ytKind } from './youtube-rules.mjs';
 
 const HANDLE = 'https://www.youtube.com/@axiomplusmedia';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -19,7 +19,12 @@ if (!channelId) {
 if (!channelId) { console.log('يوتيوب: تعذّر معرفة معرّف القناة.'); process.exit(0); }
 const xml = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, { headers: { 'User-Agent': UA } }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
 const videos = parseFeed(xml);
-const eps = (await query(`*[_type=="episode" && !(_id in path("drafts.**"))]{_id, title, autoTitle, youtubeUrl, "program": program._ref, "cover": defined(cover.asset)}`)) || [];
+const eps = (await query(`*[_type=="episode" && !(_id in path("drafts.**"))]{_id, title, autoTitle, youtubeUrl, mediaType, ytFormat, "program": program._ref, "cover": defined(cover.asset)}`)) || [];
+// شورت أم فيديو عادي: يُسأل يوتيوب عن رابط /shorts/ بلا تتبّع التحويل.
+async function kindOf(id) {
+  const r = await fetch(`https://www.youtube.com/shorts/${id}`, { method: 'HEAD', redirect: 'manual', headers: { 'User-Agent': UA } }).catch(() => null);
+  return r ? ytKind(r.status, r.headers.get('location') || '') : null;
+}
 // عنوان الفيديو على الموقع: عنوان المقالة المذكورة في وصفه إن وُجدت، وإلّا عنوان القناة بعد تنظيفه.
 const slugs = videos.map((v) => siteSlug(v.description)).filter(Boolean);
 const arts = slugs.length ? (await query(`*[_type=="article" && slug.current in $s && workflow=="published"]{"s": slug.current, title}`, { s: slugs })) || [] : [];
@@ -53,8 +58,9 @@ for (const v of videos) {
     continue;
   }
   const img = await thumb(v.id);
+  const kind = (await kindOf(v.id)) || 'video';
   muts.push({ createIfNotExists: {
-    _id: `yt-${v.id.replace(/[^\w-]/g, '')}`, _type: 'episode', mediaType: 'video', title: v.siteTitle, autoTitle: v.siteTitle,
+    _id: `yt-${v.id.replace(/[^\w-]/g, '')}`, _type: 'episode', mediaType: kind, ytFormat: kind, title: v.siteTitle, autoTitle: v.siteTitle,
     slug: { _type: 'slug', current: `video-${v.id.toLowerCase().replace(/[^a-z0-9-]/g, '')}` },
     description: v.description.split('\n').filter(Boolean).slice(0, 3).join(' ').slice(0, 400),
     youtubeUrl: url, publishedAt: v.published || new Date().toISOString(),
@@ -82,6 +88,14 @@ for (const pl of plIds) {
     if (!ep && !videos.some((x) => x.id === v.id)) continue;
     if (!ep?.program) muts.push({ patch: { id, setIfMissing: { program: { _type: 'reference', _ref: pid } } } });
   }
+}
+// الحلقات الآلية القديمة (قبل 26/12 كانت كلّها "فيديو") تُصنَّف شورت أو فيديو مرّة واحدة، 40 في الدورة.
+for (const e of eps.filter((x) => /^yt-/.test(x._id) && !x.ytFormat && ['video', 'short'].includes(x.mediaType)).slice(0, 40)) {
+  const vid = (e.youtubeUrl || '').match(/[?&]v=([\w-]{6,})/)?.[1];
+  const k = vid && (await kindOf(vid));
+  if (!k) continue;
+  muts.push({ patch: { id: e._id, set: { mediaType: k, ytFormat: k } } });
+  if (k !== e.mediaType) log.push(`نوع: ${e.title} ← ${k === 'short' ? 'شورت' : 'فيديو'}`);
 }
 muts.push({ createOrReplace: { _id: 'youtube-state', _type: 'automationLog', at: new Date().toISOString(), channelId, videos: videos.length } });
 await mutate(muts);

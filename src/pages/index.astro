@@ -54,6 +54,8 @@ const latestAudio = data.episodes.find((e) => e.mediaType === 'audio');
 const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0, 3);
 // 26/12/2026: قسم «شورت AXIOM+» في الرئيسية للشورت وحده؛ الفيديو الطويل في قسم الوسائط تحت «فيديو».
 const episodes = data.episodes.filter((e) => e.mediaType === 'short').slice(0, 3);
+// 26/12/2026 (الناشر: "أين هو على واجهة الموقع؟"): أحدث فيديو طويل يتصدّر القسم نفسه فوق الشورت.
+const latestVideo = data.episodes.find((e) => e.mediaType === 'video');
 const digest = A.find(isDigest);
 const wdigest = A.find(isWorldDigest);
 // كلّ قسم: خبر رئيسي وخمسة أخبار، وفي أسفله زرّ واضح إلى بقيّة أخبار القسم.
@@ -228,9 +230,26 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
     </section>
   )}
 
-  {episodes.length > 0 && (
+  {(episodes.length > 0 || latestVideo) && (
     <section class="dark-band deep">
       <div class="wrap band-in" style="padding-block:48px;gap:28px">
+        {latestVideo && (
+          <div class="home-video" style="display:flex;flex-wrap:wrap;gap:28px;align-items:center">
+            <a href={`/media/${latestVideo.slug}/`} class="thumb" style="flex:3 1 520px" aria-label={latestVideo.title}>
+              <Img src={latestVideo.cover} alt="" ratio="r169" w={1200} label="" />
+              <span class="play" style="width:76px;height:76px" set:html={play}></span>
+            </a>
+            <div style="flex:2 1 300px;display:flex;flex-direction:column;gap:12px">
+              <span class="badge">فيديو AXIOM+</span>
+              <h2 class="kufi" style="margin:0;font-weight:800;font-size:26px;line-height:1.55"><a href={`/media/${latestVideo.slug}/`}>{latestVideo.title}</a></h2>
+              {latestVideo.description && <p class="sub" style="margin:0;font-size:15px;line-height:1.9">{latestVideo.description}</p>}
+              <div style="display:flex;flex-wrap:wrap;gap:10px">
+                <a href={`/media/${latestVideo.slug}/`} style="background:#CC0000;color:#fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:700">شاهد الفيديو</a>
+                <a href="/media/?type=video" style="border:1px solid #fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:600">جميع الفيديوهات</a>
+              </div>
+            </div>
+          </div>
+        )}
         {false && latestAudio && (
           <div class="audio-bar">
             {latestAudio.audio
@@ -244,14 +263,14 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
             <a href="/media/?type=audio" style="font-size:14px;font-weight:600">النشرات السابقة</a>
           </div>
         )}
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+        {episodes.length > 0 && <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
           <div style="display:flex;flex-direction:column;gap:8px">
             <h2 class="kufi" style="margin:0;font-weight:800;font-size:28px">شورت AXIOM+</h2>
             <p class="sub" style="margin:0;font-size:16px">في دقيقة: أبرز التحليلات، من الموقع إلى القناة بفيديو</p>
           </div>
           <a href="/media/?type=short" style="border:1px solid #fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:600">جميع المقاطع</a>
-        </div>
-        <div class="grid" style="--min:300px">
+        </div>}
+        {episodes.length > 0 && <div class="grid" style="--min:300px">
           {episodes.map((e) => (
             <a href={`/media/${e.slug}/`} style="display:flex;flex-direction:column;gap:12px">
               <div class="thumb">
@@ -262,7 +281,7 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
               <span class="sub" style="font-size:13px">{[e.guest, e.duration].filter(Boolean).join(' · ')}</span>
             </a>
           ))}
-        </div>
+        </div>}
       </div>
     </section>
   )}

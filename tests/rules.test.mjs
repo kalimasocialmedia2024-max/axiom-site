@@ -897,3 +897,6 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   const ys = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
   t('YTKIND_ الفيديو الجديد يُصنَّف قبل إنشائه', () => assert.ok(ys.includes('mediaType: kind, ytFormat: kind')));
 }
+
+// 26/12/2026 (الناشر: "أين هو على واجهة الموقع؟"): أحدث فيديو طويل يظهر في الرئيسية.
+t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في الرئيسية', () => { const i = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8'); assert.ok(i.includes("data.episodes.find((e) => e.mediaType === 'video')") && i.includes('فيديو AXIOM+') && i.includes('/media/?type=video')); });

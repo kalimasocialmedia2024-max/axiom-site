@@ -2,7 +2,7 @@
 // يظهر وحده في قسم الوسائط حلقةَ فيديو، بعنوانه ووصفه وصورته. والحلقة الموجودة بالعنوان نفسه
 // (مثل حلقات "استمع عبر AXIOM+") يُضاف إليها رابط الفيديو بدل تكرارها. يعمل مرّة في الساعة.
 import { query, mutate } from './lib.mjs';
-import { norm, parseFeed, cleanTitle, siteSlug, ytKind } from './youtube-rules.mjs';
+import { norm, parseFeed, cleanTitle, ytKind, ytSiteTitle } from './youtube-rules.mjs';
 
 const HANDLE = 'https://www.youtube.com/@axiomplusmedia';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -25,10 +25,8 @@ async function kindOf(id) {
   const r = await fetch(`https://www.youtube.com/shorts/${id}`, { method: 'HEAD', redirect: 'manual', headers: { 'User-Agent': UA } }).catch(() => null);
   return r ? ytKind(r.status, r.headers.get('location') || '') : null;
 }
-// عنوان الفيديو على الموقع: عنوان المقالة المذكورة في وصفه إن وُجدت، وإلّا عنوان القناة بعد تنظيفه.
-const slugs = videos.map((v) => siteSlug(v.description)).filter(Boolean);
-const arts = slugs.length ? (await query(`*[_type=="article" && slug.current in $s && workflow=="published"]{"s": slug.current, title}`, { s: slugs })) || [] : [];
-for (const v of videos) v.siteTitle = arts.find((a) => a.s === siteSlug(v.description))?.title || cleanTitle(v.title) || v.title;
+// عنوان الفيديو على الموقع: عنوانه في القناة بعد تنظيفه، مسبوقاً بـ"تحليل | " (ytSiteTitle، 26/12/2026).
+for (const v of videos) v.siteTitle = ytSiteTitle(v.title) || v.title;
 
 async function thumb(id) {
   for (const size of ['maxresdefault', 'hqdefault']) {

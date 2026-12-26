@@ -900,3 +900,11 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
 
 // 26/12/2026 (الناشر: "أين هو على واجهة الموقع؟"): أحدث فيديو طويل يظهر في الرئيسية.
 t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في الرئيسية', () => { const i = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8'); assert.ok(i.includes("data.episodes.find((e) => e.mediaType === 'video')") && i.includes('فيديو AXIOM+') && i.includes('/media/?type=video')); });
+
+// 26/12/2026 (الناشر: "فليُكتب تحليل | ..."): عنوان الفيديو على الموقع عنوانه في يوتيوب، لا عنوان المقالة.
+{
+  const { ytSiteTitle } = await import('../scripts/youtube-rules.mjs');
+  t('YTTITLE_ عنوان الفيديو: تحليل | عنوان القناة بلا وسوم', () => assert.equal(ytSiteTitle('قرار مرفأ بيروت: من يُحاسَب ومن يُستثنى؟ #لبنان'), 'تحليل | قرار مرفأ بيروت: من يُحاسَب ومن يُستثنى؟'));
+  const ys = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
+  t('YTTITLE_ المزامنة لا تأخذ عنوان المقالة من وصف الفيديو', () => assert.ok(ys.includes('v.siteTitle = ytSiteTitle(v.title)') && !ys.includes('siteSlug(')));
+}

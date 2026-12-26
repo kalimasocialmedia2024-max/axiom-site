@@ -2,7 +2,7 @@
 // يظهر وحده في قسم الوسائط حلقةَ فيديو، بعنوانه ووصفه وصورته. والحلقة الموجودة بالعنوان نفسه
 // (مثل حلقات "استمع عبر AXIOM+") يُضاف إليها رابط الفيديو بدل تكرارها. يعمل مرّة في الساعة.
 import { query, mutate } from './lib.mjs';
-import { norm, parseFeed, cleanTitle, ytKind, ytSiteTitle } from './youtube-rules.mjs';
+import { norm, parseFeed, cleanTitle, siteSlug, ytKind, ytSiteTitle } from './youtube-rules.mjs';
 
 const HANDLE = 'https://www.youtube.com/@axiomplusmedia';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -25,8 +25,12 @@ async function kindOf(id) {
   const r = await fetch(`https://www.youtube.com/shorts/${id}`, { method: 'HEAD', redirect: 'manual', headers: { 'User-Agent': UA } }).catch(() => null);
   return r ? ytKind(r.status, r.headers.get('location') || '') : null;
 }
-// عنوان الفيديو على الموقع: عنوانه في القناة بعد تنظيفه، مسبوقاً بـ"تحليل | " (ytSiteTitle، 26/12/2026).
-for (const v of videos) v.siteTitle = ytSiteTitle(v.title) || v.title;
+// عنوان الشورت على الموقع: عنوان المقالة المذكورة في وصفه إن وُجدت، وإلّا عنوان القناة بعد تنظيفه.
+// 26/12/2026 (الناشر: "الشورتات على حالها، فقط الفيديو"): الفيديو الطويل عنوانه "تحليل | " وعنوانه في القناة.
+const slugs = videos.map((v) => siteSlug(v.description)).filter(Boolean);
+const arts = slugs.length ? (await query(`*[_type=="article" && slug.current in $s && workflow=="published"]{"s": slug.current, title}`, { s: slugs })) || [] : [];
+for (const v of videos) v.shortTitle = arts.find((a) => a.s === siteSlug(v.description))?.title || cleanTitle(v.title) || v.title;
+const titleFor = (v, kind) => (kind === 'video' ? ytSiteTitle(v.title) || v.title : v.shortTitle);
 
 async function thumb(id) {
   for (const size of ['maxresdefault', 'hqdefault']) {
@@ -46,10 +50,11 @@ for (const v of videos) {
   const mine = eps.find((e) => (e.youtubeUrl || '').includes(v.id));
   if (mine) {
     // يُصحَّح العنوان الآلي فقط؛ ما عدّله الفريق بيده لا يُمسّ.
-    if (/^yt-/.test(mine._id) && (!mine.autoTitle || mine.title === mine.autoTitle) && mine.title !== v.siteTitle) { muts.push({ patch: { id: mine._id, set: { title: v.siteTitle, autoTitle: v.siteTitle } } }); log.push(`عنوان: ${v.siteTitle}`); }
+    const want = titleFor(v, mine.mediaType);
+    if (/^yt-/.test(mine._id) && (!mine.autoTitle || mine.title === mine.autoTitle) && mine.title !== want) { muts.push({ patch: { id: mine._id, set: { title: want, autoTitle: want } } }); log.push(`عنوان: ${want}`); }
     continue;
   }
-  const same = eps.find((e) => !e.youtubeUrl && norm(e.title) && (norm(e.title) === norm(v.title) || norm(e.title) === norm(v.siteTitle)));
+  const same = eps.find((e) => !e.youtubeUrl && norm(e.title) && (norm(e.title) === norm(v.title) || norm(e.title) === norm(v.shortTitle)));
   if (same) {
     muts.push({ patch: { id: same._id, set: { youtubeUrl: url } } });
     log.push(`رُبط: ${v.title}`);
@@ -58,7 +63,7 @@ for (const v of videos) {
   const img = await thumb(v.id);
   const kind = (await kindOf(v.id)) || 'video';
   muts.push({ createIfNotExists: {
-    _id: `yt-${v.id.replace(/[^\w-]/g, '')}`, _type: 'episode', mediaType: kind, ytFormat: kind, title: v.siteTitle, autoTitle: v.siteTitle,
+    _id: `yt-${v.id.replace(/[^\w-]/g, '')}`, _type: 'episode', mediaType: kind, ytFormat: kind, title: titleFor(v, kind), autoTitle: titleFor(v, kind),
     slug: { _type: 'slug', current: `video-${v.id.toLowerCase().replace(/[^a-z0-9-]/g, '')}` },
     description: v.description.split('\n').filter(Boolean).slice(0, 3).join(' ').slice(0, 400),
     youtubeUrl: url, publishedAt: v.published || new Date().toISOString(),

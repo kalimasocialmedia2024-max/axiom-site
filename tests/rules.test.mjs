@@ -906,5 +906,5 @@ t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في
   const { ytSiteTitle } = await import('../scripts/youtube-rules.mjs');
   t('YTTITLE_ عنوان الفيديو: تحليل | عنوان القناة بلا وسوم', () => assert.equal(ytSiteTitle('قرار مرفأ بيروت: من يُحاسَب ومن يُستثنى؟ #لبنان'), 'تحليل | قرار مرفأ بيروت: من يُحاسَب ومن يُستثنى؟'));
   const ys = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
-  t('YTTITLE_ المزامنة لا تأخذ عنوان المقالة من وصف الفيديو', () => assert.ok(ys.includes('v.siteTitle = ytSiteTitle(v.title)') && !ys.includes('siteSlug(')));
+  t('YTTITLE_ "تحليل |" للفيديو الطويل وحده، والشورت بعنوان المقالة', () => assert.ok(ys.includes("kind === 'video' ? ytSiteTitle(v.title)") && ys.includes('siteSlug(v.description))?.title') && ys.includes('titleFor(v, mine.mediaType)')));
 }

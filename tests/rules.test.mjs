@@ -908,3 +908,12 @@ t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في
   const ys = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
   t('YTTITLE_ "تحليل |" للفيديو الطويل وحده، والشورت بعنوان المقالة', () => assert.ok(ys.includes("kind === 'video' ? ytSiteTitle(v.title)") && ys.includes('siteSlug(v.description))?.title') && ys.includes('titleFor(v, mine.mediaType)')));
 }
+
+// 28/12/2026 (الناشر: موجز تحليلي يومي «قراءة اليوم»، يراجعه قبل النشر):
+{
+  const b = readFileSync(new URL('../editors/daily-brief.md', import.meta.url), 'utf8');
+  t('BRIEF_ الميثاق داخلي يُمارَس ولا يُعلَن', () => assert.ok(b.includes('INTERNAL: practise it, never announce it') && b.includes('The sharpness is in the idea, not in the words') && b.includes('A general principle, not a local one')));
+  t('BRIEF_ الموجز يبقى مسوّدة للناشر ولا يُرسَل إلى البوّابة', () => assert.ok(b.includes('workflow:"draft"') && b.includes('NEVER set workflow "review" or "published"')));
+  const sj = readFileSync(new URL('../src/lib/sanity.js', import.meta.url), 'utf8');
+  t('BRIEF_ قراءة Sanity الاحتياطية لا تعرض التحليل غير المنشور', () => assert.ok(sj.includes('(workflow == "published" || !defined(workflow)) && kind != "news"')));
+}

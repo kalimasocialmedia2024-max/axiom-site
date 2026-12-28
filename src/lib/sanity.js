@@ -57,7 +57,7 @@ const EPISODE = `{
 }`;
 
 export const ALL = `{
-  "articles": (*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow)) && kind == "news"] | order(publishedAt desc)[0...400] ${LIST}) + (*[_type == "article" && defined(slug.current) && kind != "news"] | order(publishedAt desc)[0...300] ${LIST}),
+  "articles": (*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow)) && kind == "news"] | order(publishedAt desc)[0...400] ${LIST}) + (*[_type == "article" && defined(slug.current) && (workflow == "published" || !defined(workflow)) && kind != "news"] | order(publishedAt desc)[0...300] ${LIST}),
   "writers": *[_type == "writer" && defined(slug.current) && showOnSite != false] | order(name asc) ${PERSON},
   "episodes": *[_type == "episode" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc) ${EPISODE},
   "programs": *[_type == "program" && defined(slug.current)] | order(order asc) { title, "slug": slug.current, description, schedule, "cover": cover.asset->url },

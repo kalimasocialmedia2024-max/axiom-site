@@ -923,3 +923,6 @@ t('BRIEF_ لوحة الغرفة تعرض مسوّدة «قراءة اليوم» 
 
 // 29/12/2026 (الناشر: "لماذا لا أستطيع النشر من غرفة التحرير؟"): لا confirm() على النشر والسحب.
 t('NRPUB_ النشر من الغرفة لا يعتمد على نافذة confirm المحجوبة في بعض المتصفّحات', () => { const e = readFileSync(new URL('../src/pages/newsroom/edit/[id].astro', import.meta.url), 'utf8'); assert.ok(!/confirm\(/.test(e) && e.includes('اضغط مرّة ثانية لتأكيد النشر')); });
+
+// 29/12/2026 (خبر "كورونا في مصر" عالق في المراجعة): خبر بلا kind لا يبقى خارج البوّابة.
+t('NOKIND_ البوّابة تضبط kind للأخبار المرسلة بلا نوع، وتعليمات المكاتب تطلبه', () => { const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'); const e = readFileSync(new URL('../scripts/editor-sync.mjs', import.meta.url), 'utf8'); assert.ok(g.includes('!defined(kind) && workflow in ["review","held"]') && g.indexOf('noKind') < g.indexOf('"review": *[') && e.includes('kind (for news: "news")')); });

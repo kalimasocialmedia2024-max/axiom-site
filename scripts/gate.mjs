@@ -15,6 +15,10 @@ const now = new Date().toISOString();
 const last = await query(`*[_id=="gate-state"][0].at`);
 if (last && Date.now() - Date.parse(last) < 4 * 60e3) { console.log(`البوّابة عملت قبل ${Math.round((Date.now() - Date.parse(last)) / 1000)} ثانية: تُتخطّى هذه الدورة.`); process.exit(0); }
 await mutate([{ createOrReplace: { _id: 'gate-state', _type: 'automationLog', at: now, by: process.env.GATE_FROM || 'gate.yml' } }]);
+// 29/12/2026 (الناشر: خبر "كورونا في مصر" بقي في المراجعة بلا صورة): مكتب أرسل الخبر دون حقل kind، فلم تره البوّابة
+// (تبحث عن kind=="news") وبقي معلّقاً إلى الأبد. الموقع يعدّ الخبر بلا kind خبراً، فتضبطه البوّابة "news" أوّلاً ثمّ تفحصه.
+const noKind = (await query(`*[_type=="article" && !defined(kind) && workflow in ["review","held"] && !(_id in path("drafts.**"))]._id`)) || [];
+if (noKind.length) { await mutate(noKind.map((id) => ({ patch: { id, set: { kind: 'news' } } }))); console.log(`أخبار بلا نوع ضُبطت "news": ${noKind.length}`); }
 const d = await query(`{
   "lib": *[_id=="image-library"][0].excludedImageDomains,
   "nohot": *[_id=="image-library"][0].noHotlinkDomains,

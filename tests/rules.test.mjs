@@ -917,3 +917,6 @@ t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في
   const sj = readFileSync(new URL('../src/lib/sanity.js', import.meta.url), 'utf8');
   t('BRIEF_ قراءة Sanity الاحتياطية لا تعرض التحليل غير المنشور', () => assert.ok(sj.includes('(workflow == "published" || !defined(workflow)) && kind != "news"')));
 }
+
+// 29/12/2026 (الناشر: "موضوع هافانا غير موجود"): مسوّدة «قراءة اليوم» تظهر في رأس لوحة غرفة التحرير.
+t('BRIEF_ لوحة الغرفة تعرض مسوّدة «قراءة اليوم» في رأسها', () => { const i = readFileSync(new URL('../src/pages/newsroom/index.astro', import.meta.url), 'utf8'); assert.ok(i.includes("list(db, { state: 'draft', desk: 'daily-brief'") && i.includes('بانتظار مراجعتك ونشرك')); });

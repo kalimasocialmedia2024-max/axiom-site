@@ -5,9 +5,10 @@ import { counts, list, deskActivity, syncInfo, imgUrl, deskLabel, sectionLabel, 
 const g = await guard(Astro);
 if (g.redirect) return g.redirect;
 const { db, user } = g;
-const [c, held, review, latest, desks, sync] = db ? await Promise.all([
-  counts(db), list(db, { state: 'held', limit: 8 }), list(db, { state: 'review', limit: 8 }), list(db, { state: 'published', limit: 10 }), deskActivity(db), syncInfo(db),
-]) : [{}, [], [], [], [], {}];
+// 29/12/2026 (الناشر: "موضوع هافانا غير موجود"): مسوّدة «قراءة اليوم» كانت في قائمة المسوّدات وحدها، فلم يجدها. تظهر الآن في رأس اللوحة.
+const [c, held, review, latest, desks, sync, briefs] = db ? await Promise.all([
+  counts(db), list(db, { state: 'held', limit: 8 }), list(db, { state: 'review', limit: 8 }), list(db, { state: 'published', limit: 10 }), deskActivity(db), syncInfo(db), list(db, { state: 'draft', desk: 'daily-brief', limit: 3 }),
+]) : [{}, [], [], [], [], {}, []];
 const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Beirut' }));
 const greet = hour < 12 ? 'صباح الخير' : 'مساء الخير';
 const reasonsOf = (r) => { try { return (typeof r === 'string' ? JSON.parse(r) : r || []).join('، '); } catch { return String(r || ''); } };
@@ -22,6 +23,20 @@ const reasonsOf = (r) => { try { return (typeof r === 'string' ? JSON.parse(r) :
     <a class="card stat red" href="/newsroom/list/?state=held"><b>{c.held || 0}</b><span>محجوز يحتاج قراراً</span></a>
     <div class="card stat"><b>{(c.pub_all || 0).toLocaleString('en-US')}</b><span>مجموع المنشور في الأرشيف</span></div>
   </div>
+  {briefs.length > 0 && (
+    <section class="card" style="border-inline-start:4px solid #CC0000;margin-bottom:18px">
+      <h2>«قراءة اليوم» بانتظار مراجعتك ونشرك</h2>
+      <div class="rows">
+        {briefs.map((a) => (
+          <a class="row" href={`/newsroom/edit/${encodeURIComponent(a.id)}/`}>
+            <span class="thumb" style={a.img ? `background-image:url(${imgUrl(a.img, 160)})` : ''}></span>
+            <span><span class="t">{a.title}</span><span class="meta">مسوّدة لا تظهر على الموقع حتى تنشرها</span></span>
+            <span class="meta">{ago(a.updated_at)}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
   <div class="grid2">
     <div style="display:flex;flex-direction:column;gap:18px">
       <section class="card">

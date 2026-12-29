@@ -324,8 +324,18 @@ const joinLines = (v) => (Array.isArray(v) ? v.join('\n') : '');
       const action = b.dataset.act;
       let reason = '';
       if (action === 'hold') { reason = prompt('سبب الحجز:') || ''; if (!reason) return; }
-      if (action === 'publish' && !confirm('نشر المادّة الآن؟')) return;
-      if (action === 'unpublish' && !confirm('سحب المادّة من النشر؟')) return;
+      // 29/12/2026 (الناشر: "لماذا لا أستطيع النشر من غرفة التحرير؟"): نافذة confirm() تُحجب صامتة في بعض المتصفّحات
+      // داخل التطبيقات، فلا يُرسَل النشر ولا تظهر رسالة. التأكيد صار بضغطة ثانية على الزرّ نفسه خلال 6 ثوانٍ.
+      if (action === 'publish' || action === 'unpublish') {
+        if (!b.dataset.armed) {
+          b.dataset.armed = '1'; b.dataset.label = b.textContent;
+          b.textContent = action === 'publish' ? 'اضغط مرّة ثانية لتأكيد النشر' : 'اضغط مرّة ثانية لتأكيد السحب';
+          msg(action === 'publish' ? 'للتأكيد اضغط زرّ النشر مرّة ثانية.' : 'للتأكيد اضغط زرّ السحب مرّة ثانية.');
+          setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.label; } }, 6000);
+          return;
+        }
+        delete b.dataset.armed; b.textContent = b.dataset.label;
+      }
       const r = await send(action, reason); if (!r) return;
       if (!data.id || action !== 'save') location.href = `/newsroom/edit/${encodeURIComponent(r.id)}/?saved=${action}`;
       else msg('حُفظ ✓ ' + new Date().toLocaleTimeString('ar-LB-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));

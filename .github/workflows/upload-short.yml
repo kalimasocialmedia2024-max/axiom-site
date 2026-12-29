@@ -1,0 +1,14 @@
+name: رفع مؤقّت لفيديو
+on:
+  push:
+    branches: ['upload-*']
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sf -X POST -H "Authorization: Bearer $T" -H "Content-Type: video/mp4" --data-binary @.upload/short.mp4 \
+            "https://9rw3viyf.api.sanity.io/v2021-06-07/assets/files/production?filename=short-2026-12-29.mp4" | jq -r '"ASSET_URL " + .document.url + " " + .document._id'
+        env:
+          T: ${{ secrets.SANITY_WRITE_TOKEN }}

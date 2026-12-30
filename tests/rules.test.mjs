@@ -899,7 +899,7 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
 }
 
 // 26/12/2026 (الناشر: "أين هو على واجهة الموقع؟"): أحدث فيديو طويل يظهر في الرئيسية.
-t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في الرئيسية', () => { const i = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8'); assert.ok(i.includes("data.episodes.find((e) => e.mediaType === 'video')") && i.includes('فيديو AXIOM+') && i.includes('/media/?type=video')); });
+t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في الرئيسية', () => { const i = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8'); assert.ok(i.includes("data.episodes.find((e) => e.mediaType === 'video')") && i.includes('فيديو AXIOM+') && i.includes("type: 'video'") && i.includes('/media/?type=${f.type}')); });
 
 // 26/12/2026 (الناشر: "فليُكتب تحليل | ..."): عنوان الفيديو على الموقع عنوانه في يوتيوب، لا عنوان المقالة.
 {
@@ -941,3 +941,5 @@ t('DOCS_ الوثائقيات قسم مستقلّ بعنوانها بلا "تح�
   const st = readFileSync(new URL('../studio/schemaTypes/media.js', import.meta.url), 'utf8');
   assert.ok(st.includes("value: 'documentary'"));
 });
+
+t('DOCS_ الواجهة تعرض آخر وثائقي فوق آخر فيديو', () => { const h = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8'); assert.ok(h.includes("mediaType === 'documentary'") && h.indexOf('latestDoc && {') < h.indexOf('latestVideo && {') && h.includes('جميع الوثائقيات')); });

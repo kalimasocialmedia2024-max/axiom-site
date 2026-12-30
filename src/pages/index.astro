@@ -56,6 +56,12 @@ const listenEps = data.episodes.filter((e) => e.mediaType === 'listen').slice(0,
 const episodes = data.episodes.filter((e) => e.mediaType === 'short').slice(0, 3);
 // 26/12/2026 (الناشر: "أين هو على واجهة الموقع؟"): أحدث فيديو طويل يتصدّر القسم نفسه فوق الشورت.
 const latestVideo = data.episodes.find((e) => e.mediaType === 'video');
+// 30/12/2026 (الناشر: "لماذا لم يظهر قسم وثائقي عبر واجهة الموقع؟"): آخر وثائقي في الواجهة، فوق آخر فيديو.
+const latestDoc = data.episodes.find((e) => e.mediaType === 'documentary');
+const features = [
+  latestDoc && { e: latestDoc, badge: 'وثائقيات AXIOM+', watch: 'شاهد الوثائقي', all: 'جميع الوثائقيات', type: 'documentary' },
+  latestVideo && { e: latestVideo, badge: 'فيديو AXIOM+', watch: 'شاهد الفيديو', all: 'جميع الفيديوهات', type: 'video' },
+].filter(Boolean);
 const digest = A.find(isDigest);
 const wdigest = A.find(isWorldDigest);
 // كلّ قسم: خبر رئيسي وخمسة أخبار، وفي أسفله زرّ واضح إلى بقيّة أخبار القسم.
@@ -230,26 +236,26 @@ const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" ari
     </section>
   )}
 
-  {(episodes.length > 0 || latestVideo) && (
+  {(episodes.length > 0 || features.length > 0) && (
     <section class="dark-band deep">
       <div class="wrap band-in" style="padding-block:48px;gap:28px">
-        {latestVideo && (
-          <div class="home-video" style="display:flex;flex-wrap:wrap;gap:28px;align-items:center">
-            <a href={`/media/${latestVideo.slug}/`} class="thumb" style="flex:3 1 520px" aria-label={latestVideo.title}>
-              <Img src={latestVideo.cover} alt="" ratio="r169" w={1200} label="" />
+        {features.map((f) => (
+          <div class={`home-video home-${f.type}`} style="display:flex;flex-wrap:wrap;gap:28px;align-items:center">
+            <a href={`/media/${f.e.slug}/`} class="thumb" style="flex:3 1 520px" aria-label={f.e.title}>
+              <Img src={f.e.cover} alt="" ratio="r169" w={1200} label="" />
               <span class="play" style="width:76px;height:76px" set:html={play}></span>
             </a>
             <div style="flex:2 1 300px;display:flex;flex-direction:column;gap:12px">
-              <span class="badge">فيديو AXIOM+</span>
-              <h2 class="kufi" style="margin:0;font-weight:800;font-size:26px;line-height:1.55"><a href={`/media/${latestVideo.slug}/`}>{latestVideo.title}</a></h2>
-              {latestVideo.description && <p class="sub" style="margin:0;font-size:15px;line-height:1.9">{latestVideo.description}</p>}
+              <span class="badge">{f.badge}</span>
+              <h2 class="kufi" style="margin:0;font-weight:800;font-size:26px;line-height:1.55"><a href={`/media/${f.e.slug}/`}>{f.e.title}</a></h2>
+              {f.e.description && <p class="sub" style="margin:0;font-size:15px;line-height:1.9">{f.e.description}</p>}
               <div style="display:flex;flex-wrap:wrap;gap:10px">
-                <a href={`/media/${latestVideo.slug}/`} style="background:#CC0000;color:#fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:700">شاهد الفيديو</a>
-                <a href="/media/?type=video" style="border:1px solid #fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:600">جميع الفيديوهات</a>
+                <a href={`/media/${f.e.slug}/`} style="background:#CC0000;color:#fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:700">{f.watch}</a>
+                <a href={`/media/?type=${f.type}`} style="border:1px solid #fff;border-radius:22px;padding:10px 22px;font-size:14px;font-weight:600">{f.all}</a>
               </div>
             </div>
           </div>
-        )}
+        ))}
         {false && latestAudio && (
           <div class="audio-bar">
             {latestAudio.audio

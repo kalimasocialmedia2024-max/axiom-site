@@ -895,7 +895,7 @@ t('AXESBAR_ روابط شريط المحاور بلون النصّ في الوض
   const { MEDIA_TYPES, MAIN_NAV } = await import('../src/lib/config.js');
   t('YTKIND_ الشورت والفيديو قسمان منفصلان على الموقع', () => assert.ok(MEDIA_TYPES.short === 'شورت' && MEDIA_TYPES.video === 'فيديو' && MAIN_NAV.some((n) => n.href === '/media/?type=short') && MAIN_NAV.some((n) => n.href === '/media/?type=video')));
   const ys = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
-  t('YTKIND_ الفيديو الجديد يُصنَّف قبل إنشائه', () => assert.ok(ys.includes('mediaType: kind, ytFormat: kind')));
+  t('YTKIND_ الفيديو الجديد يُصنَّف قبل إنشائه', () => assert.ok(ys.includes('mediaType: kind, ytFormat: fmt')));
 }
 
 // 26/12/2026 (الناشر: "أين هو على واجهة الموقع؟"): أحدث فيديو طويل يظهر في الرئيسية.
@@ -906,7 +906,7 @@ t('HOMEVIDEO_ أحدث فيديو طويل يتصدّر قسم الشورت في
   const { ytSiteTitle } = await import('../scripts/youtube-rules.mjs');
   t('YTTITLE_ عنوان الفيديو: تحليل | عنوان القناة بلا وسوم', () => assert.equal(ytSiteTitle('قرار مرفأ بيروت: من يُحاسَب ومن يُستثنى؟ #لبنان'), 'تحليل | قرار مرفأ بيروت: من يُحاسَب ومن يُستثنى؟'));
   const ys = readFileSync(new URL('../scripts/youtube-sync.mjs', import.meta.url), 'utf8');
-  t('YTTITLE_ "تحليل |" للفيديو الطويل وحده، والشورت بعنوان المقالة', () => assert.ok(ys.includes("kind === 'video' ? ytSiteTitle(v.title)") && ys.includes('siteSlug(v.description))?.title') && ys.includes('titleFor(v, mine.mediaType)')));
+  t('YTTITLE_ "تحليل |" للفيديو الطويل وحده، والشورت بعنوان المقالة', () => assert.ok(ys.includes("kind === 'video' ? ytSiteTitle(v.title)") && ys.includes('siteSlug(v.description))?.title') && ys.includes('titleFor(v, mt)')));
 }
 
 // 28/12/2026 (الناشر: موجز تحليلي يومي «قراءة اليوم»، يراجعه قبل النشر):
@@ -926,3 +926,18 @@ t('NRPUB_ النشر من الغرفة لا يعتمد على نافذة confirm
 
 // 29/12/2026 (خبر "كورونا في مصر" عالق في المراجعة): خبر بلا kind لا يبقى خارج البوّابة.
 t('NOKIND_ البوّابة تضبط kind للأخبار المرسلة بلا نوع، وتعليمات المكاتب تطلبه', () => { const g = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8'); const e = readFileSync(new URL('../scripts/editor-sync.mjs', import.meta.url), 'utf8'); assert.ok(g.includes('!defined(kind) && workflow in ["review","held"]') && g.indexOf('noKind') < g.indexOf('"review": *[') && e.includes('kind (for news: "news")')); });
+
+// 30/12/2026 (الناشر: "الوثائقيات قسم خاص").
+const yDoc = await import('../scripts/youtube-rules.mjs');
+t('DOCS_ الوثائقيات قسم مستقلّ بعنوانها بلا "تحليل |"', () => {
+  const y = yDoc;
+  const T = 'وثائقيات Axiom+ | تسعون ميلاً ... من يقرر مصير #كوبا';
+  assert.equal(y.ytSiteKind('video', T), 'documentary');
+  assert.equal(y.ytSiteKind('short', T), 'short');
+  assert.equal(y.ytSiteKind('video', 'جوزاف عون: تحليل'), 'video');
+  assert.equal(y.ytDocTitle(T), 'تسعون ميلاً ... من يقرر مصير كوبا');
+  const c = readFileSync(new URL('../src/lib/config.js', import.meta.url), 'utf8');
+  assert.ok(c.includes("documentary: 'وثائقيات'") && c.includes("/media/?type=documentary"));
+  const st = readFileSync(new URL('../studio/schemaTypes/media.js', import.meta.url), 'utf8');
+  assert.ok(st.includes("value: 'documentary'"));
+});

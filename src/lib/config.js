@@ -42,6 +42,8 @@ export const sectionTitle = (slug) => SECTIONS.find((s) => s.slug === slug)?.tit
 export const MEDIA_TYPES = {
   short: 'شورت',
   video: 'فيديو',
+  // 30/12/2026 (الناشر: "الوثائقيات قسم خاص").
+  documentary: 'وثائقيات',
   podcast: 'بودكاست',
   audio: 'النشرة الصوتية',
   listen: 'استمع عبر AXIOM+',
@@ -58,6 +60,7 @@ export const MAIN_NAV = [
   { label: 'رياضة', href: '/section/sports/' },
   { label: 'شورت', href: '/media/?type=short' },
   { label: 'فيديو', href: '/media/?type=video' },
+  { label: 'وثائقيات', href: '/media/?type=documentary' },
   { label: 'النشرة الصوتية', href: '/media/?type=audio' },
   { label: 'استمع عبر AXIOM+', href: '/media/?type=listen' },
   { label: 'منوّعات', href: '/section/variety/' },

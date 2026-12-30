@@ -40,3 +40,12 @@ export const ytKind = (status, location = '') => (status === 200 ? 'short' : sta
 // 26/12/2026 (الناشر: "فليُكتب تحليل | ..."، ثمّ: "الشورتات على حالها، فقط الفيديو"): عنوان الفيديو الطويل على الموقع
 // عنوانه في القناة بعد تنظيفه، مسبوقاً بـ"تحليل | ". الشورت يبقى بعنوان المقالة المذكورة في وصفه.
 export const ytSiteTitle = (t) => { const c = cleanTitle(t); return c ? `تحليل | ${c}` : ''; };
+
+// 30/12/2026 (الناشر: "الوثائقيات قسم خاص"): الفيديو الطويل الذي يبدأ عنوانه في القناة بـ"وثائقيات" نوعه "documentary"،
+// وعنوانه على الموقع عنوان الوثائقي نفسه بلا "وثائقيات AXIOM+ |" وبلا "تحليل |"، وتبقى كلمات الوسوم (#كوبا ← كوبا).
+export const isDocumentary = (t) => /^\s*وثائقي(ات)?(?![\u0621-\u064A])/.test(String(t || ''));
+export const ytDocTitle = (t) => String(t || '')
+  .replace(/^\s*وثائقي(ات)?\s*(\+?axiom\+?)?\s*[|:،\-]?\s*/i, '')
+  .replace(/#(\S+)/g, (_, w) => w.replace(/_/g, ' '))
+  .replace(/\s+/g, ' ').trim();
+export const ytSiteKind = (kind, t) => (kind === 'video' && isDocumentary(t) ? 'documentary' : kind);

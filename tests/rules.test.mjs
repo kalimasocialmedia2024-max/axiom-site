@@ -943,3 +943,6 @@ t('DOCS_ الوثائقيات قسم مستقلّ بعنوانها بلا "تح�
 });
 
 t('DOCS_ الواجهة تعرض آخر وثائقي فوق آخر فيديو', () => { const h = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8'); assert.ok(h.includes("mediaType === 'documentary'") && h.indexOf('latestDoc && {') < h.indexOf('latestVideo && {') && h.includes('جميع الوثائقيات')); });
+
+// 01/01/2027: فحص رمز Cloudflare لا يطبع الرمز.
+t('CFCHECK_ فحص الرمز يستعمل CF_D1_TOKEN ولا يطبعه', () => { const w = readFileSync(new URL('../.github/workflows/cf-check.yml', import.meta.url), 'utf8'); assert.ok(w.includes('secrets.CF_D1_TOKEN') && !/echo[^\n]*\$T\b/.test(w)); });

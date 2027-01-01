@@ -1,6 +1,7 @@
 # سجلّ التحديثات
 
 ## 2027-01-01
+- خلاصة RSS بحسب القسم (?section= و?exclude= و?kind=) ليقرأ Lebanon Daily من AXIOM+ العربي والعالمي دون لبنان.
 - فحص رمز Cloudflare (cf-check.yml): يتحقّق من وصول CF_D1_TOKEN إلى D1 وR2 دون طباعته.
 
 ## 2026-12-30

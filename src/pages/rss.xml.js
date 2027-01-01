@@ -3,9 +3,17 @@ import { getData } from '../lib/sanity.js';
 import { SITE, articleUrl, sectionTitle } from '../lib/config.js';
 import { esc } from '../lib/xml.js';
 
-export async function GET() {
+// 01/01/2027 (الناشر: "ليبانون دايلي يأخذ من النهر لبقية أقسامه"): خلاصات بحسب القسم، ليقرأ الرافد من AXIOM+
+// العربي والعالمي دون لبنان: /rss.xml?exclude=local أو /rss.xml?section=regional,world-press
+export const rssFilter = (articles, params) => {
+  const list = (k) => (params.get(k) || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const only = list('section'), skip = list('exclude'), kinds = list('kind');
+  return articles.filter((a) => (!only.length || only.includes(a.section)) && !skip.includes(a.section) && (!kinds.length || kinds.includes(a.kind || 'news')));
+};
+
+export async function GET({ url }) {
   const d = await getData();
-  const items = d.articles.slice(0, 50);
+  const items = rssFilter(d.articles, url.searchParams).slice(0, 50);
   const u = (p) => new URL(p, SITE.url).href;
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">

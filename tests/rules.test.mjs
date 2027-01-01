@@ -946,3 +946,15 @@ t('DOCS_ الواجهة تعرض آخر وثائقي فوق آخر فيديو', 
 
 // 01/01/2027: فحص رمز Cloudflare لا يطبع الرمز.
 t('CFCHECK_ فحص الرمز يستعمل CF_D1_TOKEN ولا يطبعه', () => { const w = readFileSync(new URL('../.github/workflows/cf-check.yml', import.meta.url), 'utf8'); assert.ok(w.includes('secrets.CF_D1_TOKEN') && !/echo[^\n]*\$T\b/.test(w)); });
+
+// 01/01/2027: خلاصات RSS بحسب القسم للروافد.
+t('RSSSEC_ خلاصة RSS تُرشَّح بالقسم والاستثناء والنوع', () => {
+  const src = readFileSync(new URL('../src/pages/rss.xml.js', import.meta.url), 'utf8');
+  const fn = new Function('return ' + src.match(/export const rssFilter = ([\s\S]*?\n\};)/)[1].replace(/;$/, ''))();
+  const A = [{ section: 'local' }, { section: 'regional' }, { section: 'world-press', kind: 'analysis' }, { section: 'economy' }];
+  const P = (q) => new URLSearchParams(q);
+  assert.equal(fn(A, P('')).length, 4);
+  assert.deepEqual(fn(A, P('exclude=local')).map((a) => a.section), ['regional', 'world-press', 'economy']);
+  assert.deepEqual(fn(A, P('section=regional,world-press')).map((a) => a.section), ['regional', 'world-press']);
+  assert.equal(fn(A, P('kind=news&exclude=local')).length, 2);
+});

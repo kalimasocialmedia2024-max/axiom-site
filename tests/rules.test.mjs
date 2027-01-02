@@ -970,3 +970,22 @@ t('MENU_ القائمة الجانبية تضمّ الأقسام والمحتو�
   assert.ok(['الأقسام', 'المحتوى التحليلي', 'الوسائط', 'محاور المتابعة'].every((g) => d.includes(`'${g}'`)) && d.includes('AXES') && d.includes('SUB_NAV'));
   assert.ok(h.includes("searchParams.get('nav') === 'new'") && h.includes('PRIMARY_NAV') && h.includes('id="menu-open"'));
 });
+
+// 02/01/2027: البوّابة الموازية على D1 (تسجيل فقط) تعيد بناء قرار البوّابة من نسخة الخبر في D1 وتقارنه بالقرار الفعلي.
+const G1 = await import('../scripts/gate-d1-rules.mjs');
+t('GATED1_ الظلّ يعيد بناء مدخلات البوّابة من D1 ويطابق قرارها', () => {
+  const lead = 'أعلنت وزارة الخارجية اليوم عن خطّة جديدة لتنظيم العلاقات الإقليمية بعد أسابيع من المشاورات المكثّفة مع الشركاء.';
+  const doc = { _id: 'a1', kind: 'news', title: 'خطّة جديدة للخارجية', excerpt: 'موجز', section: 'regional', slug: { current: 'x' }, tags: ['دبلوماسية'],
+    mainImage: { asset: { _ref: 'image-abc-1200x800-jpg' }, credit: 'صورة: رويترز' }, body: [{ _type: 'block', children: [{ text: lead }] }],
+    history: [{ status: 'review', at: '2027-01-02T08:00:00Z' }, { status: 'gate-approved', at: '2027-01-02T08:05:00Z', by: 'هيئة التحرير' }] };
+  const a = G1.shadowInput(doc, { w: 1200, data: JSON.stringify({ originalFilename: 'photo.jpg' }) });
+  assert.equal(a.lead, lead); assert.equal(a.tagsN, 1); assert.equal(a.w, 1200); assert.equal(a.file, 'photo.jpg');
+  const s = G1.shadowVerdict(a);
+  assert.equal(s.verdict, 'approved');
+  assert.ok(G1.compareDecision(G1.lastGateEntry(doc), s).match);
+  const s2 = G1.shadowVerdict({ ...a, excerpt: '', featured: true });
+  assert.equal(s2.verdict, 'held'); assert.ok(s2.reasons.includes('بلا موجز') && s2.reasons.some((r) => r.startsWith('واجهة')));
+  assert.equal(G1.compareDecision(G1.lastGateEntry(doc), s2).match, false);
+  const src = readFileSync(new URL('../scripts/gate-d1.mjs', import.meta.url), 'utf8');
+  assert.ok(!src.includes('./lib.mjs') && !/mutate\(/.test(src), 'الظلّ لا يكتب في Sanity');
+});

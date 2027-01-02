@@ -7,7 +7,7 @@ import { urgentItems } from '../lib/urgent.js';
 const data = await getData();
 const urgent = urgentItems(data);
 // في القائمة الجديدة يظهر العاجل في رأس الصفحة على الحاسوب، فيبقى شريطه للهاتف وحده.
-const newNav = Astro.url.searchParams.get('nav') === 'new';
+const newNav = Astro.url.searchParams.get('nav') !== 'old';
 const latest = data.articles.filter((a) => a.kind === 'news').slice(0, 10).map((a) => ({ text: a.title, href: articleUrl(a) }));
 const s = data.settings;
 const showMarkets = (s.markets || []).length || (s.matches || []).length;

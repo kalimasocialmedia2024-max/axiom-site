@@ -6,8 +6,8 @@ import Logo from './Logo.astro';
 import PushBell from './PushBell.astro';
 import WxFx from './WxFx.astro';
 const { active = '' } = Astro.props;
-// 02/01/2027: القائمة الجديدة تُعاين بـ ?nav=new قبل اعتمادها.
-const newNav = Astro.url.searchParams.get('nav') === 'new';
+// 02/01/2027: القائمة الجديدة هي الأصل (الناشر: "نعم، أليس أفضل من الزحمة؟")؛ القديمة للمقارنة فقط بـ ?nav=old.
+const newNav = Astro.url.searchParams.get('nav') !== 'old';
 const cur = (href) => (active && href.startsWith(active) ? 'page' : undefined);
 ---
 <div class="topbar">

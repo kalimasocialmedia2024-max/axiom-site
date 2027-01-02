@@ -968,7 +968,7 @@ t('MENU_ القائمة الجانبية تضمّ الأقسام والمحتو�
   const d = readFileSync(new URL('../src/components/MenuDrawer.astro', import.meta.url), 'utf8');
   const h = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
   assert.ok(['الأقسام', 'المحتوى التحليلي', 'الوسائط', 'محاور المتابعة'].every((g) => d.includes(`'${g}'`)) && d.includes('AXES') && d.includes('SUB_NAV'));
-  assert.ok(h.includes("searchParams.get('nav') === 'new'") && h.includes('id="menu-open"'));
+  assert.ok(h.includes("searchParams.get('nav') !== 'old'") && h.includes('id="menu-open"'));
 });
 
 // 02/01/2027: البوّابة الموازية على D1 (تسجيل فقط) تعيد بناء قرار البوّابة من نسخة الخبر في D1 وتقارنه بالقرار الفعلي.
@@ -1013,4 +1013,7 @@ t('HEADFLIP_ العاجل مكان صفّ الأقسام في رأس الحاس�
     { kind: 'news', slug: 'd', title: 'بارز ثانٍ', featured: true, publishedAt: '2027-01-02T10:00:00Z' } ] };
   assert.deepEqual(U.urgentItems(data, now).map((x) => x.text), ['عاجل أوّل']);
   assert.deepEqual(U.headlineItems(data).map((x) => x.text), ['بارز', 'بارز ثانٍ']);
+});
+t('NAVDEFAULT_ القائمة الجديدة هي الأصل بلا معامل', () => {
+  for (const f of ['Header', 'Breaking']) { const c = readFileSync(new URL(`../src/components/${f}.astro`, import.meta.url), 'utf8'); assert.ok(c.includes("searchParams.get('nav') !== 'old'") && !c.includes("=== 'new'")); }
 });

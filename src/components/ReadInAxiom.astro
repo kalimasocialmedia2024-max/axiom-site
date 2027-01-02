@@ -12,12 +12,15 @@ const score = (x) =>
   (x.section && x.section === article.section ? 1 : 0) +
   String(x.title || '').split(/\s+/).filter((w) => words.has(w)).length;
 
-const originals = data.articles
-  .filter((x) => ((x.kind && x.kind !== 'news') || x.section === 'asrar') && x.slug !== article.slug)
+// 02/01/2027: في أخبار لبنان والعربي والدولي يتصدّر آخر عدد من «قراءة اليوم» (خلال 36 ساعة) قائمة "اقرأ في AXIOM+".
+const brief = ['local', 'regional'].includes(article.section)
+  ? data.articles.find((x) => /^daily-brief-/.test(x.slug || '') && x.slug !== article.slug && Date.now() - (Date.parse(x.publishedAt) || 0) < 36 * 3600e3)
+  : null;
+const originals = [brief, ...data.articles
+  .filter((x) => ((x.kind && x.kind !== 'news') || x.section === 'asrar') && x.slug !== article.slug && x !== brief)
   .map((x) => ({ x, s: score(x), t: Date.parse(x.publishedAt) || 0 }))
   .sort((p, q) => q.s - p.s || q.t - p.t)
-  .slice(0, n)
-  .map((p) => p.x);
+  .map((p) => p.x)].filter(Boolean).slice(0, n);
 
 const listen = (data.episodes || []).filter((e) => e.mediaType === 'listen');
 const ep = listen

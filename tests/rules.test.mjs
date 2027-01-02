@@ -958,3 +958,7 @@ t('RSSSEC_ خلاصة RSS تُرشَّح بالقسم والاستثناء وا�
   assert.deepEqual(fn(A, P('section=regional,world-press')).map((a) => a.section), ['regional', 'world-press']);
   assert.equal(fn(A, P('kind=news&exclude=local')).length, 2);
 });
+
+// 02/01/2027: الأنماط الخارجية لا تحجب ظهور الصفحة، و«قراءة اليوم» تتصدّر "اقرأ في AXIOM+" في الأخبار السياسية.
+t('SPEED_ ملفّات الأنماط الخارجية غير حاجبة', () => { const b = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8'); const heads = b.match(/<link rel="stylesheet"[^>]*>/g) || []; const outside = b.replace(/<noscript>[\s\S]*?<\/noscript>/g, '').match(/<link rel="stylesheet"[^>]*>/g) || []; assert.ok(heads.length >= 3 && outside.every((l) => l.includes('media="print"'))); });
+t('BRIEFLINK_ «قراءة اليوم» أوّلاً في أخبار لبنان والعربي والدولي', () => { const r = readFileSync(new URL('../src/components/ReadInAxiom.astro', import.meta.url), 'utf8'); assert.ok(r.includes("['local', 'regional'].includes(article.section)") && r.includes('/^daily-brief-/') && r.includes('[brief, ...')); });

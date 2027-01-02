@@ -962,3 +962,11 @@ t('RSSSEC_ خلاصة RSS تُرشَّح بالقسم والاستثناء وا�
 // 02/01/2027: الأنماط الخارجية لا تحجب ظهور الصفحة، و«قراءة اليوم» تتصدّر "اقرأ في AXIOM+" في الأخبار السياسية.
 t('SPEED_ ملفّات الأنماط الخارجية غير حاجبة', () => { const b = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8'); const heads = b.match(/<link rel="stylesheet"[^>]*>/g) || []; const outside = b.replace(/<noscript>[\s\S]*?<\/noscript>/g, '').match(/<link rel="stylesheet"[^>]*>/g) || []; assert.ok(heads.length >= 3 && outside.every((l) => l.includes('media="print"'))); });
 t('BRIEFLINK_ «قراءة اليوم» أوّلاً في أخبار لبنان والعربي والدولي', () => { const r = readFileSync(new URL('../src/components/ReadInAxiom.astro', import.meta.url), 'utf8'); assert.ok(r.includes("['local', 'regional'].includes(article.section)") && r.includes('/^daily-brief-/') && r.includes('[brief, ...')); });
+
+// 02/01/2027: القائمة الجديدة (صفّ واحد + ☰) تُعاين بـ ?nav=new، وتحوي كلّ الأقسام والمحاور.
+t('MENU_ القائمة الجانبية تضمّ الأقسام والمحتوى التحليلي والوسائط والمحاور', () => {
+  const d = readFileSync(new URL('../src/components/MenuDrawer.astro', import.meta.url), 'utf8');
+  const h = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
+  assert.ok(['الأقسام', 'المحتوى التحليلي', 'الوسائط', 'محاور المتابعة'].every((g) => d.includes(`'${g}'`)) && d.includes('AXES') && d.includes('SUB_NAV'));
+  assert.ok(h.includes("searchParams.get('nav') === 'new'") && h.includes('PRIMARY_NAV') && h.includes('id="menu-open"'));
+});

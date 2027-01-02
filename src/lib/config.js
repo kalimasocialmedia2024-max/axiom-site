@@ -76,6 +76,19 @@ export const AXES = [
   { slug: 'china', title: 'الصين', description: 'الصين في السياسة والاقتصاد والدبلوماسية، وحضورها في المنطقة.', tags: ['الصين', 'الاقتصاد الصيني', 'الدبلوماسية الصينية', 'العلاقات الصينية الأميركية', 'الحزام والطريق', 'بكين', 'شي جين بينغ'] },
 ];
 
+// 02/01/2027 (الناشر: "زحمة بالصفحة الرئيسية... ثلاث شرطات يمين الشاشة"): صفّ واحد ظاهر بأهمّ الأقسام،
+// والباقي في القائمة الجانبية (☰) مجموعاتٍ.
+export const PRIMARY_NAV = [
+  { label: 'أخبار', href: '/news/' },
+  { label: 'لبنان', href: '/section/lebanon/' },
+  { label: 'عربي ودولي', href: '/section/regional/' },
+  { label: 'الوحدة التحليلية', href: '/analysis/' },
+  { label: 'الصحافة العالمية', href: '/section/world-press/' },
+  { label: 'تحقيقات', href: '/investigations/' },
+  { label: 'فيديو', href: '/media/?type=video' },
+];
+export const MEDIA_NAV_LABELS = ['شورت', 'فيديو', 'وثائقيات', 'النشرة الصوتية', 'استمع عبر AXIOM+'];
+
 export const SUB_NAV = [
   { label: 'الوحدة التحليلية', href: '/analysis/' },
   { label: 'الدراسات', href: '/studies/' },

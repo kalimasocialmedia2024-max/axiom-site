@@ -1,0 +1,43 @@
+---
+// 02/01/2027: القائمة الجانبية (☰): كلّ أقسام الموقع مجموعاتٍ، تُفتح من يمين الشاشة.
+import { MAIN_NAV, SUB_NAV, AXES, MEDIA_NAV_LABELS } from '../lib/config.js';
+const sections = MAIN_NAV.filter((n) => !MEDIA_NAV_LABELS.includes(n.label));
+const media = MAIN_NAV.filter((n) => MEDIA_NAV_LABELS.includes(n.label));
+const groups = [
+  { title: 'الأقسام', items: sections },
+  { title: 'المحتوى التحليلي', items: SUB_NAV },
+  { title: 'الوسائط', items: media },
+  { title: 'محاور المتابعة', items: AXES.map((x) => ({ label: x.title, href: x.href || `/axis/${x.slug}/` })) },
+];
+---
+<div id="menu-overlay" class="menu-overlay" hidden></div>
+<aside id="menu-drawer" class="menu-drawer" aria-label="قائمة الموقع" aria-hidden="true">
+  <div class="md-head">
+    <span class="kufi">الأقسام</span>
+    <button type="button" id="menu-close" class="icon-btn round" aria-label="إغلاق القائمة">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+    </button>
+  </div>
+  {groups.map((g) => (
+    <nav class="md-group" aria-label={g.title}>
+      <div class="md-title">{g.title}</div>
+      <div class="md-links">{g.items.map((n) => <a href={n.href}>{n.label}</a>)}</div>
+    </nav>
+  ))}
+</aside>
+<script is:inline>
+  (function () {
+    var d = document.getElementById('menu-drawer'), o = document.getElementById('menu-overlay'), b = document.getElementById('menu-open'), c = document.getElementById('menu-close');
+    if (!d || !b) return;
+    function set(open) {
+      d.classList.toggle('open', open); d.setAttribute('aria-hidden', open ? 'false' : 'true');
+      o.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.documentElement.style.overflow = open ? 'hidden' : '';
+      if (open) c.focus(); else b.focus();
+    }
+    b.addEventListener('click', function () { set(true); });
+    c.addEventListener('click', function () { set(false); });
+    o.addEventListener('click', function () { set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && d.classList.contains('open')) set(false); });
+  })();
+</script>

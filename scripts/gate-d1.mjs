@@ -3,7 +3,7 @@
 // الفعلية خلال الساعات الثلاث الأخيرة، وتعيد حساب القرار من نسخة D1 وحدها، وتسجّل المقارنة في جدول gate_shadow.
 // بعد يومين أو ثلاثة من التطابق تنتقل البوّابة إلى D1 في ساعة هادئة.
 // (غير scripts/gate-shadow.mjs القديم، وضع المراقبة الأوّل على Sanity قبل البوّابة، ولم يعد يعمل.)
-import { lastGateEntry, shadowInput, shadowVerdict, compareDecision } from './gate-d1-rules.mjs';
+import { lastGateEntry, shadowInput, shadowVerdict, compareDecision, afterFix } from './gate-d1-rules.mjs';
 
 const CF = process.env.CLOUDFLARE_API_TOKEN;
 const ACC = process.env.CLOUDFLARE_ACCOUNT_ID || '0ee99e840843cdcc991991acf45a6179';
@@ -51,12 +51,12 @@ for (const { d, g } of cands) {
   // ما كان أمام البوّابة لحظة قرارها: المنشور قبلها خلال 72 ساعة، والوارد قبلها خلال 6 ساعات.
   const recent = recentRows.filter((p) => p.id !== d._id && p.published_at < at && p.published_at > ago(at, 72));
   const inc = incoming.filter((i) => i.created_at < at && i.created_at > ago(at, 6));
-  const a = shadowInput(d, byRef.get(d.mainImage?.asset?._ref));
+  const a = afterFix(shadowInput(d, byRef.get(d.mainImage?.asset?._ref)), g);
   const s = shadowVerdict(a, { recent, watch, incoming: inc, badHosts, noHotlink });
-  const c = compareDecision(g, s);
+  const c = compareDecision(g, s, d);
   if (c.match) match++; else if (c.knownGap) gap++;
   else diffs.push(`${a.title.slice(0, 70)} | الفعلية: ${c.actual}${g.note ? ' (' + String(g.note).slice(0, 80) + ')' : ''} | الموازية: ${c.shadow}${s.reasons.length ? ' (' + s.reasons.join('، ').slice(0, 80) + ')' : ''}`);
-  ins.push({ sql: `INSERT OR IGNORE INTO gate_shadow VALUES (?,?,?,?,?,?,?,?,?,?)`, params: [d._id, at, c.actual, c.shadow, c.match ? 1 : 0, c.knownGap ? 1 : 0, String(g.note || ''), s.reasons.join('، '), a.title, nowIso] });
+  ins.push({ sql: `INSERT OR REPLACE INTO gate_shadow VALUES (?,?,?,?,?,?,?,?,?,?)`, params: [d._id, at, c.actual, c.shadow, c.match ? 1 : 0, c.knownGap ? 1 : 0, String(g.note || ''), s.reasons.join('، '), a.title, nowIso] });
 }
 for (let i = 0; i < ins.length; i += 50) await sql(ins.slice(i, i + 50));
 console.log(`SHADOW قرارات: ${cands.length} | تطابق: ${match} | فجوة معروفة: ${gap} | اختلاف: ${diffs.length}`);

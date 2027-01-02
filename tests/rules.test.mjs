@@ -986,6 +986,11 @@ t('GATED1_ الظلّ يعيد بناء مدخلات البوّابة من D1 و
   const s2 = G1.shadowVerdict({ ...a, excerpt: '', featured: true });
   assert.equal(s2.verdict, 'held'); assert.ok(s2.reasons.includes('بلا موجز') && s2.reasons.some((r) => r.startsWith('واجهة')));
   assert.equal(G1.compareDecision(G1.lastGateEntry(doc), s2).match, false);
+  // عاجل/واجهة وحدهما، أو تعديل بعد القرار: فجوة معروفة لا اختلاف.
+  assert.ok(G1.compareDecision(G1.lastGateEntry(doc), G1.shadowVerdict({ ...a, featured: true })).knownGap);
+  const edited = { ...doc, history: [...doc.history, { status: 'edit', at: '2027-01-02T09:00:00Z', by: 'مدير التحرير' }] };
+  assert.ok(G1.compareDecision(G1.lastGateEntry(edited), s2, edited).knownGap);
+  assert.equal(G1.afterFix({ ...a, feedImage: 'https://x/y.jpg' }, { status: 'gate-approved', note: 'نسخة من صورة المصدر' }).feedImage, null);
   const src = readFileSync(new URL('../scripts/gate-d1.mjs', import.meta.url), 'utf8');
   assert.ok(!src.includes('./lib.mjs') && !/mutate\(/.test(src), 'الظلّ لا يكتب في Sanity');
 });

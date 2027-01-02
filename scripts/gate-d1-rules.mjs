@@ -35,10 +35,23 @@ export function shadowVerdict(a, { recent = [], watch = [], incoming = [], badHo
   return { verdict: reasons.length ? 'held' : 'approved', reasons };
 }
 
-// المقارنة: تطابق القرار (نشر/حجز). سبب lebanonGap لا يُحسب في الظلّ بعد، فالحجز بسببه وحده يُعلَّم "فجوة معروفة".
-export function compareDecision(actualEntry, shadow) {
+// المقارنة. الاختلافات التي لا تعني خطأ في البوّابة الموازية تُعلَّم "فجوة معروفة" ولا تُعدّ اختلافاً:
+// - الخبر عُدّل بعد قرار البوّابة (صورة أضيفت، افتتاحية صُحّحت، واجهة أو عاجل من مدير التحرير): النسخة لم تعد ما رأته البوّابة.
+// - العاجل والواجهة: رصد العاجل يحفظ الحدث ساعتين فقط، فالظلّ لا يرى ما رأته البوّابة لحظتها.
+// - سبب "الموجز أغفل لبنان" لا يُحسب في الظلّ بعد.
+export const editedAfter = (doc, entry) => (Array.isArray(doc?.history) ? doc.history : []).some((h) => h && h !== entry && h.at > entry.at && !/^gate-/.test(h.status || ''))
+  || (doc?._updatedAt && entry?.at && Date.parse(doc._updatedAt) - Date.parse(entry.at) > 10 * 60e3);
+export function compareDecision(actualEntry, shadow, doc = null) {
   const actual = actualEntry?.status === 'gate-approved' ? 'approved' : 'held';
   const note = String(actualEntry?.note || '');
-  const knownGap = actual === 'held' && shadow.verdict === 'approved' && /لبنان/.test(note) && !/بلا صورة|مكرّر|وسوم|موجز|افتتاحية|جملة/.test(note);
-  return { actual, shadow: shadow.verdict, match: actual === shadow.verdict, knownGap };
+  const match = actual === shadow.verdict;
+  const judgement = (r) => /^(عاجل|واجهة)/.test(r);
+  const knownGap = !match && (
+    (doc && editedAfter(doc, actualEntry))
+    || (actual === 'approved' && shadow.reasons.length > 0 && shadow.reasons.every(judgement))
+    || (actual === 'held' && /لبنان/.test(note) && !/بلا صورة|مكرّر|وسوم|موجز|افتتاحية|جملة/.test(note)));
+  return { actual, shadow: shadow.verdict, match, knownGap: !!knownGap };
 }
+
+// الصورة التي أصلحتها البوّابة (ملاحظة في قرار النشر) تُعامَل كما تعاملها البوّابة بعد الإصلاح: لا صورة مصدر، ومختارة.
+export const afterFix = (a, entry) => (entry?.status === 'gate-approved' && entry?.note && a.ref ? { ...a, feedImage: null, curated: true } : a);

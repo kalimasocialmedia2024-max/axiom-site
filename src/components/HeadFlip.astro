@@ -1,0 +1,21 @@
+---
+// 02/01/2027 (الناشر: "اقترح العاجل للنسخة اللابتوب مكان الأقسام"): في القائمة الجديدة يحلّ العاجل في رأس الصفحة
+// على الحاسوب مكان صفّ الأقسام، والأقسام كلّها في زرّ ☰. حين لا عاجل تظهر أبرز العناوين.
+import { getData } from '../lib/sanity.js';
+import { urgentItems, headlineItems } from '../lib/urgent.js';
+const data = await getData();
+const urgent = urgentItems(data);
+const items = urgent.length ? urgent : headlineItems(data);
+const label = urgent.length ? 'عاجل' : 'أبرز العناوين';
+---
+{items.length > 0 && (
+  <div class={`head-flip${urgent.length ? ' is-urgent' : ''}`} role="region" aria-label={label}>
+    {urgent.length > 0 && <span class="pulse" aria-hidden="true"></span>}
+    <span class="badge">{label}</span>
+    <div class="flip" aria-live="polite">
+      {items.map((it, i) => (
+        <div class={`flip-item${i === 0 ? ' on' : ''}`}>{it.href ? <a href={it.href}>{it.text}</a> : <span>{it.text}</span>}</div>
+      ))}
+    </div>
+  </div>
+)}

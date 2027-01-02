@@ -968,7 +968,7 @@ t('MENU_ القائمة الجانبية تضمّ الأقسام والمحتو�
   const d = readFileSync(new URL('../src/components/MenuDrawer.astro', import.meta.url), 'utf8');
   const h = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
   assert.ok(['الأقسام', 'المحتوى التحليلي', 'الوسائط', 'محاور المتابعة'].every((g) => d.includes(`'${g}'`)) && d.includes('AXES') && d.includes('SUB_NAV'));
-  assert.ok(h.includes("searchParams.get('nav') === 'new'") && h.includes('PRIMARY_NAV') && h.includes('id="menu-open"'));
+  assert.ok(h.includes("searchParams.get('nav') === 'new'") && h.includes('id="menu-open"'));
 });
 
 // 02/01/2027: البوّابة الموازية على D1 (تسجيل فقط) تعيد بناء قرار البوّابة من نسخة الخبر في D1 وتقارنه بالقرار الفعلي.
@@ -993,4 +993,24 @@ t('GATED1_ الظلّ يعيد بناء مدخلات البوّابة من D1 و
   assert.equal(G1.afterFix({ ...a, feedImage: 'https://x/y.jpg' }, { status: 'gate-approved', note: 'نسخة من صورة المصدر' }).feedImage, null);
   const src = readFileSync(new URL('../scripts/gate-d1.mjs', import.meta.url), 'utf8');
   assert.ok(!src.includes('./lib.mjs') && !/mutate\(/.test(src), 'الظلّ لا يكتب في Sanity');
+});
+
+// 02/01/2027 (الناشر: "هذا الشكل يوحي أنّ الموقع فقط هذه الأقسام… اقترح العاجل للنسخة اللابتوب مكان الأقسام"):
+// في القائمة الجديدة يحلّ العاجل (أو أبرز العناوين حين لا عاجل) مكان صفّ الأقسام على الحاسوب، وزرّ ☰ يحمل اسم "الأقسام".
+const U = await import('../src/lib/urgent.js');
+t('HEADFLIP_ العاجل مكان صفّ الأقسام في رأس الحاسوب', () => {
+  const h = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
+  const b = readFileSync(new URL('../src/components/Breaking.astro', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  assert.ok(h.includes('newNav ? <HeadFlip />') && !h.includes('PRIMARY_NAV') && h.includes('class="menu-lbl">الأقسام<'));
+  assert.ok(b.includes('urgentItems(data)') && b.includes("m-only"), 'شريط العاجل للهاتف وحده في القائمة الجديدة');
+  assert.ok(css.includes('.strip.breaking.urgent.m-only { display: none; }') && /max-width: 700px\) \{\s*\.head-flip \{ display: none; \}/.test(css));
+  const now = Date.parse('2027-01-02T12:00:00Z');
+  const data = { settings: {}, watch: [], articles: [
+    { kind: 'news', slug: 'a', title: 'عاجل أوّل', breaking: true, publishedAt: '2027-01-02T11:30:00Z' },
+    { kind: 'news', slug: 'b', title: 'عاجل قديم', breaking: true, publishedAt: '2027-01-02T08:00:00Z' },
+    { kind: 'news', slug: 'c', title: 'بارز', featured: true, publishedAt: '2027-01-02T11:00:00Z' },
+    { kind: 'news', slug: 'd', title: 'بارز ثانٍ', featured: true, publishedAt: '2027-01-02T10:00:00Z' } ] };
+  assert.deepEqual(U.urgentItems(data, now).map((x) => x.text), ['عاجل أوّل']);
+  assert.deepEqual(U.headlineItems(data).map((x) => x.text), ['بارز', 'بارز ثانٍ']);
 });

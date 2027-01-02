@@ -461,3 +461,17 @@ sup.fn a { color: var(--accent); font-size: 13px; font-weight: 700; font-family:
   .mainnav.primary { display: none; }
   .masthead .wrap > .menu-btn { position: absolute; right: 12px; top: 15px; }
 }
+/* 02/01/2027 (الناشر): العاجل في رأس الصفحة على الحاسوب مكان صفّ الأقسام، وزرّ ☰ باسم "الأقسام" ظاهراً. */
+.head-flip { flex: 1 1 auto; min-width: 0; max-width: 760px; margin-inline: 24px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line2, #2A2A30); border-radius: 6px; }
+.head-flip.is-urgent { border-color: var(--accent); background: rgba(220,30,40,.06); }
+.head-flip:not(.is-urgent) .badge { background: var(--ink); color: var(--page); }
+.head-flip .flip { font-size: 16px; }
+.masthead .menu-btn { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 0 14px 0 12px; border-radius: 999px; }
+.menu-lbl { font-family: var(--f-head); font-weight: 700; font-size: 15px; }
+.strip.breaking.urgent.m-only { display: none; }
+@media (max-width: 700px) {
+  .head-flip { display: none; }
+  .strip.breaking.urgent.m-only { display: block; }
+  .masthead .menu-btn { padding: 0; width: 44px; justify-content: center; }
+  .menu-lbl { display: none; }
+}

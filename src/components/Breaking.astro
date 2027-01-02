@@ -3,23 +3,18 @@
 // أو ما رصده راصد العواجل من 3 مصادر خلال ساعة ويبقى ساعتين، أو نصّ يدويّ)؛ و"آخر الأخبار" تحتها دائماً.
 import { getData } from '../lib/sanity.js';
 import { articleUrl } from '../lib/config.js';
+import { urgentItems } from '../lib/urgent.js';
 const data = await getData();
-const twoH = Date.now() - 2 * 3600 * 1000;
-const ours = data.articles.filter((a) => a.breaking && (data.sample || Date.parse(a.publishedAt) > twoH)).slice(0, 4);
-const watch = (data.watch || []).filter((w) => Date.parse(w.at) > twoH && !ours.some((a) => a.slug === w.slug));
-const manual = data.settings.breakingText;
-const urgent = [
-  ...(manual ? [{ text: manual }] : []),
-  ...ours.map((a) => ({ text: a.title, href: articleUrl(a) })),
-  ...watch.map((w) => ({ text: w.title /* 18/12/2026 (الناشر): العاجل بلا ذكر مصدره */, href: w.slug ? articleUrl({ kind: w.kind || 'news', slug: w.slug }) : null })),
-].slice(0, 5);
+const urgent = urgentItems(data);
+// في القائمة الجديدة يظهر العاجل في رأس الصفحة على الحاسوب، فيبقى شريطه للهاتف وحده.
+const newNav = Astro.url.searchParams.get('nav') === 'new';
 const latest = data.articles.filter((a) => a.kind === 'news').slice(0, 10).map((a) => ({ text: a.title, href: articleUrl(a) }));
 const s = data.settings;
 const showMarkets = (s.markets || []).length || (s.matches || []).length;
 const dur = (items) => Math.max(5, Math.round((items.map((i) => i.text).join('').length + items.length * 6) * 0.09));
 ---
 {urgent.length > 0 && (
-  <div class="strip breaking urgent" role="region" aria-label="عاجل">
+  <div class={`strip breaking urgent${newNav ? ' m-only' : ''}`} role="region" aria-label="عاجل">
     <div class="wrap">
       <span class="pulse" aria-hidden="true"></span><span class="badge">عاجل</span>
       <div class="flip" aria-live="polite">

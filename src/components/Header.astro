@@ -1,6 +1,7 @@
 ---
-import { MAIN_NAV, SUB_NAV, SOCIAL, AXES, PRIMARY_NAV } from '../lib/config.js';
+import { MAIN_NAV, SUB_NAV, SOCIAL, AXES } from '../lib/config.js';
 import MenuDrawer from './MenuDrawer.astro';
+import HeadFlip from './HeadFlip.astro';
 import Logo from './Logo.astro';
 import PushBell from './PushBell.astro';
 import WxFx from './WxFx.astro';
@@ -29,12 +30,14 @@ const cur = (href) => (active && href.startsWith(active) ? 'page' : undefined);
       {newNav && (
         <button type="button" id="menu-open" class="icon-btn round menu-btn" aria-label="قائمة الأقسام" aria-expanded="false" aria-controls="menu-drawer">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>
+          <span class="menu-lbl">الأقسام</span>
         </button>
       )}
       <a href="/" aria-label="AXIOM+، الصفحة الرئيسية"><Logo /></a>
-      <nav class={newNav ? 'nav mainnav primary' : 'nav mainnav'} aria-label="الأقسام">
-        {(newNav ? PRIMARY_NAV : MAIN_NAV).map((n) => <a href={n.href} aria-current={cur(n.href)}>{n.label}</a>)}
-      </nav>
+      {newNav ? <HeadFlip /> : (
+      <nav class="nav mainnav" aria-label="الأقسام">
+        {MAIN_NAV.map((n) => <a href={n.href} aria-current={cur(n.href)}>{n.label}</a>)}
+      </nav>)}
       <div class="tools">
         <button type="button" id="theme-toggle" class="icon-btn round" aria-label="تبديل الوضع الداكن والفاتح">
           <svg class="theme-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
